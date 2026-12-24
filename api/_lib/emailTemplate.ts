@@ -24,6 +24,38 @@ export interface BillingEmailNoticeParams {
   meta?: BillingNoticeMeta;
 }
 
+export interface PaidInvoiceLineItem {
+  description: string;
+  quantity: number;
+  unitPriceFormatted: string;
+  totalFormatted: string;
+}
+
+export interface PaidInvoiceReceiptEmailData {
+  invoiceNumber: string;
+  receiptNumber?: string;
+  issuedDate: string;
+  paymentDate: string;
+  paymentMethod: string;
+  transactionRef?: string;
+  billingCycle?: string;
+  planName?: string;
+  clientName: string;
+  companyName: string;
+  clientEmail?: string;
+  clientAddress?: string;
+  clientGstin?: string;
+  items: PaidInvoiceLineItem[];
+  subtotalFormatted: string;
+  taxLabel?: string;
+  taxFormatted?: string;
+  totalPaidFormatted: string;
+  balanceDueFormatted: string;
+  notes?: string;
+  portalUrl?: string;
+  companyPhone?: string;
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -277,6 +309,213 @@ export function renderBillingNoticeEmailHtml(params: BillingEmailNoticeParams): 
               <td style="padding:18px 32px;background-color:#F4F2FA;border-top:1px solid #E5E0F5;font-size:11px;color:#6E6A82;line-height:1.5;">
                 <strong>Optenary</strong> &middot; Digital Engineering &amp; Software Solutions<br />
                 Automated billing notice from <strong>billing@optenary.in</strong> &middot; <a href="https://optenary.in" style="color:#6D28D9;text-decoration:none;">https://optenary.in</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`.trim();
+}
+
+export function renderPaidInvoiceReceiptEmailHtml(data: PaidInvoiceReceiptEmailData): string {
+  const portalUrl = normalizePublicPortalUrl(data.portalUrl);
+  const safePortalUrl = escapeHtml(portalUrl);
+  const safeInvoiceNo = escapeHtml(data.invoiceNumber);
+  const safeReceiptNo = escapeHtml(data.receiptNumber || `RCPT-${data.invoiceNumber}`);
+  const safeCompany = escapeHtml(data.companyName || data.clientName || 'Valued Client');
+  const safeClientName = escapeHtml(data.clientName || data.companyName || 'Team');
+  const safeMethod = escapeHtml((data.paymentMethod || 'CASH').toUpperCase().replace('_', ' '));
+  const safeDate = escapeHtml(data.paymentDate || data.issuedDate);
+  const safeRef = data.transactionRef ? escapeHtml(data.transactionRef) : '';
+  const safeCycle = data.billingCycle ? escapeHtml(data.billingCycle.toUpperCase().replace('_', '-')) : '';
+  const isSettled = data.balanceDueFormatted.replace(/[^\d.]/g, '') === '0.00' || data.balanceDueFormatted.replace(/[^\d.]/g, '') === '0';
+  const badgeText = isSettled ? 'PAID IN FULL' : 'PAYMENT RECEIVED';
+  const badgeBg = isSettled ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)';
+  const badgeBorder = isSettled ? 'rgba(16,185,129,0.45)' : 'rgba(245,158,11,0.45)';
+  const badgeColor = isSettled ? '#6EE7B7' : '#FCD34D';
+
+  const itemsHtml = (data.items || [])
+    .map(
+      (item, idx) => `
+      <tr>
+        <td style="padding:11px 14px;font-size:13px;color:#151320;font-weight:600;border-bottom:1px solid #EAE6F6;">
+          ${idx + 1}. ${escapeHtml(item.description)}
+        </td>
+        <td style="padding:11px 10px;font-size:13px;color:#4B4760;text-align:center;border-bottom:1px solid #EAE6F6;">
+          ${item.quantity}
+        </td>
+        <td style="padding:11px 10px;font-size:13px;color:#4B4760;text-align:right;border-bottom:1px solid #EAE6F6;">
+          ${escapeHtml(item.unitPriceFormatted)}
+        </td>
+        <td style="padding:11px 14px;font-size:13px;color:#151320;font-weight:700;text-align:right;border-bottom:1px solid #EAE6F6;">
+          ${escapeHtml(item.totalFormatted)}
+        </td>
+      </tr>`
+    )
+    .join('');
+
+  return `
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paid Invoice &amp; Receipt — ${safeInvoiceNo}</title>
+  </head>
+  <body style="margin:0;padding:32px 16px;background-color:#F4F2FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#151320;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;">
+      <tr>
+        <td>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E3DEF4;box-shadow:0 10px 30px rgba(21,19,32,0.08);">
+            <!-- Top Brand Header -->
+            <tr>
+              <td style="background-color:#0B0A14;background-image:linear-gradient(135deg,#0B0A14 0%,#17122B 100%);padding:28px 32px;border-bottom:3px solid #10B981;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td style="vertical-align:middle;">
+                      <div style="font-size:20px;font-weight:900;letter-spacing:0.14em;color:#FFFFFF;line-height:1;">
+                        OPTEN<span style="color:#A855F7;">A</span>RY<sup style="font-size:10px;color:#A5A3B5;font-weight:600;">®</sup>
+                      </div>
+                      <div style="margin-top:5px;font-size:10px;letter-spacing:0.22em;color:#A5A3B5;text-transform:uppercase;">
+                        Official Invoice &amp; Payment Receipt
+                      </div>
+                    </td>
+                    <td style="vertical-align:middle;text-align:right;">
+                      <span style="display:inline-block;padding:6px 12px;border-radius:999px;background-color:${badgeBg};border:1px solid ${badgeBorder};color:${badgeColor};font-size:10px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;">
+                        ${badgeText}
+                      </span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Confirmation Intro -->
+            <tr>
+              <td style="padding:28px 32px 20px;">
+                <h1 style="margin:0 0 10px;font-size:22px;line-height:1.3;font-weight:800;color:#151320;">
+                  Thank you — Payment Received
+                </h1>
+                <p style="margin:0;font-size:14px;line-height:1.65;color:#4B4760;">
+                  Dear <strong style="color:#151320;">${safeClientName}</strong>, we have received your payment of <strong style="color:#059669;">${escapeHtml(data.totalPaidFormatted)}</strong> via <strong>${safeMethod}</strong> for <strong>${safeCompany}</strong>. This email serves as your official invoice and payment receipt. All follow-up payment reminders for this billing cycle have been stopped.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Invoice / Payment Meta Grid -->
+            <tr>
+              <td style="padding:0 32px 22px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F8F6FC;border:1px solid #E5E0F5;border-radius:12px;overflow:hidden;">
+                  <tr>
+                    <td style="padding:14px 16px;width:50%;vertical-align:top;border-right:1px solid #E5E0F5;border-bottom:1px solid #E5E0F5;">
+                      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6E6A82;">Invoice Number</div>
+                      <div style="margin-top:3px;font-size:14px;font-weight:800;color:#151320;font-family:monospace;">${safeInvoiceNo}</div>
+                    </td>
+                    <td style="padding:14px 16px;width:50%;vertical-align:top;border-bottom:1px solid #E5E0F5;">
+                      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6E6A82;">Receipt Number</div>
+                      <div style="margin-top:3px;font-size:14px;font-weight:800;color:#6D28D9;font-family:monospace;">${safeReceiptNo}</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:14px 16px;vertical-align:top;border-right:1px solid #E5E0F5;border-bottom:1px solid #E5E0F5;">
+                      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6E6A82;">Payment Date</div>
+                      <div style="margin-top:3px;font-size:13px;font-weight:700;color:#151320;">${safeDate}</div>
+                    </td>
+                    <td style="padding:14px 16px;vertical-align:top;border-bottom:1px solid #E5E0F5;">
+                      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6E6A82;">Payment Method</div>
+                      <div style="margin-top:3px;font-size:13px;font-weight:700;color:#059669;">${safeMethod}${safeRef ? ` &middot; Ref: ${safeRef}` : ''}</div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:14px 16px;vertical-align:top;border-right:1px solid #E5E0F5;">
+                      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6E6A82;">Billed To</div>
+                      <div style="margin-top:3px;font-size:13px;font-weight:700;color:#151320;">${safeCompany}</div>
+                      ${data.clientEmail ? `<div style="font-size:11px;color:#5C5872;">${escapeHtml(data.clientEmail)}</div>` : ''}
+                      ${data.clientGstin ? `<div style="font-size:11px;color:#5C5872;">GSTIN: ${escapeHtml(data.clientGstin)}</div>` : ''}
+                    </td>
+                    <td style="padding:14px 16px;vertical-align:top;">
+                      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6E6A82;">Issued By</div>
+                      <div style="margin-top:3px;font-size:13px;font-weight:700;color:#151320;">Optenary</div>
+                      <div style="font-size:11px;color:#5C5872;">billing@optenary.in${safeCycle ? ` &middot; ${safeCycle}` : ''}</div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Line Items Table -->
+            <tr>
+              <td style="padding:0 32px 22px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #E5E0F5;border-radius:12px;overflow:hidden;">
+                  <thead>
+                    <tr style="background-color:#F4F2FA;">
+                      <th style="padding:10px 14px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#5C5872;border-bottom:1px solid #E5E0F5;">Description</th>
+                      <th style="padding:10px 10px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#5C5872;border-bottom:1px solid #E5E0F5;">Qty</th>
+                      <th style="padding:10px 10px;text-align:right;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#5C5872;border-bottom:1px solid #E5E0F5;">Rate</th>
+                      <th style="padding:10px 14px;text-align:right;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#5C5872;border-bottom:1px solid #E5E0F5;">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${itemsHtml}
+                  </tbody>
+                </table>
+
+                <!-- Totals -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;">
+                  <tr>
+                    <td style="width:55%;"></td>
+                    <td style="width:45%;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td style="padding:5px 0;font-size:12px;color:#5C5872;">Subtotal</td>
+                          <td style="padding:5px 0;font-size:12px;color:#151320;font-weight:600;text-align:right;">${escapeHtml(data.subtotalFormatted)}</td>
+                        </tr>
+                        ${
+                          data.taxFormatted && data.taxLabel
+                            ? `<tr>
+                                 <td style="padding:5px 0;font-size:12px;color:#5C5872;">${escapeHtml(data.taxLabel)}</td>
+                                 <td style="padding:5px 0;font-size:12px;color:#151320;font-weight:600;text-align:right;">${escapeHtml(data.taxFormatted)}</td>
+                               </tr>`
+                            : ''
+                        }
+                        <tr>
+                          <td style="padding:8px 0 5px;font-size:14px;font-weight:800;color:#059669;border-top:2px solid #E5E0F5;">Amount Paid</td>
+                          <td style="padding:8px 0 5px;font-size:16px;font-weight:800;color:#059669;text-align:right;border-top:2px solid #E5E0F5;">${escapeHtml(data.totalPaidFormatted)}</td>
+                        </tr>
+                        <tr>
+                          <td style="padding:4px 0;font-size:12px;font-weight:700;color:#151320;">Balance Due</td>
+                          <td style="padding:4px 0;font-size:12px;font-weight:700;color:#151320;text-align:right;">${escapeHtml(data.balanceDueFormatted)}</td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Portal CTA -->
+            <tr>
+              <td style="padding:0 32px 28px;">
+                ${data.notes ? `<div style="margin-bottom:18px;padding:12px 14px;border-radius:10px;background-color:#F8F6FC;border:1px solid #EAE6F6;font-size:12px;color:#4B4760;"><strong>Note:</strong> ${escapeHtml(data.notes)}</div>` : ''}
+                <table role="presentation" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td style="border-radius:10px;background-color:#7C3AED;background-image:linear-gradient(135deg,#8B5CF6 0%,#7C3AED 100%);">
+                      <a href="${safePortalUrl}" style="display:inline-block;padding:13px 24px;font-size:13px;font-weight:700;color:#FFFFFF;text-decoration:none;">
+                        Open Client Portal &amp; Download PDF &rarr;
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="padding:18px 32px;background-color:#F4F2FA;border-top:1px solid #E5E0F5;font-size:11px;color:#6E6A82;line-height:1.5;">
+                <strong>Optenary</strong> &middot; Official Computer-Generated Invoice &amp; Receipt<br />
+                Issued by <strong>billing@optenary.in</strong>${data.companyPhone ? ` &middot; ${escapeHtml(data.companyPhone)}` : ''} &middot; <a href="https://optenary.in" style="color:#6D28D9;text-decoration:none;">https://optenary.in</a>
               </td>
             </tr>
           </table>

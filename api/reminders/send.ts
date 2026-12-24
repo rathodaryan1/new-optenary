@@ -2,7 +2,9 @@ import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin.js';
 import { getSupabaseAdmin, parseJsonBody } from '../_lib/supabaseAdmin.js';
 import {
   renderBillingNoticeEmailHtml,
+  renderPaidInvoiceReceiptEmailHtml,
   type BillingNoticeMeta,
+  type PaidInvoiceReceiptEmailData,
 } from '../_lib/emailTemplate.js';
 
 interface SendReminderRequest {
@@ -10,6 +12,8 @@ interface SendReminderRequest {
   contractId?: string;
   reminderId?: string;
   clientId: string;
+  emailType?: 'notice' | 'invoice_receipt';
+  invoiceData?: PaidInvoiceReceiptEmailData;
   recipientEmail?: string;
   recipientName?: string;
   companyName?: string;
@@ -64,14 +68,17 @@ export async function dispatchChannelMessages(params: SendReminderRequest): Prom
             reply_to: replyToAddr,
             subject: params.subject,
             text: params.message,
-            html: renderBillingNoticeEmailHtml({
-              subject: params.subject,
-              message: params.message,
-              recipientName: params.recipientName,
-              companyName: params.companyName,
-              portalUrl: params.portalUrl,
-              meta: params.meta,
-            }),
+            html:
+              params.emailType === 'invoice_receipt' && params.invoiceData
+                ? renderPaidInvoiceReceiptEmailHtml(params.invoiceData)
+                : renderBillingNoticeEmailHtml({
+                    subject: params.subject,
+                    message: params.message,
+                    recipientName: params.recipientName,
+                    companyName: params.companyName,
+                    portalUrl: params.portalUrl,
+                    meta: params.meta,
+                  }),
           }),
         });
         const data = (await resp.json()) as { id?: string; message?: string };
@@ -160,7 +167,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const body = await parseJsonBody<SendReminderRequest>(req);
     const admin = getSupabaseAdmin();
 
-    if (admin && body.invoiceId) {
+    if (admin && body.invoiceId && body.emailType !== 'invoice_receipt') {
       const { data: invoice } = await admin
         .from('invoices')
         .select('id, status')

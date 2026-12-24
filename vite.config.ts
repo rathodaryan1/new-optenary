@@ -2,7 +2,9 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import {
   renderBillingNoticeEmailHtml,
+  renderPaidInvoiceReceiptEmailHtml,
   type BillingNoticeMeta,
+  type PaidInvoiceReceiptEmailData,
 } from './api/_lib/emailTemplate';
 
 function localReminderApiPlugin(env: Record<string, string>): Plugin {
@@ -21,6 +23,8 @@ function localReminderApiPlugin(env: Record<string, string>): Plugin {
             chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
           }
           const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as {
+            emailType?: 'notice' | 'invoice_receipt';
+            invoiceData?: PaidInvoiceReceiptEmailData;
             recipientEmail?: string;
             recipientName?: string;
             companyName?: string;
@@ -76,14 +80,17 @@ function localReminderApiPlugin(env: Record<string, string>): Plugin {
                   reply_to: replyToAddr,
                   subject: body.subject || 'Payment Reminder',
                   text: body.message || '',
-                  html: renderBillingNoticeEmailHtml({
-                    subject: body.subject || 'Payment Reminder',
-                    message: body.message || '',
-                    recipientName: body.recipientName,
-                    companyName: body.companyName,
-                    portalUrl: body.portalUrl,
-                    meta: body.meta,
-                  }),
+                  html:
+                    body.emailType === 'invoice_receipt' && body.invoiceData
+                      ? renderPaidInvoiceReceiptEmailHtml(body.invoiceData)
+                      : renderBillingNoticeEmailHtml({
+                          subject: body.subject || 'Payment Reminder',
+                          message: body.message || '',
+                          recipientName: body.recipientName,
+                          companyName: body.companyName,
+                          portalUrl: body.portalUrl,
+                          meta: body.meta,
+                        }),
                 }),
               });
               const data = (await resp.json()) as { id?: string; message?: string };

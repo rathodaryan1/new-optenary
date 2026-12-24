@@ -31,6 +31,7 @@ export default function AdminMaintenancePage() {
     projects,
     invoices,
     maintenancePlans,
+    billingSettings,
     addMaintenancePlan,
     updateMaintenancePlan,
     deleteMaintenancePlan,
@@ -107,10 +108,97 @@ export default function AdminMaintenancePage() {
       });
 
       if (payment) {
+        const client = clients.find((c) => c.id === collectingPlan.clientId);
+        const remaining = Math.max(0, (targetInv.totalAmount || collectingPlan.amount) - ((targetInv.paidAmount || 0) + amt));
+        const receiptCode = `OPT-RCPT-${targetInv.invoiceNumber.replace(/^OPT-INV-?/i, '')}`;
+        let emailNote = '';
+
+        if (client?.email) {
+          try {
+            const resp = await fetch('/api/reminders/send', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                emailType: 'invoice_receipt',
+                invoiceId: targetInv.id,
+                contractId: collectingPlan.id,
+                clientId: collectingPlan.clientId,
+                recipientEmail: client.email,
+                recipientName: client.name,
+                companyName: collectingPlan.companyName,
+                portalUrl: 'https://optenary.in/portal',
+                channel: 'both',
+                subject: `Invoice & Payment Receipt — ${targetInv.invoiceNumber} (Paid via ${collectMethod.toUpperCase()})`,
+                message: `Thank you! We received ${formatMoney(amt, collectingPlan.currency)} via ${collectMethod.toUpperCase()} for ${collectingPlan.planName} (${targetInv.invoiceNumber}). All reminders for this cycle are now stopped.`,
+                invoiceData: {
+                  invoiceNumber: targetInv.invoiceNumber,
+                  receiptNumber: receiptCode,
+                  issuedDate: targetInv.issuedDate,
+                  paymentDate: collectDate,
+                  paymentMethod: collectMethod,
+                  transactionRef: collectRef.trim() || undefined,
+                  billingCycle: collectingPlan.billingCycle,
+                  planName: collectingPlan.planName,
+                  clientName: client.name,
+                  companyName: collectingPlan.companyName,
+                  clientEmail: client.email,
+                  clientGstin: client.gstin || undefined,
+                  items: (targetInv.items && targetInv.items.length > 0
+                    ? targetInv.items
+                    : [
+                        {
+                          id: '1',
+                          description: collectingPlan.planName,
+                          quantity: 1,
+                          unitPrice: collectingPlan.amount,
+                          discountAmount: 0,
+                          taxRate: 0,
+                          lineTotal: collectingPlan.amount,
+                        },
+                      ]
+                  ).map((it) => ({
+                    description: it.description,
+                    quantity: it.quantity,
+                    unitPriceFormatted: formatMoney(it.unitPrice, collectingPlan.currency),
+                    totalFormatted: formatMoney(it.lineTotal, collectingPlan.currency),
+                  })),
+                  subtotalFormatted: formatMoney(targetInv.amount || collectingPlan.amount, collectingPlan.currency),
+                  taxLabel:
+                    targetInv.isGstInvoice && targetInv.taxAmount > 0
+                      ? `GST (${targetInv.taxPercent}%)`
+                      : undefined,
+                  taxFormatted:
+                    targetInv.isGstInvoice && targetInv.taxAmount > 0
+                      ? formatMoney(targetInv.taxAmount, collectingPlan.currency)
+                      : undefined,
+                  totalPaidFormatted: formatMoney(amt, collectingPlan.currency),
+                  balanceDueFormatted: formatMoney(remaining, collectingPlan.currency),
+                  notes:
+                    collectNotes.trim() ||
+                    `Collected via ${collectMethod.toUpperCase()}. Automated follow-up reminders stopped.`,
+                  portalUrl: 'https://optenary.in/portal',
+                  companyPhone: billingSettings.companyPhone || undefined,
+                },
+              }),
+            });
+            if (resp.ok) {
+              const json = (await resp.json()) as {
+                results?: Array<{ channel: string; delivered: boolean; errorMessage?: string }>;
+              };
+              const emailRes = json.results?.find((r) => r.channel === 'email');
+              emailNote = emailRes?.delivered
+                ? ` Official Paid Invoice emailed to ${client.email} from billing@optenary.in.`
+                : ` (Invoice saved locally; email error: ${emailRes?.errorMessage || 'Check Resend'})`;
+            }
+          } catch {
+            emailNote = ' (Invoice saved locally; unable to reach email API.)';
+          }
+        }
+
         setFeedback(
           `Collected ${formatMoney(amt, collectingPlan.currency)} via ${collectMethod.toUpperCase()} for ${
             collectingPlan.companyName
-          }. Invoice settled, receipt generated, next cycle updated & daily reminders stopped.`
+          }. Reminders stopped automatically.${emailNote}`
         );
       }
       setCollectingPlan(null);
