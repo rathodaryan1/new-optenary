@@ -53,6 +53,69 @@ function generateUuid(): string {
   });
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function safeUuid(candidate?: string): string {
+  return candidate && UUID_REGEX.test(candidate) ? candidate : generateUuid();
+}
+
+const PENDING_IDS_KEY = 'optenary_pending_sync_ids_v1';
+const DELETED_IDS_KEY = 'optenary_deleted_sync_ids_v1';
+
+function readIdMap(storageKey: string): Record<string, string[]> {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {}
+  return {};
+}
+
+function addTrackedId(storageKey: string, table: string, id: string) {
+  try {
+    const map = readIdMap(storageKey);
+    const list = map[table] || [];
+    if (!list.includes(id)) {
+      map[table] = [id, ...list];
+      localStorage.setItem(storageKey, JSON.stringify(map));
+    }
+  } catch {}
+}
+
+function removeTrackedId(storageKey: string, table: string, id: string) {
+  try {
+    const map = readIdMap(storageKey);
+    if (map[table]) {
+      map[table] = map[table].filter((x) => x !== id);
+      localStorage.setItem(storageKey, JSON.stringify(map));
+    }
+  } catch {}
+}
+
+function mergeDbWithLocal<T extends { id: string }>(
+  table: string,
+  prevLocal: T[],
+  dbRows: T[]
+): T[] {
+  const deletedSet = new Set(readIdMap(DELETED_IDS_KEY)[table] || []);
+  const pendingSet = new Set(readIdMap(PENDING_IDS_KEY)[table] || []);
+  const dbIds = new Set(dbRows.map((r) => r.id));
+
+  dbRows.forEach((r) => {
+    if (pendingSet.has(r.id)) removeTrackedId(PENDING_IDS_KEY, table, r.id);
+  });
+
+  const preservedLocal = prevLocal.filter((item) => {
+    if (dbIds.has(item.id) || deletedSet.has(item.id)) return false;
+    return pendingSet.has(item.id) || dbRows.length === 0;
+  });
+
+  const activeDb = dbRows.filter((r) => !deletedSet.has(r.id));
+  return [...preservedLocal, ...activeDb];
+}
+
 interface PlatformContextType {
   role: UserRole;
   currentClientId: string;
@@ -554,22 +617,28 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         if (!isMounted) return;
 
         if (clientsRes.data) {
-          setClients(clientsRes.data.map(mapClientFromDb));
+          const mappedClients = clientsRes.data.map(mapClientFromDb);
+          setClients((prev) => mergeDbWithLocal('clients', prev, mappedClients));
         }
         if (projectsRes.data) {
-          setProjects(projectsRes.data.map(mapProjectFromDb));
+          const mappedProjects = projectsRes.data.map(mapProjectFromDb);
+          setProjects((prev) => mergeDbWithLocal('projects', prev, mappedProjects));
         }
         if (leadsRes.data) {
-          setLeads(leadsRes.data.map(mapLeadFromDb));
+          const mappedLeads = leadsRes.data.map(mapLeadFromDb);
+          setLeads((prev) => mergeDbWithLocal('leads', prev, mappedLeads));
         }
         if (tasksRes.data) {
-          setTasks(tasksRes.data.map(mapTaskFromDb));
+          const mappedTasks = tasksRes.data.map(mapTaskFromDb);
+          setTasks((prev) => mergeDbWithLocal('tasks', prev, mappedTasks));
         }
         if (teamRes.data && teamRes.data.length > 0) {
-          setTeamMembers(teamRes.data.map(mapTeamFromDb));
+          const mappedTeam = teamRes.data.map(mapTeamFromDb);
+          setTeamMembers((prev) => mergeDbWithLocal('team_members', prev, mappedTeam));
         }
         if (logsRes.data) {
-          setAuditLogs(logsRes.data.map(mapLogFromDb));
+          const mappedLogs = logsRes.data.map(mapLogFromDb);
+          setAuditLogs((prev) => mergeDbWithLocal('audit_logs', prev, mappedLogs));
         }
 
         // Sync extended ERP & Billing tables cleanly if migration has been applied
@@ -608,297 +677,296 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         const projectMap = new Map(((projectsRes.data || []) as any[]).map((p) => [p.id, p]));
 
         if (!contractsRes.error && contractsRes.data) {
-          setMaintenancePlans(
-            contractsRes.data.map((r: any) => {
-              const cl = clientMap.get(r.client_id);
-              const pr = projectMap.get(r.project_id);
-              return {
-                id: r.id,
-                clientId: r.client_id,
-                clientName: cl?.name || 'Client',
-                companyName: cl?.company || '',
-                projectId: r.project_id || undefined,
-                projectTitle: pr?.title || undefined,
-                planName: r.contract_name,
-                planDescription: r.plan_description,
-                billingCycle: r.billing_frequency || 'monthly',
-                customIntervalDays: r.custom_interval_days || undefined,
-                amount: Number(r.monthly_price || 0),
-                currency: r.currency || 'INR',
-                startDate: r.start_date,
-                endDate: r.end_date || undefined,
-                nextDueDate: r.next_payment_date,
-                renewalDate: r.renewal_date || undefined,
-                gracePeriodDays: r.grace_period_days ?? 5,
-                includedServices: (r.maintenance_services || []).map((s: any) => ({
-                  id: s.id,
-                  serviceName: s.service_name,
-                  description: s.description,
-                  included: s.included ?? true,
-                })),
-                autoGenerateInvoice: r.auto_generate_invoice ?? true,
-                autoRemindEmail: r.auto_remind_email ?? true,
-                autoRemindWhatsApp: r.auto_remind_whatsapp ?? true,
-                status: r.status || 'active',
-                notes: r.additional_notes || undefined,
-                createdAt: r.created_at?.split('T')[0] || '',
-              };
-            })
+          const mappedContracts: MaintenancePlan[] = contractsRes.data.map((r: any) => {
+            const cl = clientMap.get(r.client_id);
+            const pr = projectMap.get(r.project_id);
+            return {
+              id: r.id,
+              clientId: r.client_id,
+              clientName: cl?.name || 'Client',
+              companyName: cl?.company || '',
+              projectId: r.project_id || undefined,
+              projectTitle: pr?.title || undefined,
+              planName: r.contract_name,
+              planDescription: r.plan_description,
+              billingCycle: r.billing_frequency || 'monthly',
+              customIntervalDays: r.custom_interval_days || undefined,
+              amount: Number(r.monthly_price || 0),
+              currency: r.currency || 'INR',
+              startDate: r.start_date,
+              endDate: r.end_date || undefined,
+              nextDueDate: r.next_payment_date,
+              renewalDate: r.renewal_date || undefined,
+              gracePeriodDays: r.grace_period_days ?? 5,
+              includedServices: (r.maintenance_services || []).map((s: any) => ({
+                id: s.id,
+                serviceName: s.service_name,
+                description: s.description,
+                included: s.included ?? true,
+              })),
+              autoGenerateInvoice: r.auto_generate_invoice ?? true,
+              autoRemindEmail: r.auto_remind_email ?? true,
+              autoRemindWhatsApp: r.auto_remind_whatsapp ?? true,
+              status: r.status || 'active',
+              notes: r.additional_notes || undefined,
+              createdAt: r.created_at?.split('T')[0] || '',
+            };
+          });
+          setMaintenancePlans((prev) =>
+            mergeDbWithLocal('maintenance_contracts', prev, mappedContracts)
           );
         }
 
         if (!invoicesRes.error && invoicesRes.data) {
-          setInvoices(
-            invoicesRes.data.map((r: any) => {
-              const cl = clientMap.get(r.client_id);
-              return {
-                id: r.id,
-                invoiceNumber: r.invoice_number,
-                clientId: r.client_id,
-                clientName: cl?.name || r.client_snapshot?.name || 'Client',
-                clientEmail: cl?.email || r.client_snapshot?.email || '',
-                clientPhone: cl?.phone || r.client_snapshot?.phone || '',
-                companyName: cl?.company || r.client_snapshot?.company || '',
-                clientAddress: r.client_snapshot?.address,
-                clientGstin: r.client_snapshot?.gstin,
-                projectId: r.project_id || undefined,
-                maintenancePlanId: r.contract_id || undefined,
-                quotationId: r.quotation_id || undefined,
-                title: r.title,
-                type: r.category || 'maintenance',
-                invoiceDocumentType: r.invoice_type || 'non_gst',
-                isGstInvoice: r.is_gst_invoice ?? false,
-                items: (r.invoice_items || []).map((it: any) => ({
-                  id: it.id,
-                  description: it.description,
-                  hsnSac: it.hsn_sac,
-                  quantity: Number(it.quantity || 1),
-                  unitPrice: Number(it.unit_price || 0),
-                  discountAmount: Number(it.discount_amount || 0),
-                  taxRate: Number(it.tax_rate || 0),
-                  lineTotal: Number(it.line_total || 0),
-                })),
-                amount: Number(r.subtotal || 0),
-                discountAmount: Number(r.discount_amount || 0),
-                taxableAmount: Number(r.taxable_amount || 0),
-                gstMode: r.gst_mode || 'none',
-                taxPercent: Number(r.gst_rate || 0),
-                cgstAmount: Number(r.cgst_amount || 0),
-                sgstAmount: Number(r.sgst_amount || 0),
-                igstAmount: Number(r.igst_amount || 0),
-                taxAmount: Number(r.cgst_amount || 0) + Number(r.sgst_amount || 0) + Number(r.igst_amount || 0),
-                totalAmount: Number(r.total_amount || 0),
-                paidAmount: Number(r.paid_amount || 0),
-                balanceDue: Number(r.balance_due ?? r.total_amount ?? 0),
-                currency: r.currency || 'INR',
-                issuedDate: r.invoice_date,
-                dueDate: r.due_date,
-                status: r.status || 'unpaid',
-                paymentTerms: r.payment_terms || undefined,
-                shareToken: r.share_token || r.id,
-                razorpayOrderId: r.razorpay_order_id || undefined,
-                notes: r.notes || undefined,
-                reminderCount: 0,
-              };
-            })
-          );
+          const mappedInvoices: Invoice[] = invoicesRes.data.map((r: any) => {
+            const cl = clientMap.get(r.client_id);
+            return {
+              id: r.id,
+              invoiceNumber: r.invoice_number,
+              clientId: r.client_id,
+              clientName: cl?.name || r.client_snapshot?.name || 'Client',
+              clientEmail: cl?.email || r.client_snapshot?.email || '',
+              clientPhone: cl?.phone || r.client_snapshot?.phone || '',
+              companyName: cl?.company || r.client_snapshot?.company || '',
+              clientAddress: r.client_snapshot?.address,
+              clientGstin: r.client_snapshot?.gstin,
+              projectId: r.project_id || undefined,
+              maintenancePlanId: r.contract_id || undefined,
+              quotationId: r.quotation_id || undefined,
+              title: r.title,
+              type: r.category || 'maintenance',
+              invoiceDocumentType: r.invoice_type || 'non_gst',
+              isGstInvoice: r.is_gst_invoice ?? false,
+              items: (r.invoice_items || []).map((it: any) => ({
+                id: it.id,
+                description: it.description,
+                hsnSac: it.hsn_sac,
+                quantity: Number(it.quantity || 1),
+                unitPrice: Number(it.unit_price || 0),
+                discountAmount: Number(it.discount_amount || 0),
+                taxRate: Number(it.tax_rate || 0),
+                lineTotal: Number(it.line_total || 0),
+              })),
+              amount: Number(r.subtotal || 0),
+              discountAmount: Number(r.discount_amount || 0),
+              taxableAmount: Number(r.taxable_amount || 0),
+              gstMode: r.gst_mode || 'none',
+              taxPercent: Number(r.gst_rate || 0),
+              cgstAmount: Number(r.cgst_amount || 0),
+              sgstAmount: Number(r.sgst_amount || 0),
+              igstAmount: Number(r.igst_amount || 0),
+              taxAmount: Number(r.cgst_amount || 0) + Number(r.sgst_amount || 0) + Number(r.igst_amount || 0),
+              totalAmount: Number(r.total_amount || 0),
+              paidAmount: Number(r.paid_amount || 0),
+              balanceDue: Number(r.balance_due ?? r.total_amount ?? 0),
+              currency: r.currency || 'INR',
+              issuedDate: r.invoice_date,
+              dueDate: r.due_date,
+              status: r.status || 'unpaid',
+              paymentTerms: r.payment_terms || undefined,
+              shareToken: r.share_token || r.id,
+              razorpayOrderId: r.razorpay_order_id || undefined,
+              notes: r.notes || undefined,
+              reminderCount: 0,
+            };
+          });
+          setInvoices((prev) => mergeDbWithLocal('invoices', prev, mappedInvoices));
         }
 
         if (!paymentsRes.error && paymentsRes.data) {
-          setPayments(
-            paymentsRes.data.map((p: any) => {
-              const cl = clientMap.get(p.client_id);
-              return {
-                id: p.id,
-                invoiceId: p.invoice_id,
-                invoiceNumber: '',
-                clientId: p.client_id,
-                clientName: cl?.name || 'Client',
-                companyName: cl?.company || '',
-                amount: Number(p.amount || 0),
-                currency: p.currency || 'INR',
-                paymentMethod: p.payment_method,
-                isManual: p.is_manual ?? false,
-                paymentSource: p.payment_source || (p.is_manual ? 'admin_manual' : 'razorpay_verified'),
-                paymentDate: p.payment_date,
-                transactionReference: p.transaction_reference || undefined,
-                notes: p.notes || undefined,
-                proofUrl: p.proof_url || undefined,
-                razorpayOrderId: p.razorpay_order_id || undefined,
-                razorpayPaymentId: p.razorpay_payment_id || undefined,
-                razorpaySignature: p.razorpay_signature || undefined,
-                idempotencyKey: p.idempotency_key || undefined,
-                status: p.status || 'captured',
-                recordedBy: p.recorded_by || 'System',
-                createdAt: p.created_at,
-              };
-            })
-          );
+          const mappedPayments: Payment[] = paymentsRes.data.map((p: any) => {
+            const cl = clientMap.get(p.client_id);
+            return {
+              id: p.id,
+              invoiceId: p.invoice_id,
+              invoiceNumber: '',
+              clientId: p.client_id,
+              clientName: cl?.name || 'Client',
+              companyName: cl?.company || '',
+              amount: Number(p.amount || 0),
+              currency: p.currency || 'INR',
+              paymentMethod: p.payment_method,
+              isManual: p.is_manual ?? false,
+              paymentSource: p.payment_source || (p.is_manual ? 'admin_manual' : 'razorpay_verified'),
+              paymentDate: p.payment_date,
+              transactionReference: p.transaction_reference || undefined,
+              notes: p.notes || undefined,
+              proofUrl: p.proof_url || undefined,
+              razorpayOrderId: p.razorpay_order_id || undefined,
+              razorpayPaymentId: p.razorpay_payment_id || undefined,
+              razorpaySignature: p.razorpay_signature || undefined,
+              idempotencyKey: p.idempotency_key || undefined,
+              status: p.status || 'captured',
+              recordedBy: p.recorded_by || 'System',
+              createdAt: p.created_at,
+            };
+          });
+          setPayments((prev) => mergeDbWithLocal('payments', prev, mappedPayments));
         }
 
         if (!receiptsRes.error && receiptsRes.data) {
-          setReceipts(
-            receiptsRes.data.map((rc: any) => {
-              const cl = clientMap.get(rc.client_id);
-              return {
-                id: rc.id,
-                receiptNumber: rc.receipt_number,
-                paymentId: rc.payment_id,
-                invoiceId: rc.invoice_id,
-                invoiceNumber: rc.receipt_snapshot?.invoice_number || '',
-                clientId: rc.client_id,
-                clientName: cl?.name || 'Client',
-                companyName: cl?.company || '',
-                amount: Number(rc.amount || 0),
-                currency: rc.currency || 'INR',
-                paymentMethod: rc.payment_method,
-                isManual: rc.is_manual ?? false,
-                transactionReference: rc.receipt_snapshot?.transaction_reference,
-                issuedAt: rc.issued_at,
-              };
-            })
-          );
+          const mappedReceipts: PaymentReceipt[] = receiptsRes.data.map((rc: any) => {
+            const cl = clientMap.get(rc.client_id);
+            return {
+              id: rc.id,
+              receiptNumber: rc.receipt_number,
+              paymentId: rc.payment_id,
+              invoiceId: rc.invoice_id,
+              invoiceNumber: rc.receipt_snapshot?.invoice_number || '',
+              clientId: rc.client_id,
+              clientName: cl?.name || 'Client',
+              companyName: cl?.company || '',
+              amount: Number(rc.amount || 0),
+              currency: rc.currency || 'INR',
+              paymentMethod: rc.payment_method,
+              isManual: rc.is_manual ?? false,
+              transactionReference: rc.receipt_snapshot?.transaction_reference,
+              issuedAt: rc.issued_at,
+            };
+          });
+          setReceipts((prev) => mergeDbWithLocal('payment_receipts', prev, mappedReceipts));
         }
 
         if (!remRes.error && remRes.data) {
-          setScheduledReminders(
-            remRes.data.map((rm: any) => {
-              const cl = clientMap.get(rm.client_id);
-              return {
-                id: rm.id,
-                invoiceId: rm.invoice_id,
-                invoiceNumber: '',
-                contractId: rm.contract_id || undefined,
-                clientId: rm.client_id,
-                clientName: cl?.name || 'Client',
-                companyName: cl?.company || '',
-                scheduleOffsetDays: rm.schedule_offset_days,
-                ruleLabel: rm.rule_label,
-                scheduledFor: rm.scheduled_for,
-                channels: rm.channels || ['email', 'whatsapp'],
-                status: rm.status,
-                notes: rm.notes || undefined,
-                createdAt: rm.created_at,
-              };
-            })
+          const mappedRem: ScheduledReminder[] = remRes.data.map((rm: any) => {
+            const cl = clientMap.get(rm.client_id);
+            return {
+              id: rm.id,
+              invoiceId: rm.invoice_id,
+              invoiceNumber: '',
+              contractId: rm.contract_id || undefined,
+              clientId: rm.client_id,
+              clientName: cl?.name || 'Client',
+              companyName: cl?.company || '',
+              scheduleOffsetDays: rm.schedule_offset_days,
+              ruleLabel: rm.rule_label,
+              scheduledFor: rm.scheduled_for,
+              channels: rm.channels || ['email', 'whatsapp'],
+              status: rm.status,
+              notes: rm.notes || undefined,
+              createdAt: rm.created_at,
+            };
+          });
+          setScheduledReminders((prev) =>
+            mergeDbWithLocal('payment_reminders', prev, mappedRem)
           );
         }
 
         if (!remLogsRes.error && remLogsRes.data) {
-          setReminderLogs(
-            remLogsRes.data.map((rl: any) => {
-              const cl = clientMap.get(rl.client_id);
-              return {
-                id: rl.id,
-                reminderId: rl.reminder_id || undefined,
-                invoiceId: rl.invoice_id || undefined,
-                maintenancePlanId: rl.contract_id || undefined,
-                clientId: rl.client_id,
-                clientName: cl ? `${cl.name} (${cl.company})` : 'Client',
-                recipientEmail: rl.recipient_email || '',
-                recipientPhone: rl.recipient_phone || '',
-                channel: rl.channel,
-                templateType: 'due_soon',
-                subject: rl.subject,
-                message: rl.message,
-                status: rl.delivery_status,
-                providerName: rl.provider_name || undefined,
-                providerMessageId: rl.provider_message_id || undefined,
-                errorMessage: rl.error_message || undefined,
-                sentAt: rl.sent_at,
-                providerNote: rl.error_message || rl.provider_name || '',
-              };
-            })
+          const mappedLogs: ReminderLog[] = remLogsRes.data.map((rl: any) => {
+            const cl = clientMap.get(rl.client_id);
+            return {
+              id: rl.id,
+              reminderId: rl.reminder_id || undefined,
+              invoiceId: rl.invoice_id || undefined,
+              maintenancePlanId: rl.contract_id || undefined,
+              clientId: rl.client_id,
+              clientName: cl ? `${cl.name} (${cl.company})` : 'Client',
+              recipientEmail: rl.recipient_email || '',
+              recipientPhone: rl.recipient_phone || '',
+              channel: rl.channel,
+              templateType: 'due_soon',
+              subject: rl.subject,
+              message: rl.message,
+              status: rl.delivery_status,
+              providerName: rl.provider_name || undefined,
+              providerMessageId: rl.provider_message_id || undefined,
+              errorMessage: rl.error_message || undefined,
+              sentAt: rl.sent_at,
+              providerNote: rl.error_message || rl.provider_name || '',
+            };
+          });
+          setReminderLogs((prev) =>
+            mergeDbWithLocal('payment_reminder_logs', prev, mappedLogs)
           );
         }
 
         if (!expensesRes.error && expensesRes.data) {
-          setExpenses(
-            expensesRes.data.map((e: any) => ({
-              id: e.id,
-              title: e.title,
-              category: e.category,
-              amount: Number(e.amount || 0),
-              currency: e.currency || 'INR',
-              expenseDate: e.expense_date,
-              paymentMethod: e.payment_method || 'bank_transfer',
-              vendor: e.vendor || '',
-              notes: e.notes || undefined,
-              receiptUrl: e.receipt_url || undefined,
-              createdBy: e.created_by || undefined,
-              createdAt: e.created_at,
-            }))
-          );
+          const mappedExpenses: Expense[] = expensesRes.data.map((e: any) => ({
+            id: e.id,
+            title: e.title,
+            category: e.category,
+            amount: Number(e.amount || 0),
+            currency: e.currency || 'INR',
+            expenseDate: e.expense_date,
+            paymentMethod: e.payment_method || 'bank_transfer',
+            vendor: e.vendor || '',
+            notes: e.notes || undefined,
+            receiptUrl: e.receipt_url || undefined,
+            createdBy: e.created_by || undefined,
+            createdAt: e.created_at,
+          }));
+          setExpenses((prev) => mergeDbWithLocal('expenses', prev, mappedExpenses));
         }
 
         if (!quotesRes.error && quotesRes.data) {
-          setQuotations(
-            quotesRes.data.map((q: any) => ({
-              id: q.id,
-              quotationNumber: q.quotation_number,
-              clientId: q.client_id || undefined,
-              leadId: q.lead_id || undefined,
-              clientName: q.client_name,
-              companyName: q.company_name,
-              title: q.title,
-              issueDate: q.issue_date,
-              validUntil: q.valid_until,
-              currency: q.currency || 'INR',
-              items: q.items || [],
-              subtotal: Number(q.subtotal || 0),
-              discountAmount: Number(q.discount_amount || 0),
-              taxAmount: Number(q.tax_amount || 0),
-              totalAmount: Number(q.total_amount || 0),
-              status: q.status,
-              convertedInvoiceId: q.converted_invoice_id || undefined,
-              notes: q.notes || undefined,
-              createdAt: q.created_at,
-            }))
-          );
+          const mappedQuotes: Quotation[] = quotesRes.data.map((q: any) => ({
+            id: q.id,
+            quotationNumber: q.quotation_number,
+            clientId: q.client_id || undefined,
+            leadId: q.lead_id || undefined,
+            clientName: q.client_name,
+            companyName: q.company_name,
+            title: q.title,
+            issueDate: q.issue_date,
+            validUntil: q.valid_until,
+            currency: q.currency || 'INR',
+            items: q.items || [],
+            subtotal: Number(q.subtotal || 0),
+            discountAmount: Number(q.discount_amount || 0),
+            taxAmount: Number(q.tax_amount || 0),
+            totalAmount: Number(q.total_amount || 0),
+            status: q.status,
+            convertedInvoiceId: q.converted_invoice_id || undefined,
+            notes: q.notes || undefined,
+            createdAt: q.created_at,
+          }));
+          setQuotations((prev) => mergeDbWithLocal('quotations', prev, mappedQuotes));
         }
 
         if (!notifsRes.error && notifsRes.data) {
-          setNotifications(
-            notifsRes.data.map((n: any) => ({
-              id: n.id,
-              targetRole: n.target_role || 'admin',
-              clientId: n.client_id || undefined,
-              title: n.title,
-              description: n.description,
-              timestamp: new Date(n.created_at).toLocaleString(),
-              isRead: Boolean(n.is_read),
-              link: n.link || undefined,
-              type: n.type || 'update',
-            }))
+          const mappedNotifs: NotificationItem[] = notifsRes.data.map((n: any) => ({
+            id: n.id,
+            targetRole: n.target_role || 'admin',
+            clientId: n.client_id || undefined,
+            title: n.title,
+            description: n.description,
+            timestamp: new Date(n.created_at).toLocaleString(),
+            isRead: Boolean(n.is_read),
+            link: n.link || undefined,
+            type: n.type || 'update',
+          }));
+          setNotifications((prev) =>
+            mergeDbWithLocal('client_notifications', prev, mappedNotifs)
           );
         }
 
         if (!msgsRes.error && msgsRes.data) {
-          setClientMessages(
-            msgsRes.data.map((m: any) => ({
-              id: m.id,
-              clientId: m.client_id,
-              projectId: m.project_id || undefined,
-              senderRole: m.sender_role,
-              senderName: m.sender_name,
-              subject: m.subject,
-              body: m.body,
-              attachments: m.attachments || [],
-              isRead: Boolean(m.is_read),
-              createdAt: m.created_at,
-            }))
-          );
+          const mappedMsgs: ClientMessage[] = msgsRes.data.map((m: any) => ({
+            id: m.id,
+            clientId: m.client_id,
+            projectId: m.project_id || undefined,
+            senderRole: m.sender_role,
+            senderName: m.sender_name,
+            subject: m.subject,
+            body: m.body,
+            attachments: m.attachments || [],
+            isRead: Boolean(m.is_read),
+            createdAt: m.created_at,
+          }));
+          setClientMessages((prev) => mergeDbWithLocal('client_messages', prev, mappedMsgs));
         }
 
         if (!notesRes.error && notesRes.data) {
-          setClientInternalNotes(
-            notesRes.data.map((nt: any) => ({
-              id: nt.id,
-              clientId: nt.client_id,
-              authorName: nt.author_name,
-              note: nt.note,
-              createdAt: nt.created_at,
-            }))
+          const mappedNotes: ClientInternalNote[] = notesRes.data.map((nt: any) => ({
+            id: nt.id,
+            clientId: nt.client_id,
+            authorName: nt.author_name,
+            note: nt.note,
+            createdAt: nt.created_at,
+          }));
+          setClientInternalNotes((prev) =>
+            mergeDbWithLocal('client_internal_notes', prev, mappedNotes)
           );
         }
 
@@ -1099,22 +1167,29 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       activeProjectsCount: 0,
       isDemo: false,
     };
+    addTrackedId(PENDING_IDS_KEY, 'clients', id);
+    removeTrackedId(DELETED_IDS_KEY, 'clients', id);
     setClients((prev) => [newClient, ...prev]);
 
     // Supabase write
     if (supabase) {
-      supabase.from('clients').insert({
-        id,
-        name: newClient.name,
-        company: newClient.company,
-        email: newClient.email,
-        phone: newClient.phone,
-        industry: newClient.industry,
-        website: newClient.website,
-        status: newClient.status,
-        total_value: newClient.totalValue,
-        notes: newClient.notes,
-      }).then();
+      supabase
+        .from('clients')
+        .insert({
+          id,
+          name: newClient.name,
+          company: newClient.company,
+          email: newClient.email,
+          phone: newClient.phone,
+          industry: newClient.industry,
+          website: newClient.website,
+          status: newClient.status,
+          total_value: newClient.totalValue,
+          notes: newClient.notes,
+        })
+        .then(({ error }) => {
+          if (!error) removeTrackedId(PENDING_IDS_KEY, 'clients', id);
+        });
     }
 
     addAuditLog({
@@ -1284,6 +1359,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       ],
       isDemo: false,
     };
+    addTrackedId(PENDING_IDS_KEY, 'projects', id);
+    removeTrackedId(DELETED_IDS_KEY, 'projects', id);
     setProjects((prev) => [newProject, ...prev]);
     setClients((prev) =>
       prev.map((c) =>
@@ -1885,6 +1962,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       isDemo: false,
     };
 
+    addTrackedId(PENDING_IDS_KEY, 'projects', id);
+    removeTrackedId(DELETED_IDS_KEY, 'projects', id);
     setProjects((prev) => [newProject, ...prev]);
     updateLead(leadId, { status: 'won' });
     setSelectedClientId(clientId);
@@ -2007,6 +2086,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     };
 
     setClients((prev) => [newClient, ...prev]);
+    addTrackedId(PENDING_IDS_KEY, 'projects', id);
+    removeTrackedId(DELETED_IDS_KEY, 'projects', id);
     setProjects((prev) => [newProject, ...prev]);
     setSelectedClientId(clientId);
 
@@ -2128,6 +2209,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       createdAt,
     };
     newPlan.status = getEffectiveContractStatus(newPlan);
+    addTrackedId(PENDING_IDS_KEY, 'maintenance_contracts', id);
+    removeTrackedId(DELETED_IDS_KEY, 'maintenance_contracts', id);
     setMaintenancePlans((prev) => [newPlan, ...prev]);
 
     if (supabase) {
@@ -2154,14 +2237,20 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           auto_remind_whatsapp: newPlan.autoRemindWhatsApp,
           additional_notes: newPlan.notes || null,
         })
-        .then();
+        .then(({ error }) => {
+          if (!error) {
+            removeTrackedId(PENDING_IDS_KEY, 'maintenance_contracts', id);
+          } else {
+            console.warn('Supabase maintenance_contracts insert deferred locally:', error.message);
+          }
+        });
 
       if (newPlan.includedServices.length > 0) {
         supabase
           .from('maintenance_services')
           .insert(
             newPlan.includedServices.map((s) => ({
-              id: s.id || generateUuid(),
+              id: safeUuid(s.id),
               contract_id: id,
               service_name: s.serviceName,
               description: s.description || null,
@@ -2219,9 +2308,17 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteMaintenancePlan = (id: string) => {
+    addTrackedId(DELETED_IDS_KEY, 'maintenance_contracts', id);
+    removeTrackedId(PENDING_IDS_KEY, 'maintenance_contracts', id);
     setMaintenancePlans((prev) => prev.filter((p) => p.id !== id));
     if (supabase) {
-      supabase.from('maintenance_contracts').delete().eq('id', id).then();
+      supabase
+        .from('maintenance_contracts')
+        .delete()
+        .eq('id', id)
+        .then(({ error }) => {
+          if (!error) removeTrackedId(DELETED_IDS_KEY, 'maintenance_contracts', id);
+        });
     }
   };
 
@@ -2418,6 +2515,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       status: getEffectiveInvoiceStatus(rawInvoice),
     };
 
+    addTrackedId(PENDING_IDS_KEY, 'invoices', id);
+    removeTrackedId(DELETED_IDS_KEY, 'invoices', id);
     setInvoices((prev) => [finalInv, ...prev]);
 
     if (supabase) {
@@ -2467,14 +2566,20 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             gstin: finalInv.clientGstin,
           },
         })
-        .then();
+        .then(({ error }) => {
+          if (!error) {
+            removeTrackedId(PENDING_IDS_KEY, 'invoices', id);
+          } else {
+            console.warn('Supabase invoices insert deferred locally:', error.message);
+          }
+        });
 
       if (items.length > 0) {
         supabase
           .from('invoice_items')
           .insert(
             items.map((it, idx) => ({
-              id: it.id || generateUuid(),
+              id: safeUuid(it.id),
               invoice_id: id,
               description: it.description,
               hsn_sac: it.hsnSac || null,
@@ -3186,6 +3291,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       createdBy: expData.createdBy || currentUser?.name || 'Administrator',
       createdAt: new Date().toISOString(),
     };
+    addTrackedId(PENDING_IDS_KEY, 'expenses', id);
+    removeTrackedId(DELETED_IDS_KEY, 'expenses', id);
     setExpenses((prev) => [newExpense, ...prev]);
 
     if (supabase) {
@@ -3204,7 +3311,9 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           receipt_url: newExpense.receiptUrl || null,
           created_by: newExpense.createdBy || null,
         })
-        .then();
+        .then(({ error }) => {
+          if (!error) removeTrackedId(PENDING_IDS_KEY, 'expenses', id);
+        });
     }
 
     addAuditLog({

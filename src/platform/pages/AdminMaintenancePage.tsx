@@ -143,8 +143,11 @@ export default function AdminMaintenancePage() {
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean)
-      .map((line, i) => ({
-        id: `svc-${Date.now()}-${i}`,
+      .map((line) => ({
+        id:
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `svc-${Date.now()}-${Math.random().toString(16).slice(2)}`,
         serviceName: line,
         included: true,
       }));

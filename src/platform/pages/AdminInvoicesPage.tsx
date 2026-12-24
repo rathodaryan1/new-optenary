@@ -415,7 +415,10 @@ export default function AdminInvoicesPage() {
                     setItems((prev) => [
                       ...prev,
                       {
-                        id: `item-${Date.now()}`,
+                        id:
+                          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                            ? crypto.randomUUID()
+                            : `item-${Date.now()}`,
                         description: '',
                         quantity: 1,
                         unitPrice: 0,
