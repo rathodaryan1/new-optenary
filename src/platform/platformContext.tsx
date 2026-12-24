@@ -13,9 +13,45 @@ import type {
   Proposal,
   AuditLogEntry,
   NotificationItem,
+  MaintenancePlan,
+  Invoice,
+  InvoiceItem,
+  Payment,
+  PaymentReceipt,
+  ScheduledReminder,
+  ReminderLog,
+  Expense,
+  Quotation,
+  ClientMessage,
+  ClientInternalNote,
+  BillingSettings,
+  PaymentMethod,
+  ReminderChannel,
+  ReminderTemplateType,
 } from './types';
+import {
+  addCycleToDate,
+  calculateInvoiceTotals,
+  composeReminderContent,
+  daysUntilDate,
+  dispatchMultiChannelReminder,
+  formatMoney,
+  getEffectiveContractStatus,
+  getEffectiveInvoiceStatus,
+} from './utils/billingHelpers';
 import { useAuth } from './auth/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+
+function generateUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 interface PlatformContextType {
   role: UserRole;
@@ -30,19 +66,36 @@ interface PlatformContextType {
   teamMembers: TeamMember[];
   auditLogs: AuditLogEntry[];
   notifications: NotificationItem[];
+  maintenancePlans: MaintenancePlan[];
+  invoices: Invoice[];
+  payments: Payment[];
+  receipts: PaymentReceipt[];
+  scheduledReminders: ScheduledReminder[];
+  reminderLogs: ReminderLog[];
+  expenses: Expense[];
+  quotations: Quotation[];
+  clientMessages: ClientMessage[];
+  clientInternalNotes: ClientInternalNote[];
+  billingSettings: BillingSettings;
   isLoading: boolean;
 
   // Audit & Notifications
   addAuditLog: (entry: Omit<AuditLogEntry, 'id' | 'timestamp'>) => void;
-  addNotification: (notif: Omit<NotificationItem, 'id' | 'timestamp' | 'isRead'>) => void;
+  addNotification: (notif: Omit<NotificationItem, 'id' | 'timestamp' | 'isRead' | 'targetRole'> & { targetRole?: 'admin' | 'team' | 'client' }) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   clearNotifications: () => void;
 
-  // Client CRUD
+  // Client CRUD & Notes/Messages
   addClient: (client: Omit<Client, 'id' | 'joinedDate' | 'activeProjectsCount'>) => Client;
   updateClient: (id: string, updates: Partial<Client>) => void;
+  archiveClient: (id: string) => void;
+  restoreClient: (id: string) => void;
   deleteClient: (id: string) => void;
+  addClientInternalNote: (clientId: string, note: string) => void;
+  deleteClientInternalNote: (id: string) => void;
+  sendClientMessage: (msg: Omit<ClientMessage, 'id' | 'isRead' | 'createdAt'>) => void;
+  markClientMessageRead: (id: string) => void;
 
   // Project CRUD
   addProject: (project: Omit<Project, 'id' | 'timeline' | 'updates' | 'files' | 'progress'>) => Project;
@@ -63,10 +116,12 @@ interface PlatformContextType {
 
   // Project Communication & Files
   addProjectUpdate: (projectId: string, update: Omit<ProjectUpdate, 'id' | 'date' | 'projectId'>) => void;
+  updateProjectUpdate: (projectId: string, updateId: string, updates: Partial<ProjectUpdate>) => void;
+  deleteProjectUpdate: (projectId: string, updateId: string) => void;
   addProjectFile: (projectId: string, file: Omit<FileItem, 'id' | 'uploadedAt' | 'projectId'>) => void;
   deleteProjectFile: (projectId: string, fileId: string) => void;
 
-  // Onboarding & Leads
+  // Onboarding, Leads & Quotations
   submitOnboarding: (data: OnboardingData) => { client: Client; project: Project };
   addLead: (lead: Omit<Lead, 'id' | 'createdAt'>) => void;
   updateLead: (id: string, updates: Partial<Lead>) => void;
@@ -74,10 +129,100 @@ interface PlatformContextType {
   updateLeadStatus: (leadId: string, status: Lead['status']) => void;
   createProposal: (leadId: string, proposal: Omit<Proposal, 'id'>) => void;
   convertLeadToClient: (leadId: string) => { client: Client; project: Project } | null;
+  addQuotation: (q: Omit<Quotation, 'id' | 'quotationNumber' | 'createdAt'>) => Quotation;
+  updateQuotation: (id: string, updates: Partial<Quotation>) => void;
+  deleteQuotation: (id: string) => void;
+  convertQuotationToInvoice: (quotationId: string) => Invoice | null;
 
   // Utilities
   resetToDefaults: () => void;
   exportDatabaseJSON: () => void;
+
+  // Maintenance Contracts, Invoices, Razorpay & Manual Payments, Reminders, Expenses
+  addMaintenancePlan: (
+    plan: Omit<MaintenancePlan, 'id' | 'createdAt'>
+  ) => MaintenancePlan;
+  updateMaintenancePlan: (id: string, updates: Partial<MaintenancePlan>) => void;
+  deleteMaintenancePlan: (id: string) => void;
+  generateInvoiceFromPlan: (planId: string, dispatchNotification?: boolean) => Promise<Invoice | null>;
+  addInvoice: (
+    invoice: {
+      clientId: string;
+      clientName: string;
+      clientEmail: string;
+      clientPhone: string;
+      companyName: string;
+      clientAddress?: string;
+      clientGstin?: string;
+      projectId?: string;
+      maintenancePlanId?: string;
+      quotationId?: string;
+      title: string;
+      type: Invoice['type'];
+      invoiceDocumentType?: Invoice['invoiceDocumentType'];
+      isGstInvoice?: boolean;
+      items?: InvoiceItem[];
+      amount: number;
+      discountAmount?: number;
+      gstMode?: Invoice['gstMode'];
+      taxPercent: number;
+      currency: Invoice['currency'];
+      issuedDate: string;
+      dueDate: string;
+      status?: Invoice['status'];
+      paymentTerms?: string;
+      notes?: string;
+    }
+  ) => Invoice;
+  updateInvoice: (id: string, updates: Partial<Invoice>) => void;
+  deleteInvoice: (id: string) => void;
+  recordManualPayment: (params: {
+    invoiceId: string;
+    amount: number;
+    method: PaymentMethod;
+    paymentDate?: string;
+    transactionRef?: string;
+    notes?: string;
+    proofUrl?: string;
+    sendReceipt?: boolean;
+  }) => Promise<Payment | null>;
+  recordVerifiedRazorpayPayment: (params: {
+    invoiceId: string;
+    amount: number;
+    currency: Invoice['currency'];
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+    methodLabel?: string;
+  }) => Promise<Payment | null>;
+  payInvoice: (
+    invoiceId: string,
+    payment: { method: PaymentMethod; transactionRef?: string; sendReceipt?: boolean }
+  ) => Promise<void>;
+  scheduleRemindersForInvoice: (invoice: Invoice) => void;
+  rescheduleReminder: (reminderId: string, newDate: string) => void;
+  cancelReminder: (reminderId: string, reason?: string) => void;
+  markReminderContacted: (reminderId: string, note?: string) => void;
+  sendClientReminder: (params: {
+    invoiceId?: string;
+    maintenancePlanId?: string;
+    reminderId?: string;
+    clientId: string;
+    channel: ReminderChannel;
+    templateType: ReminderTemplateType;
+    customMessage?: string;
+    launchBrowserFallback?: boolean;
+  }) => Promise<ReminderLog | null>;
+  runAutoRemindersScan: (launchBrowserFallback?: boolean) => Promise<{
+    processedCount: number;
+    dispatchedLogs: ReminderLog[];
+  }>;
+  updateBillingSettings: (updates: Partial<BillingSettings>) => void;
+
+  // Expenses
+  addExpense: (exp: Omit<Expense, 'id' | 'createdAt'>) => Expense;
+  updateExpense: (id: string, updates: Partial<Expense>) => void;
+  deleteExpense: (id: string) => void;
 
   // AI Copilot
   aiAnalyzeRequirements: (rawText: string) => Promise<{
@@ -102,60 +247,19 @@ interface PlatformContextType {
   }>;
 }
 
-const STORAGE_KEY = 'optenary_platform_db_v3';
+const STORAGE_KEY = 'optenary_platform_db_v4';
 
-// Optenary Official Staff
-const DEFAULT_TEAM_MEMBERS: TeamMember[] = [
-  {
-    id: 'tm-1',
-    name: 'Tirth Rathod',
-    email: 'tirth@optenary.in',
-    roleTitle: 'Founder & Lead Architect',
-    department: 'Engineering & Architecture',
-    activeTasksCount: 0,
-    avatarUrl: 'TR',
-  },
-  {
-    id: 'tm-2',
-    name: 'Yudhisthir Rathod',
-    email: 'yudhisthir@optenary.in',
-    roleTitle: 'Cloud Architect & Database Lead',
-    department: 'Infrastructure',
-    activeTasksCount: 0,
-    avatarUrl: 'YR',
-  },
-  {
-    id: 'tm-3',
-    name: 'Gaurav',
-    email: 'gaurav@optenary.in',
-    roleTitle: 'Full-Stack & Mobile Engineer',
-    department: 'Frontend & Mobile',
-    activeTasksCount: 0,
-    avatarUrl: 'GV',
-  },
-  {
-    id: 'tm-4',
-    name: 'Bhavik',
-    email: 'bhavik@optenary.in',
-    roleTitle: 'UI/UX Design Systems Engineer',
-    department: 'Design',
-    activeTasksCount: 0,
-    avatarUrl: 'BH',
-  },
-];
-
-// Helper to filter out any old demo data from storage
-function getCleanLocalStorage<T>(key: string, fallback: T[]): T[] {
+// Strict Supabase-first Storage Helper (no hardcoded clients, projects, or legacy demo records)
+function getLocalCache<T>(key: string): T[] {
+  if (isSupabaseConfigured) return [];
   try {
     const saved = localStorage.getItem(`${STORAGE_KEY}_${key}`);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) {
-        return parsed.filter((item: any) => !item.isDemo && item.id !== 'c-shree' && item.id !== 'c-mehta' && item.id !== 'proj-shree');
-      }
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch {}
-  return fallback;
+  return [];
 }
 
 // Database to Domain Mappers
@@ -306,19 +410,99 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
 
   // States initialized strictly empty (0 fake/mock records)
-  const [clients, setClients] = useState<Client[]>(() => getCleanLocalStorage<Client>('clients', []));
-  const [projects, setProjects] = useState<Project[]>(() => getCleanLocalStorage<Project>('projects', []));
-  const [leads, setLeads] = useState<Lead[]>(() => getCleanLocalStorage<Lead>('leads', []));
-  const [tasks, setTasks] = useState<Task[]>(() => getCleanLocalStorage<Task>('tasks', []));
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>(() =>
-    getCleanLocalStorage<TeamMember>('team', DEFAULT_TEAM_MEMBERS)
+  const [clients, setClients] = useState<Client[]>(() => getLocalCache<Client>('clients'));
+  const [projects, setProjects] = useState<Project[]>(() => getLocalCache<Project>('projects'));
+  const [leads, setLeads] = useState<Lead[]>(() => getLocalCache<Lead>('leads'));
+  const [tasks, setTasks] = useState<Task[]>(() => getLocalCache<Task>('tasks'));
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>(() => getLocalCache<TeamMember>('team'));
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() => getLocalCache<AuditLogEntry>('audit'));
+  const [notifications, setNotifications] = useState<NotificationItem[]>(() => getLocalCache<NotificationItem>('notifs'));
+
+  const defaultBillingSettings: BillingSettings = {
+    companyName: 'Optenary',
+    legalName: 'Optenary',
+    companyEmail: 'info@optenary.in',
+    companyPhone: '+91 93166 88014',
+    companyAddress: '',
+    companyState: '',
+    gstin: '',
+    pan: '',
+    isGstRegistered: false,
+    defaultGstRate: 18,
+    defaultGstMode: 'none',
+    invoicePrefix: 'OPT-INV',
+    receiptPrefix: 'OPT-RCPT',
+    quotationPrefix: 'OPT-QUO',
+    defaultPaymentTerms: 'Due within 7 days of invoice issue.',
+    razorpayMode: (import.meta.env.VITE_RAZORPAY_KEY_ID || '').startsWith('rzp_live_') ? 'live' : 'test',
+    razorpayKeyId: import.meta.env.VITE_RAZORPAY_KEY_ID || '',
+    upiId: '',
+    upiPayeeName: 'Optenary',
+    razorpayPaymentLink: '',
+    bankDetails: '',
+    reminderOffsets: [-7, -3, 0, 3, 7],
+    autoEmailEnabled: true,
+    autoWhatsAppEnabled: true,
+    daysBeforeDue: 7,
+    overdueRepeatDays: 3,
+    emailProvider: 'resend',
+    whatsappProvider: 'meta_cloud',
+    emailWebhookUrl: '',
+    whatsappWebhookUrl: '',
+  };
+
+  const [maintenancePlans, setMaintenancePlans] = useState<MaintenancePlan[]>(() =>
+    getLocalCache<MaintenancePlan>('maintenance_plans')
   );
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() =>
-    getCleanLocalStorage<AuditLogEntry>('audit', [])
+  const [invoices, setInvoices] = useState<Invoice[]>(() =>
+    getLocalCache<Invoice>('invoices').map((inv) => ({
+      ...inv,
+      items: inv.items || [],
+      paidAmount: inv.paidAmount ?? (inv.status === 'paid' ? inv.totalAmount : 0),
+      balanceDue: inv.balanceDue ?? (inv.status === 'paid' ? 0 : inv.totalAmount),
+      gstMode: inv.gstMode || 'none',
+      cgstAmount: inv.cgstAmount || 0,
+      sgstAmount: inv.sgstAmount || 0,
+      igstAmount: inv.igstAmount || 0,
+      discountAmount: inv.discountAmount || 0,
+      taxableAmount: inv.taxableAmount ?? inv.amount,
+      invoiceDocumentType: inv.invoiceDocumentType || (inv.isGstInvoice ? 'gst' : 'non_gst'),
+      isGstInvoice: inv.isGstInvoice ?? false,
+      shareToken: inv.shareToken || inv.id,
+      status: getEffectiveInvoiceStatus(inv),
+    }))
   );
-  const [notifications, setNotifications] = useState<NotificationItem[]>(() =>
-    getCleanLocalStorage<NotificationItem>('notifs', [])
+  const [payments, setPayments] = useState<Payment[]>(() =>
+    getLocalCache<Payment>('payments')
   );
+  const [receipts, setReceipts] = useState<PaymentReceipt[]>(() =>
+    getLocalCache<PaymentReceipt>('receipts')
+  );
+  const [scheduledReminders, setScheduledReminders] = useState<ScheduledReminder[]>(() =>
+    getLocalCache<ScheduledReminder>('scheduled_reminders')
+  );
+  const [reminderLogs, setReminderLogs] = useState<ReminderLog[]>(() =>
+    getLocalCache<ReminderLog>('reminder_logs')
+  );
+  const [expenses, setExpenses] = useState<Expense[]>(() =>
+    getLocalCache<Expense>('expenses')
+  );
+  const [quotations, setQuotations] = useState<Quotation[]>(() =>
+    getLocalCache<Quotation>('quotations')
+  );
+  const [clientMessages, setClientMessages] = useState<ClientMessage[]>(() =>
+    getLocalCache<ClientMessage>('client_messages')
+  );
+  const [clientInternalNotes, setClientInternalNotes] = useState<ClientInternalNote[]>(() =>
+    getLocalCache<ClientInternalNote>('client_internal_notes')
+  );
+  const [billingSettings, setBillingSettings] = useState<BillingSettings>(() => {
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY}_billing_settings`);
+      if (saved) return { ...defaultBillingSettings, ...JSON.parse(saved) };
+    } catch {}
+    return defaultBillingSettings;
+  });
 
   const [selectedClientId, setSelectedClientId] = useState<string>('');
 
@@ -335,6 +519,12 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem('optenary_platform_db_v2_projects');
       localStorage.removeItem('optenary_platform_db_v2_leads');
       localStorage.removeItem('optenary_platform_db_v2_tasks');
+      [
+        'clients', 'projects', 'leads', 'tasks', 'team', 'audit', 'notifs',
+        'maintenance_plans', 'invoices', 'payments', 'receipts',
+        'scheduled_reminders', 'reminder_logs', 'expenses', 'quotations',
+        'client_messages', 'client_internal_notes',
+      ].forEach((k) => localStorage.removeItem(`optenary_platform_db_v3_${k}`));
     } catch {}
 
     if (!isSupabaseConfigured || !supabase) return;
@@ -381,6 +571,370 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         if (logsRes.data) {
           setAuditLogs(logsRes.data.map(mapLogFromDb));
         }
+
+        // Sync extended ERP & Billing tables cleanly if migration has been applied
+        const [
+          contractsRes,
+          invoicesRes,
+          paymentsRes,
+          receiptsRes,
+          remRes,
+          remLogsRes,
+          expensesRes,
+          quotesRes,
+          notifsRes,
+          msgsRes,
+          notesRes,
+          settingsRes,
+        ] = await Promise.all([
+          supabase!.from('maintenance_contracts').select('*, maintenance_services(*)').order('created_at', { ascending: false }),
+          supabase!.from('invoices').select('*, invoice_items(*)').order('created_at', { ascending: false }),
+          supabase!.from('payments').select('*').order('payment_date', { ascending: false }),
+          supabase!.from('payment_receipts').select('*').order('issued_at', { ascending: false }),
+          supabase!.from('payment_reminders').select('*').order('scheduled_for', { ascending: true }),
+          supabase!.from('payment_reminder_logs').select('*').order('sent_at', { ascending: false }).limit(100),
+          supabase!.from('expenses').select('*').order('expense_date', { ascending: false }),
+          supabase!.from('quotations').select('*').order('created_at', { ascending: false }),
+          supabase!.from('client_notifications').select('*').order('created_at', { ascending: false }).limit(80),
+          supabase!.from('client_messages').select('*').order('created_at', { ascending: false }),
+          supabase!.from('client_internal_notes').select('*').order('created_at', { ascending: false }),
+          supabase!.from('company_billing_settings').select('*').eq('singleton_key', 'default').maybeSingle(),
+        ]);
+
+        if (!isMounted) return;
+
+        const clientList = (clientsRes.data || []).map(mapClientFromDb);
+        const clientMap = new Map(clientList.map((c) => [c.id, c]));
+        const projectMap = new Map(((projectsRes.data || []) as any[]).map((p) => [p.id, p]));
+
+        if (!contractsRes.error && contractsRes.data) {
+          setMaintenancePlans(
+            contractsRes.data.map((r: any) => {
+              const cl = clientMap.get(r.client_id);
+              const pr = projectMap.get(r.project_id);
+              return {
+                id: r.id,
+                clientId: r.client_id,
+                clientName: cl?.name || 'Client',
+                companyName: cl?.company || '',
+                projectId: r.project_id || undefined,
+                projectTitle: pr?.title || undefined,
+                planName: r.contract_name,
+                planDescription: r.plan_description,
+                billingCycle: r.billing_frequency || 'monthly',
+                customIntervalDays: r.custom_interval_days || undefined,
+                amount: Number(r.monthly_price || 0),
+                currency: r.currency || 'INR',
+                startDate: r.start_date,
+                endDate: r.end_date || undefined,
+                nextDueDate: r.next_payment_date,
+                renewalDate: r.renewal_date || undefined,
+                gracePeriodDays: r.grace_period_days ?? 5,
+                includedServices: (r.maintenance_services || []).map((s: any) => ({
+                  id: s.id,
+                  serviceName: s.service_name,
+                  description: s.description,
+                  included: s.included ?? true,
+                })),
+                autoGenerateInvoice: r.auto_generate_invoice ?? true,
+                autoRemindEmail: r.auto_remind_email ?? true,
+                autoRemindWhatsApp: r.auto_remind_whatsapp ?? true,
+                status: r.status || 'active',
+                notes: r.additional_notes || undefined,
+                createdAt: r.created_at?.split('T')[0] || '',
+              };
+            })
+          );
+        }
+
+        if (!invoicesRes.error && invoicesRes.data) {
+          setInvoices(
+            invoicesRes.data.map((r: any) => {
+              const cl = clientMap.get(r.client_id);
+              return {
+                id: r.id,
+                invoiceNumber: r.invoice_number,
+                clientId: r.client_id,
+                clientName: cl?.name || r.client_snapshot?.name || 'Client',
+                clientEmail: cl?.email || r.client_snapshot?.email || '',
+                clientPhone: cl?.phone || r.client_snapshot?.phone || '',
+                companyName: cl?.company || r.client_snapshot?.company || '',
+                clientAddress: r.client_snapshot?.address,
+                clientGstin: r.client_snapshot?.gstin,
+                projectId: r.project_id || undefined,
+                maintenancePlanId: r.contract_id || undefined,
+                quotationId: r.quotation_id || undefined,
+                title: r.title,
+                type: r.category || 'maintenance',
+                invoiceDocumentType: r.invoice_type || 'non_gst',
+                isGstInvoice: r.is_gst_invoice ?? false,
+                items: (r.invoice_items || []).map((it: any) => ({
+                  id: it.id,
+                  description: it.description,
+                  hsnSac: it.hsn_sac,
+                  quantity: Number(it.quantity || 1),
+                  unitPrice: Number(it.unit_price || 0),
+                  discountAmount: Number(it.discount_amount || 0),
+                  taxRate: Number(it.tax_rate || 0),
+                  lineTotal: Number(it.line_total || 0),
+                })),
+                amount: Number(r.subtotal || 0),
+                discountAmount: Number(r.discount_amount || 0),
+                taxableAmount: Number(r.taxable_amount || 0),
+                gstMode: r.gst_mode || 'none',
+                taxPercent: Number(r.gst_rate || 0),
+                cgstAmount: Number(r.cgst_amount || 0),
+                sgstAmount: Number(r.sgst_amount || 0),
+                igstAmount: Number(r.igst_amount || 0),
+                taxAmount: Number(r.cgst_amount || 0) + Number(r.sgst_amount || 0) + Number(r.igst_amount || 0),
+                totalAmount: Number(r.total_amount || 0),
+                paidAmount: Number(r.paid_amount || 0),
+                balanceDue: Number(r.balance_due ?? r.total_amount ?? 0),
+                currency: r.currency || 'INR',
+                issuedDate: r.invoice_date,
+                dueDate: r.due_date,
+                status: r.status || 'unpaid',
+                paymentTerms: r.payment_terms || undefined,
+                shareToken: r.share_token || r.id,
+                razorpayOrderId: r.razorpay_order_id || undefined,
+                notes: r.notes || undefined,
+                reminderCount: 0,
+              };
+            })
+          );
+        }
+
+        if (!paymentsRes.error && paymentsRes.data) {
+          setPayments(
+            paymentsRes.data.map((p: any) => {
+              const cl = clientMap.get(p.client_id);
+              return {
+                id: p.id,
+                invoiceId: p.invoice_id,
+                invoiceNumber: '',
+                clientId: p.client_id,
+                clientName: cl?.name || 'Client',
+                companyName: cl?.company || '',
+                amount: Number(p.amount || 0),
+                currency: p.currency || 'INR',
+                paymentMethod: p.payment_method,
+                isManual: p.is_manual ?? false,
+                paymentSource: p.payment_source || (p.is_manual ? 'admin_manual' : 'razorpay_verified'),
+                paymentDate: p.payment_date,
+                transactionReference: p.transaction_reference || undefined,
+                notes: p.notes || undefined,
+                proofUrl: p.proof_url || undefined,
+                razorpayOrderId: p.razorpay_order_id || undefined,
+                razorpayPaymentId: p.razorpay_payment_id || undefined,
+                razorpaySignature: p.razorpay_signature || undefined,
+                idempotencyKey: p.idempotency_key || undefined,
+                status: p.status || 'captured',
+                recordedBy: p.recorded_by || 'System',
+                createdAt: p.created_at,
+              };
+            })
+          );
+        }
+
+        if (!receiptsRes.error && receiptsRes.data) {
+          setReceipts(
+            receiptsRes.data.map((rc: any) => {
+              const cl = clientMap.get(rc.client_id);
+              return {
+                id: rc.id,
+                receiptNumber: rc.receipt_number,
+                paymentId: rc.payment_id,
+                invoiceId: rc.invoice_id,
+                invoiceNumber: rc.receipt_snapshot?.invoice_number || '',
+                clientId: rc.client_id,
+                clientName: cl?.name || 'Client',
+                companyName: cl?.company || '',
+                amount: Number(rc.amount || 0),
+                currency: rc.currency || 'INR',
+                paymentMethod: rc.payment_method,
+                isManual: rc.is_manual ?? false,
+                transactionReference: rc.receipt_snapshot?.transaction_reference,
+                issuedAt: rc.issued_at,
+              };
+            })
+          );
+        }
+
+        if (!remRes.error && remRes.data) {
+          setScheduledReminders(
+            remRes.data.map((rm: any) => {
+              const cl = clientMap.get(rm.client_id);
+              return {
+                id: rm.id,
+                invoiceId: rm.invoice_id,
+                invoiceNumber: '',
+                contractId: rm.contract_id || undefined,
+                clientId: rm.client_id,
+                clientName: cl?.name || 'Client',
+                companyName: cl?.company || '',
+                scheduleOffsetDays: rm.schedule_offset_days,
+                ruleLabel: rm.rule_label,
+                scheduledFor: rm.scheduled_for,
+                channels: rm.channels || ['email', 'whatsapp'],
+                status: rm.status,
+                notes: rm.notes || undefined,
+                createdAt: rm.created_at,
+              };
+            })
+          );
+        }
+
+        if (!remLogsRes.error && remLogsRes.data) {
+          setReminderLogs(
+            remLogsRes.data.map((rl: any) => {
+              const cl = clientMap.get(rl.client_id);
+              return {
+                id: rl.id,
+                reminderId: rl.reminder_id || undefined,
+                invoiceId: rl.invoice_id || undefined,
+                maintenancePlanId: rl.contract_id || undefined,
+                clientId: rl.client_id,
+                clientName: cl ? `${cl.name} (${cl.company})` : 'Client',
+                recipientEmail: rl.recipient_email || '',
+                recipientPhone: rl.recipient_phone || '',
+                channel: rl.channel,
+                templateType: 'due_soon',
+                subject: rl.subject,
+                message: rl.message,
+                status: rl.delivery_status,
+                providerName: rl.provider_name || undefined,
+                providerMessageId: rl.provider_message_id || undefined,
+                errorMessage: rl.error_message || undefined,
+                sentAt: rl.sent_at,
+                providerNote: rl.error_message || rl.provider_name || '',
+              };
+            })
+          );
+        }
+
+        if (!expensesRes.error && expensesRes.data) {
+          setExpenses(
+            expensesRes.data.map((e: any) => ({
+              id: e.id,
+              title: e.title,
+              category: e.category,
+              amount: Number(e.amount || 0),
+              currency: e.currency || 'INR',
+              expenseDate: e.expense_date,
+              paymentMethod: e.payment_method || 'bank_transfer',
+              vendor: e.vendor || '',
+              notes: e.notes || undefined,
+              receiptUrl: e.receipt_url || undefined,
+              createdBy: e.created_by || undefined,
+              createdAt: e.created_at,
+            }))
+          );
+        }
+
+        if (!quotesRes.error && quotesRes.data) {
+          setQuotations(
+            quotesRes.data.map((q: any) => ({
+              id: q.id,
+              quotationNumber: q.quotation_number,
+              clientId: q.client_id || undefined,
+              leadId: q.lead_id || undefined,
+              clientName: q.client_name,
+              companyName: q.company_name,
+              title: q.title,
+              issueDate: q.issue_date,
+              validUntil: q.valid_until,
+              currency: q.currency || 'INR',
+              items: q.items || [],
+              subtotal: Number(q.subtotal || 0),
+              discountAmount: Number(q.discount_amount || 0),
+              taxAmount: Number(q.tax_amount || 0),
+              totalAmount: Number(q.total_amount || 0),
+              status: q.status,
+              convertedInvoiceId: q.converted_invoice_id || undefined,
+              notes: q.notes || undefined,
+              createdAt: q.created_at,
+            }))
+          );
+        }
+
+        if (!notifsRes.error && notifsRes.data) {
+          setNotifications(
+            notifsRes.data.map((n: any) => ({
+              id: n.id,
+              targetRole: n.target_role || 'admin',
+              clientId: n.client_id || undefined,
+              title: n.title,
+              description: n.description,
+              timestamp: new Date(n.created_at).toLocaleString(),
+              isRead: Boolean(n.is_read),
+              link: n.link || undefined,
+              type: n.type || 'update',
+            }))
+          );
+        }
+
+        if (!msgsRes.error && msgsRes.data) {
+          setClientMessages(
+            msgsRes.data.map((m: any) => ({
+              id: m.id,
+              clientId: m.client_id,
+              projectId: m.project_id || undefined,
+              senderRole: m.sender_role,
+              senderName: m.sender_name,
+              subject: m.subject,
+              body: m.body,
+              attachments: m.attachments || [],
+              isRead: Boolean(m.is_read),
+              createdAt: m.created_at,
+            }))
+          );
+        }
+
+        if (!notesRes.error && notesRes.data) {
+          setClientInternalNotes(
+            notesRes.data.map((nt: any) => ({
+              id: nt.id,
+              clientId: nt.client_id,
+              authorName: nt.author_name,
+              note: nt.note,
+              createdAt: nt.created_at,
+            }))
+          );
+        }
+
+        if (!settingsRes.error && settingsRes.data) {
+          const s = settingsRes.data;
+          setBillingSettings((prev) => ({
+            ...prev,
+            companyName: s.company_name || prev.companyName,
+            legalName: s.legal_name || prev.legalName,
+            companyEmail: s.company_email || prev.companyEmail,
+            companyPhone: s.company_phone || prev.companyPhone,
+            companyAddress: s.company_address ?? prev.companyAddress,
+            companyState: s.company_state ?? prev.companyState,
+            gstin: s.gstin ?? prev.gstin,
+            pan: s.pan ?? prev.pan,
+            isGstRegistered: Boolean(s.is_gst_registered),
+            defaultGstRate: Number(s.default_gst_rate ?? 18),
+            defaultGstMode: s.default_gst_mode || 'none',
+            invoicePrefix: s.invoice_prefix || 'OPT-INV',
+            receiptPrefix: s.receipt_prefix || 'OPT-RCPT',
+            quotationPrefix: s.quotation_prefix || 'OPT-QUO',
+            defaultPaymentTerms: s.default_payment_terms || prev.defaultPaymentTerms,
+            razorpayMode: s.razorpay_mode || prev.razorpayMode,
+            razorpayKeyId: s.razorpay_key_id || prev.razorpayKeyId,
+            upiId: s.upi_id ?? prev.upiId,
+            upiPayeeName: s.upi_payee_name || prev.upiPayeeName,
+            bankDetails: s.bank_details ?? prev.bankDetails,
+            reminderOffsets: Array.isArray(s.reminder_offsets) ? s.reminder_offsets : [-7, -3, 0, 3, 7],
+            autoEmailEnabled: s.auto_email_enabled ?? true,
+            autoWhatsAppEnabled: s.auto_whatsapp_enabled ?? true,
+            emailProvider: s.email_provider || 'resend',
+            whatsappProvider: s.whatsapp_provider || 'meta_cloud',
+            emailWebhookUrl: s.email_webhook_url ?? '',
+            whatsappWebhookUrl: s.whatsapp_webhook_url ?? '',
+          }));
+        }
       } catch (err) {
         console.warn('Supabase synchronization fallback to local cache:', err);
       } finally {
@@ -405,48 +959,123 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(`${STORAGE_KEY}_team`, JSON.stringify(teamMembers));
       localStorage.setItem(`${STORAGE_KEY}_audit`, JSON.stringify(auditLogs));
       localStorage.setItem(`${STORAGE_KEY}_notifs`, JSON.stringify(notifications));
+      localStorage.setItem(`${STORAGE_KEY}_maintenance_plans`, JSON.stringify(maintenancePlans));
+      localStorage.setItem(`${STORAGE_KEY}_invoices`, JSON.stringify(invoices));
+      localStorage.setItem(`${STORAGE_KEY}_payments`, JSON.stringify(payments));
+      localStorage.setItem(`${STORAGE_KEY}_receipts`, JSON.stringify(receipts));
+      localStorage.setItem(`${STORAGE_KEY}_scheduled_reminders`, JSON.stringify(scheduledReminders));
+      localStorage.setItem(`${STORAGE_KEY}_reminder_logs`, JSON.stringify(reminderLogs));
+      localStorage.setItem(`${STORAGE_KEY}_expenses`, JSON.stringify(expenses));
+      localStorage.setItem(`${STORAGE_KEY}_quotations`, JSON.stringify(quotations));
+      localStorage.setItem(`${STORAGE_KEY}_client_messages`, JSON.stringify(clientMessages));
+      localStorage.setItem(`${STORAGE_KEY}_client_internal_notes`, JSON.stringify(clientInternalNotes));
+      localStorage.setItem(`${STORAGE_KEY}_billing_settings`, JSON.stringify(billingSettings));
     } catch {}
-  }, [clients, projects, leads, tasks, teamMembers, auditLogs, notifications]);
+  }, [
+    clients,
+    projects,
+    leads,
+    tasks,
+    teamMembers,
+    auditLogs,
+    notifications,
+    maintenancePlans,
+    invoices,
+    payments,
+    receipts,
+    scheduledReminders,
+    reminderLogs,
+    expenses,
+    quotations,
+    clientMessages,
+    clientInternalNotes,
+    billingSettings,
+  ]);
 
   // AUDIT & NOTIFICATION HANDLERS
   const addAuditLog = (entry: Omit<AuditLogEntry, 'id' | 'timestamp'>) => {
+    const id = generateUuid();
     const newLog: AuditLogEntry = {
       ...entry,
-      id: `log-${Date.now()}`,
-      timestamp: 'Just now',
+      id,
+      timestamp: new Date().toLocaleString(),
     };
     setAuditLogs((prev) => [newLog, ...prev]);
 
-    // Async write to Supabase
     if (supabase) {
-      supabase.from('activity_logs').insert({
-        id: newLog.id,
-        actor: newLog.actor,
-        action: newLog.action,
-        category: newLog.category,
-        details: newLog.details,
-      }).then();
+      supabase
+        .from('activity_logs')
+        .insert({
+          id: `log-${Date.now()}`,
+          actor: newLog.actor,
+          action: newLog.action,
+          category: newLog.category,
+          details: newLog.details,
+        })
+        .then();
+
+      supabase
+        .from('audit_logs')
+        .insert({
+          id,
+          actor: newLog.actor,
+          actor_role: entry.actorRole || role || 'admin',
+          action: newLog.action,
+          category: newLog.category,
+          entity_type: entry.entityType || null,
+          entity_id: entry.entityId || null,
+          client_id: entry.clientId || null,
+          details: newLog.details,
+        })
+        .then();
     }
   };
 
-  const addNotification = (notif: Omit<NotificationItem, 'id' | 'timestamp' | 'isRead'>) => {
+  const addNotification = (
+    notif: Omit<NotificationItem, 'id' | 'timestamp' | 'isRead' | 'targetRole'> & {
+      targetRole?: 'admin' | 'team' | 'client';
+    }
+  ) => {
+    const id = generateUuid();
+    const targetRole = notif.targetRole || 'admin';
     const newNotif: NotificationItem = {
       ...notif,
-      id: `notif-${Date.now()}`,
+      targetRole,
+      id,
       timestamp: 'Just now',
       isRead: false,
     };
     setNotifications((prev) => [newNotif, ...prev]);
+
+    if (supabase) {
+      supabase
+        .from('client_notifications')
+        .insert({
+          id,
+          target_role: targetRole,
+          client_id: notif.clientId || null,
+          title: notif.title,
+          description: notif.description,
+          type: notif.type,
+          link: notif.link || null,
+          is_read: false,
+        })
+        .then();
+    }
   };
 
   const markNotificationRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    if (supabase) {
+      supabase.from('client_notifications').update({ is_read: true }).eq('id', id).then();
+    }
   };
 
   const markAllNotificationsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    if (supabase) {
+      supabase.from('client_notifications').update({ is_read: true }).eq('is_read', false).then();
+    }
   };
 
   const clearNotifications = () => {
@@ -501,7 +1130,6 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const updateClient = (id: string, updates: Partial<Client>) => {
     setClients((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
 
-    // Supabase update
     if (supabase) {
       const dbUpdates: Record<string, any> = {};
       if (updates.name !== undefined) dbUpdates.name = updates.name;
@@ -512,10 +1140,40 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       if (updates.totalValue !== undefined) dbUpdates.total_value = updates.totalValue;
       if (updates.industry !== undefined) dbUpdates.industry = updates.industry;
       if (updates.website !== undefined) dbUpdates.website = updates.website;
+      if (updates.billingAddress !== undefined) dbUpdates.billing_address = updates.billingAddress;
+      if (updates.gstin !== undefined) dbUpdates.gstin = updates.gstin;
+      if (updates.stateCode !== undefined) dbUpdates.state_code = updates.stateCode;
       if (updates.notes !== undefined) dbUpdates.notes = updates.notes;
+      if (updates.internalNotes !== undefined) dbUpdates.internal_notes = updates.internalNotes;
+      if (updates.archivedAt !== undefined) dbUpdates.archived_at = updates.archivedAt || null;
 
       supabase.from('clients').update(dbUpdates).eq('id', id).then();
     }
+  };
+
+  const archiveClient = (id: string) => {
+    const archivedAt = new Date().toISOString();
+    updateClient(id, { status: 'archived', archivedAt });
+    const target = clients.find((c) => c.id === id);
+    addAuditLog({
+      actor: currentUser?.name || 'Administrator',
+      action: 'Client Archived',
+      category: 'client',
+      clientId: id,
+      details: `Safely archived client account ${target?.company || id}.`,
+    });
+  };
+
+  const restoreClient = (id: string) => {
+    updateClient(id, { status: 'active', archivedAt: undefined });
+    const target = clients.find((c) => c.id === id);
+    addAuditLog({
+      actor: currentUser?.name || 'Administrator',
+      action: 'Client Restored',
+      category: 'client',
+      clientId: id,
+      details: `Restored client account ${target?.company || id} to Active status.`,
+    });
   };
 
   const deleteClient = (id: string) => {
@@ -524,6 +1182,83 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
     if (supabase) {
       supabase.from('clients').delete().eq('id', id).then();
+    }
+  };
+
+  const addClientInternalNote = (clientId: string, note: string) => {
+    if (!note.trim()) return;
+    const id = generateUuid();
+    const entry: ClientInternalNote = {
+      id,
+      clientId,
+      authorName: currentUser?.name || 'Administrator',
+      note: note.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    setClientInternalNotes((prev) => [entry, ...prev]);
+
+    if (supabase) {
+      supabase
+        .from('client_internal_notes')
+        .insert({
+          id,
+          client_id: clientId,
+          author_name: entry.authorName,
+          note: entry.note,
+        })
+        .then();
+    }
+  };
+
+  const deleteClientInternalNote = (id: string) => {
+    setClientInternalNotes((prev) => prev.filter((n) => n.id !== id));
+    if (supabase) {
+      supabase.from('client_internal_notes').delete().eq('id', id).then();
+    }
+  };
+
+  const sendClientMessage = (msg: Omit<ClientMessage, 'id' | 'isRead' | 'createdAt'>) => {
+    const id = generateUuid();
+    const entry: ClientMessage = {
+      ...msg,
+      id,
+      isRead: false,
+      createdAt: new Date().toISOString(),
+    };
+    setClientMessages((prev) => [entry, ...prev]);
+
+    if (supabase) {
+      supabase
+        .from('client_messages')
+        .insert({
+          id,
+          client_id: entry.clientId,
+          project_id: entry.projectId || null,
+          sender_role: entry.senderRole,
+          sender_name: entry.senderName,
+          subject: entry.subject,
+          body: entry.body,
+          attachments: entry.attachments || [],
+          is_read: false,
+        })
+        .then();
+    }
+
+    const client = clients.find((c) => c.id === entry.clientId);
+    addNotification({
+      targetRole: entry.senderRole === 'client' ? 'admin' : 'client',
+      clientId: entry.clientId,
+      title: `New Message: ${entry.subject}`,
+      description: `${entry.senderName} (${client?.company || 'Account'}): ${entry.body.slice(0, 90)}`,
+      type: 'message',
+      link: entry.senderRole === 'client' ? '/admin/clients' : '/portal',
+    });
+  };
+
+  const markClientMessageRead = (id: string) => {
+    setClientMessages((prev) => prev.map((m) => (m.id === id ? { ...m, isRead: true } : m)));
+    if (supabase) {
+      supabase.from('client_messages').update({ is_read: true }).eq('id', id).then();
     }
   };
 
@@ -813,10 +1548,19 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     updateData: Omit<ProjectUpdate, 'id' | 'date' | 'projectId'>
   ) => {
     const id = `up-${Date.now()}`;
+    const targetProject = projects.find((p) => p.id === projectId);
+    const visibility = updateData.visibility || (updateData.isPublicToClient ? 'client' : 'internal');
+    const isClientVisible = visibility === 'client' && updateData.isPublicToClient !== false;
+    const status = updateData.status || 'published';
+
     const newUpdate: ProjectUpdate = {
       ...updateData,
       id,
       projectId,
+      clientId: updateData.clientId || targetProject?.clientId,
+      visibility,
+      status,
+      isPublicToClient: isClientVisible,
       date: 'Today, ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
@@ -832,7 +1576,6 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
               date: 'Today',
               title: updateData.title,
               description: updateData.content.slice(0, 100) + '...',
-              type: 'note',
             },
             ...p.timeline,
           ],
@@ -841,15 +1584,76 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     );
 
     if (supabase) {
-      supabase.from('project_updates').insert({
-        id,
-        project_id: projectId,
-        title: updateData.title,
-        content: updateData.content,
-        author: updateData.author,
-        tag: updateData.tag || 'Engineering',
-        is_public_to_client: updateData.isPublicToClient,
-      }).then();
+      supabase
+        .from('project_updates')
+        .insert({
+          id,
+          project_id: projectId,
+          client_id: newUpdate.clientId || null,
+          title: newUpdate.title,
+          content: newUpdate.content,
+          author: newUpdate.author,
+          tag: newUpdate.tag || 'Engineering',
+          category: newUpdate.category || newUpdate.tag || 'Engineering',
+          visibility,
+          status,
+          attachments: newUpdate.attachments || [],
+          is_public_to_client: isClientVisible,
+        })
+        .then();
+    }
+
+    if (isClientVisible && status === 'published' && targetProject?.clientId) {
+      addNotification({
+        targetRole: 'client',
+        clientId: targetProject.clientId,
+        title: `Project Update: ${newUpdate.title}`,
+        description: `${targetProject.title} — ${newUpdate.content.slice(0, 100)}`,
+        type: 'update',
+        link: '/portal',
+      });
+    }
+  };
+
+  const updateProjectUpdate = (
+    projectId: string,
+    updateId: string,
+    updates: Partial<ProjectUpdate>
+  ) => {
+    setProjects((prev) =>
+      prev.map((p) => {
+        if (p.id !== projectId) return p;
+        return {
+          ...p,
+          updates: p.updates.map((u) => (u.id === updateId ? { ...u, ...updates } : u)),
+        };
+      })
+    );
+
+    if (supabase) {
+      const dbUpd: Record<string, any> = {};
+      if (updates.title !== undefined) dbUpd.title = updates.title;
+      if (updates.content !== undefined) dbUpd.content = updates.content;
+      if (updates.tag !== undefined) dbUpd.tag = updates.tag;
+      if (updates.visibility !== undefined) dbUpd.visibility = updates.visibility;
+      if (updates.status !== undefined) dbUpd.status = updates.status;
+      if (updates.isPublicToClient !== undefined) dbUpd.is_public_to_client = updates.isPublicToClient;
+      supabase.from('project_updates').update(dbUpd).eq('id', updateId).then();
+    }
+  };
+
+  const deleteProjectUpdate = (projectId: string, updateId: string) => {
+    setProjects((prev) =>
+      prev.map((p) => {
+        if (p.id !== projectId) return p;
+        return {
+          ...p,
+          updates: p.updates.filter((u) => u.id !== updateId),
+        };
+      })
+    );
+    if (supabase) {
+      supabase.from('project_updates').delete().eq('id', updateId).then();
     }
   };
 
@@ -1063,7 +1867,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           date: 'Just now',
           title: 'Proposal Approved & Project Initiated',
           content: `Lead converted to active client. Project workspace provisioned.`,
-          author: 'Tirth Rathod',
+          author: 'Aryan',
           isPublicToClient: true,
           tag: 'Kickoff',
         },
@@ -1154,8 +1958,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       budget: data.budget || '₹35,000',
       requirementsSummary: data.requirements || data.objectives,
       teamMembers: [
-        { name: 'Tirth Rathod', role: 'Lead Architect' },
-        { name: 'Optenary Engineering', role: 'Full-Stack Team' },
+        { name: 'Aryan', role: 'Admin' },
+        { name: 'Arjun', role: 'Staff' },
       ],
       milestones: [
         { id: `m-${Date.now()}-1`, name: 'Onboarding & Requirement Verification', status: 'completed', progress: 100, completedAt: 'Today' },
@@ -1171,7 +1975,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           date: 'Just now',
           title: 'Onboarding Submission Received & Verified',
           content: `We received your requirements for ${data.projectTitle}. Our team has initiated the architecture roadmap.`,
-          author: 'Tirth Rathod',
+          author: 'Aryan',
           isPublicToClient: true,
           tag: 'Onboarding',
         },
@@ -1239,31 +2043,1169 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     return { client: newClient, project: newProject };
   };
 
+  // QUOTATIONS CRUD
+  const addQuotation = (
+    qData: Omit<Quotation, 'id' | 'quotationNumber' | 'createdAt'>
+  ): Quotation => {
+    const id = generateUuid();
+    const seq = String(quotations.length + 1).padStart(3, '0');
+    const year = new Date().getFullYear();
+    const quotationNumber = `${billingSettings.quotationPrefix || 'OPT-QUO'}-${year}-${seq}`;
+    const newQuote: Quotation = {
+      ...qData,
+      id,
+      quotationNumber,
+      createdAt: new Date().toISOString(),
+    };
+    setQuotations((prev) => [newQuote, ...prev]);
+
+    if (supabase) {
+      supabase
+        .from('quotations')
+        .insert({
+          id,
+          quotation_number: quotationNumber,
+          client_id: newQuote.clientId || null,
+          lead_id: newQuote.leadId || null,
+          client_name: newQuote.clientName,
+          company_name: newQuote.companyName,
+          title: newQuote.title,
+          issue_date: newQuote.issueDate,
+          valid_until: newQuote.validUntil,
+          currency: newQuote.currency,
+          items: newQuote.items,
+          subtotal: newQuote.subtotal,
+          discount_amount: newQuote.discountAmount,
+          tax_amount: newQuote.taxAmount,
+          total_amount: newQuote.totalAmount,
+          status: newQuote.status,
+          notes: newQuote.notes || null,
+        })
+        .then();
+    }
+
+    addAuditLog({
+      actor: currentUser?.name || 'Administrator',
+      action: 'Quotation Created',
+      category: 'billing',
+      clientId: newQuote.clientId,
+      details: `Issued quotation ${quotationNumber} (${formatMoney(newQuote.totalAmount, newQuote.currency)}) for ${newQuote.companyName || newQuote.clientName}.`,
+    });
+    return newQuote;
+  };
+
+  const updateQuotation = (id: string, updates: Partial<Quotation>) => {
+    setQuotations((prev) => prev.map((q) => (q.id === id ? { ...q, ...updates } : q)));
+    if (supabase) {
+      const dbUpd: Record<string, any> = {};
+      if (updates.status !== undefined) dbUpd.status = updates.status;
+      if (updates.title !== undefined) dbUpd.title = updates.title;
+      if (updates.convertedInvoiceId !== undefined)
+        dbUpd.converted_invoice_id = updates.convertedInvoiceId;
+      supabase.from('quotations').update(dbUpd).eq('id', id).then();
+    }
+  };
+
+  const deleteQuotation = (id: string) => {
+    setQuotations((prev) => prev.filter((q) => q.id !== id));
+    if (supabase) {
+      supabase.from('quotations').delete().eq('id', id).then();
+    }
+  };
+
+  // MAINTENANCE CONTRACTS
+  const addMaintenancePlan = (
+    planData: Omit<MaintenancePlan, 'id' | 'createdAt'>
+  ): MaintenancePlan => {
+    const id = generateUuid();
+    const createdAt = new Date().toISOString().split('T')[0];
+    const newPlan: MaintenancePlan = {
+      ...planData,
+      id,
+      gracePeriodDays: planData.gracePeriodDays ?? 5,
+      includedServices: planData.includedServices || [],
+      autoGenerateInvoice: planData.autoGenerateInvoice ?? true,
+      createdAt,
+    };
+    newPlan.status = getEffectiveContractStatus(newPlan);
+    setMaintenancePlans((prev) => [newPlan, ...prev]);
+
+    if (supabase) {
+      supabase
+        .from('maintenance_contracts')
+        .insert({
+          id,
+          client_id: newPlan.clientId,
+          project_id: newPlan.projectId || null,
+          contract_name: newPlan.planName,
+          plan_description: newPlan.planDescription || '',
+          monthly_price: newPlan.amount,
+          billing_frequency: newPlan.billingCycle,
+          custom_interval_days: newPlan.customIntervalDays || null,
+          currency: newPlan.currency,
+          start_date: newPlan.startDate,
+          end_date: newPlan.endDate || null,
+          next_payment_date: newPlan.nextDueDate,
+          renewal_date: newPlan.renewalDate || null,
+          grace_period_days: newPlan.gracePeriodDays,
+          status: newPlan.status,
+          auto_generate_invoice: newPlan.autoGenerateInvoice,
+          auto_remind_email: newPlan.autoRemindEmail,
+          auto_remind_whatsapp: newPlan.autoRemindWhatsApp,
+          additional_notes: newPlan.notes || null,
+        })
+        .then();
+
+      if (newPlan.includedServices.length > 0) {
+        supabase
+          .from('maintenance_services')
+          .insert(
+            newPlan.includedServices.map((s) => ({
+              id: s.id || generateUuid(),
+              contract_id: id,
+              service_name: s.serviceName,
+              description: s.description || null,
+              included: s.included,
+            }))
+          )
+          .then();
+      }
+    }
+
+    addAuditLog({
+      actor: currentUser?.name || 'Administrator',
+      action: 'Maintenance Contract Created',
+      category: 'billing',
+      clientId: newPlan.clientId,
+      entityType: 'maintenance_contract',
+      entityId: id,
+      details: `${newPlan.planName} (${formatMoney(newPlan.amount, newPlan.currency)}/${newPlan.billingCycle}) for ${newPlan.companyName}.`,
+    });
+    return newPlan;
+  };
+
+  const updateMaintenancePlan = (id: string, updates: Partial<MaintenancePlan>) => {
+    setMaintenancePlans((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        const merged = { ...p, ...updates };
+        return {
+          ...merged,
+          status: updates.status || getEffectiveContractStatus(merged),
+        };
+      })
+    );
+
+    if (supabase) {
+      const dbUpd: Record<string, any> = {};
+      if (updates.planName !== undefined) dbUpd.contract_name = updates.planName;
+      if (updates.planDescription !== undefined) dbUpd.plan_description = updates.planDescription;
+      if (updates.amount !== undefined) dbUpd.monthly_price = updates.amount;
+      if (updates.billingCycle !== undefined) dbUpd.billing_frequency = updates.billingCycle;
+      if (updates.nextDueDate !== undefined) dbUpd.next_payment_date = updates.nextDueDate;
+      if (updates.renewalDate !== undefined) dbUpd.renewal_date = updates.renewalDate || null;
+      if (updates.endDate !== undefined) dbUpd.end_date = updates.endDate || null;
+      if (updates.gracePeriodDays !== undefined) dbUpd.grace_period_days = updates.gracePeriodDays;
+      if (updates.status !== undefined) dbUpd.status = updates.status;
+      if (updates.autoGenerateInvoice !== undefined)
+        dbUpd.auto_generate_invoice = updates.autoGenerateInvoice;
+      if (updates.autoRemindEmail !== undefined) dbUpd.auto_remind_email = updates.autoRemindEmail;
+      if (updates.autoRemindWhatsApp !== undefined)
+        dbUpd.auto_remind_whatsapp = updates.autoRemindWhatsApp;
+      if (updates.notes !== undefined) dbUpd.additional_notes = updates.notes;
+
+      supabase.from('maintenance_contracts').update(dbUpd).eq('id', id).then();
+    }
+  };
+
+  const deleteMaintenancePlan = (id: string) => {
+    setMaintenancePlans((prev) => prev.filter((p) => p.id !== id));
+    if (supabase) {
+      supabase.from('maintenance_contracts').delete().eq('id', id).then();
+    }
+  };
+
+  // SCHEDULED REMINDERS ENGINE (-7, -3, 0, +3, +7 DAYS)
+  const scheduleRemindersForInvoice = (invoice: Invoice) => {
+    if (invoice.status === 'paid' || invoice.status === 'cancelled' || invoice.status === 'draft') {
+      return;
+    }
+
+    const offsets = billingSettings.reminderOffsets?.length
+      ? billingSettings.reminderOffsets
+      : [-7, -3, 0, 3, 7];
+
+    const createdReminders: ScheduledReminder[] = offsets.map((offset) => {
+      const due = invoice.dueDate ? new Date(invoice.dueDate) : new Date();
+      due.setDate(due.getDate() + offset);
+      const scheduledFor = due.toISOString().split('T')[0];
+
+      const ruleLabel =
+        offset < 0
+          ? `${Math.abs(offset)} days before due date`
+          : offset === 0
+          ? 'On due date'
+          : `${offset} days overdue`;
+
+      return {
+        id: generateUuid(),
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+        contractId: invoice.maintenancePlanId,
+        clientId: invoice.clientId,
+        clientName: invoice.clientName,
+        companyName: invoice.companyName,
+        scheduleOffsetDays: offset,
+        ruleLabel,
+        scheduledFor,
+        channels: ['email', 'whatsapp', 'in_app'],
+        status: 'scheduled',
+        createdAt: new Date().toISOString(),
+      };
+    });
+
+    setScheduledReminders((prev) => [
+      ...createdReminders,
+      ...prev.filter((r) => r.invoiceId !== invoice.id),
+    ]);
+
+    if (supabase) {
+      supabase
+        .from('payment_reminders')
+        .insert(
+          createdReminders.map((r) => ({
+            id: r.id,
+            invoice_id: r.invoiceId,
+            contract_id: r.contractId || null,
+            client_id: r.clientId,
+            schedule_offset_days: r.scheduleOffsetDays,
+            rule_label: r.ruleLabel,
+            scheduled_for: r.scheduledFor,
+            channels: r.channels,
+            status: 'scheduled',
+          }))
+        )
+        .then();
+    }
+  };
+
+  const rescheduleReminder = (reminderId: string, newDate: string) => {
+    setScheduledReminders((prev) =>
+      prev.map((r) =>
+        r.id === reminderId ? { ...r, scheduledFor: newDate, status: 'scheduled' } : r
+      )
+    );
+    if (supabase) {
+      supabase
+        .from('payment_reminders')
+        .update({ scheduled_for: newDate, status: 'scheduled' })
+        .eq('id', reminderId)
+        .then();
+    }
+  };
+
+  const cancelReminder = (reminderId: string, reason = 'Cancelled by admin') => {
+    setScheduledReminders((prev) =>
+      prev.map((r) =>
+        r.id === reminderId ? { ...r, status: 'cancelled', notes: reason } : r
+      )
+    );
+    if (supabase) {
+      supabase
+        .from('payment_reminders')
+        .update({ status: 'cancelled', notes: reason })
+        .eq('id', reminderId)
+        .then();
+    }
+  };
+
+  const markReminderContacted = (reminderId: string, note = 'Marked contacted by administrator') => {
+    setScheduledReminders((prev) =>
+      prev.map((r) =>
+        r.id === reminderId ? { ...r, status: 'contacted', notes: note } : r
+      )
+    );
+    if (supabase) {
+      supabase
+        .from('payment_reminders')
+        .update({ status: 'contacted', notes: note })
+        .eq('id', reminderId)
+        .then();
+    }
+  };
+
+  // INVOICES CRUD
+  const addInvoice: PlatformContextType['addInvoice'] = (invData) => {
+    const id = generateUuid();
+    const seq = String(invoices.length + 1).padStart(3, '0');
+    const year = new Date().getFullYear();
+    const prefix = billingSettings.invoicePrefix || 'OPT-INV';
+    const invoiceNumber = `${prefix}-${year}-${seq}`;
+
+    const items: InvoiceItem[] =
+      invData.items && invData.items.length > 0
+        ? invData.items
+        : [
+            {
+              id: generateUuid(),
+              description: invData.title,
+              quantity: 1,
+              unitPrice: invData.amount,
+              discountAmount: invData.discountAmount || 0,
+              taxRate: invData.taxPercent || 0,
+              lineTotal: invData.amount - (invData.discountAmount || 0),
+            },
+          ];
+
+    const isGst =
+      invData.isGstInvoice ??
+      (invData.invoiceDocumentType === 'gst' || billingSettings.isGstRegistered);
+    const gstMode =
+      invData.gstMode ?? (isGst ? billingSettings.defaultGstMode || 'cgst_sgst' : 'none');
+
+    const calc = calculateInvoiceTotals({
+      items,
+      discountAmount: invData.discountAmount || 0,
+      gstMode,
+      gstRate: invData.taxPercent || 0,
+      isGstInvoice: isGst,
+      paidAmount: 0,
+    });
+
+    const shareToken = generateUuid().replace(/-/g, '').slice(0, 16);
+    const rawInvoice: Invoice = {
+      id,
+      invoiceNumber,
+      clientId: invData.clientId,
+      clientName: invData.clientName,
+      clientEmail: invData.clientEmail,
+      clientPhone: invData.clientPhone,
+      companyName: invData.companyName,
+      clientAddress: invData.clientAddress,
+      clientGstin: invData.clientGstin,
+      projectId: invData.projectId,
+      maintenancePlanId: invData.maintenancePlanId,
+      quotationId: invData.quotationId,
+      title: invData.title,
+      type: invData.type,
+      invoiceDocumentType: invData.invoiceDocumentType || (isGst ? 'gst' : 'non_gst'),
+      isGstInvoice: isGst,
+      items,
+      amount: calc.subtotal,
+      discountAmount: calc.discountAmount,
+      taxableAmount: calc.taxableAmount,
+      gstMode,
+      taxPercent: isGst && gstMode !== 'none' ? invData.taxPercent || 0 : 0,
+      cgstAmount: calc.cgstAmount,
+      sgstAmount: calc.sgstAmount,
+      igstAmount: calc.igstAmount,
+      taxAmount: calc.taxAmount,
+      totalAmount: calc.totalAmount,
+      paidAmount: 0,
+      balanceDue: calc.totalAmount,
+      currency: invData.currency,
+      issuedDate: invData.issuedDate,
+      dueDate: invData.dueDate,
+      status: invData.status || 'unpaid',
+      paymentTerms: invData.paymentTerms || billingSettings.defaultPaymentTerms,
+      shareToken,
+      notes: invData.notes,
+      reminderCount: 0,
+    };
+
+    const finalInv: Invoice = {
+      ...rawInvoice,
+      status: getEffectiveInvoiceStatus(rawInvoice),
+    };
+
+    setInvoices((prev) => [finalInv, ...prev]);
+
+    if (supabase) {
+      supabase
+        .from('invoices')
+        .insert({
+          id,
+          invoice_number: invoiceNumber,
+          client_id: finalInv.clientId,
+          project_id: finalInv.projectId || null,
+          contract_id: finalInv.maintenancePlanId || null,
+          quotation_id: finalInv.quotationId || null,
+          invoice_type: finalInv.invoiceDocumentType,
+          category: finalInv.type,
+          title: finalInv.title,
+          invoice_date: finalInv.issuedDate,
+          due_date: finalInv.dueDate,
+          currency: finalInv.currency,
+          subtotal: finalInv.amount,
+          discount_amount: finalInv.discountAmount,
+          taxable_amount: finalInv.taxableAmount,
+          gst_mode: finalInv.gstMode,
+          gst_rate: finalInv.taxPercent,
+          cgst_amount: finalInv.cgstAmount,
+          sgst_amount: finalInv.sgstAmount,
+          igst_amount: finalInv.igstAmount,
+          total_amount: finalInv.totalAmount,
+          paid_amount: 0,
+          balance_due: finalInv.balanceDue,
+          status: finalInv.status,
+          payment_terms: finalInv.paymentTerms || null,
+          notes: finalInv.notes || null,
+          share_token: shareToken,
+          is_gst_invoice: finalInv.isGstInvoice,
+          company_snapshot: {
+            name: billingSettings.legalName || billingSettings.companyName,
+            address: billingSettings.companyAddress,
+            gstin: billingSettings.gstin,
+            email: billingSettings.companyEmail,
+          },
+          client_snapshot: {
+            name: finalInv.clientName,
+            company: finalInv.companyName,
+            email: finalInv.clientEmail,
+            phone: finalInv.clientPhone,
+            address: finalInv.clientAddress,
+            gstin: finalInv.clientGstin,
+          },
+        })
+        .then();
+
+      if (items.length > 0) {
+        supabase
+          .from('invoice_items')
+          .insert(
+            items.map((it, idx) => ({
+              id: it.id || generateUuid(),
+              invoice_id: id,
+              description: it.description,
+              hsn_sac: it.hsnSac || null,
+              quantity: it.quantity,
+              unit_price: it.unitPrice,
+              discount_amount: it.discountAmount || 0,
+              tax_rate: it.taxRate || 0,
+              line_total: it.lineTotal,
+              sort_order: idx,
+            }))
+          )
+          .then();
+      }
+    }
+
+    if (finalInv.status !== 'draft' && finalInv.status !== 'cancelled') {
+      scheduleRemindersForInvoice(finalInv);
+      addNotification({
+        targetRole: 'client',
+        clientId: finalInv.clientId,
+        title: `New Invoice Issued: ${finalInv.invoiceNumber}`,
+        description: `${finalInv.title} (${formatMoney(finalInv.totalAmount, finalInv.currency)}) due ${finalInv.dueDate}.`,
+        link: '/portal',
+        type: 'invoice',
+      });
+    }
+
+    addNotification({
+      targetRole: 'admin',
+      clientId: finalInv.clientId,
+      title: `Invoice Issued: ${finalInv.invoiceNumber}`,
+      description: `${finalInv.title} (${formatMoney(finalInv.totalAmount, finalInv.currency)}) for ${finalInv.companyName}`,
+      link: '/admin/invoices',
+      type: 'invoice',
+    });
+
+    addAuditLog({
+      actor: currentUser?.name || 'Administrator',
+      action: 'Invoice Generated',
+      category: 'billing',
+      clientId: finalInv.clientId,
+      entityType: 'invoice',
+      entityId: id,
+      details: `${finalInv.invoiceNumber} — ${formatMoney(finalInv.totalAmount, finalInv.currency)} due ${finalInv.dueDate}.`,
+    });
+
+    return finalInv;
+  };
+
+  const convertQuotationToInvoice = (quotationId: string): Invoice | null => {
+    const quote = quotations.find((q) => q.id === quotationId);
+    if (!quote) return null;
+    const client = clients.find((c) => c.id === quote.clientId);
+    const today = new Date().toISOString().split('T')[0];
+    const due = new Date();
+    due.setDate(due.getDate() + 7);
+
+    const inv = addInvoice({
+      clientId: quote.clientId || clients[0]?.id || '',
+      clientName: client?.name || quote.clientName,
+      clientEmail: client?.email || '',
+      clientPhone: client?.phone || '',
+      companyName: client?.company || quote.companyName,
+      quotationId: quote.id,
+      title: quote.title,
+      type: 'project',
+      invoiceDocumentType: billingSettings.isGstRegistered ? 'gst' : 'non_gst',
+      isGstInvoice: billingSettings.isGstRegistered,
+      items: quote.items,
+      amount: quote.subtotal,
+      discountAmount: quote.discountAmount,
+      gstMode: billingSettings.defaultGstMode,
+      taxPercent: billingSettings.isGstRegistered ? billingSettings.defaultGstRate : 0,
+      currency: quote.currency,
+      issuedDate: today,
+      dueDate: due.toISOString().split('T')[0],
+      status: 'unpaid',
+      notes: quote.notes,
+    });
+
+    updateQuotation(quote.id, { status: 'converted', convertedInvoiceId: inv.id });
+    return inv;
+  };
+
+  const updateInvoice = (id: string, updates: Partial<Invoice>) => {
+    setInvoices((prev) =>
+      prev.map((inv) => {
+        if (inv.id !== id) return inv;
+        const merged = { ...inv, ...updates };
+        const effectiveStatus = updates.status || getEffectiveInvoiceStatus(merged);
+        return {
+          ...merged,
+          status: effectiveStatus,
+        };
+      })
+    );
+
+    if (updates.status === 'cancelled' || updates.status === 'paid') {
+      setScheduledReminders((prev) =>
+        prev.map((r) =>
+          r.invoiceId === id && r.status === 'scheduled'
+            ? { ...r, status: 'cancelled', notes: `Auto-stopped: Invoice ${updates.status}` }
+            : r
+        )
+      );
+    }
+
+    if (supabase) {
+      const dbUpd: Record<string, any> = {};
+      if (updates.status !== undefined) dbUpd.status = updates.status;
+      if (updates.dueDate !== undefined) dbUpd.due_date = updates.dueDate;
+      if (updates.paidAmount !== undefined) dbUpd.paid_amount = updates.paidAmount;
+      if (updates.balanceDue !== undefined) dbUpd.balance_due = updates.balanceDue;
+      if (updates.notes !== undefined) dbUpd.notes = updates.notes;
+      supabase.from('invoices').update(dbUpd).eq('id', id).then();
+    }
+  };
+
+  const deleteInvoice = (id: string) => {
+    setInvoices((prev) => prev.filter((inv) => inv.id !== id));
+    if (supabase) {
+      supabase.from('invoices').delete().eq('id', id).then();
+    }
+  };
+
+  // PAYMENTS (RAZORPAY VERIFIED + ADMIN MANUAL) WITH IDEMPOTENCY & RECEIPT GENERATION
+  const applyPaymentLocallyAndRemote = async (params: {
+    invoiceId: string;
+    amount: number;
+    currency: Invoice['currency'];
+    method: PaymentMethod;
+    isManual: boolean;
+    paymentDate?: string;
+    transactionRef?: string;
+    notes?: string;
+    proofUrl?: string;
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
+    razorpaySignature?: string;
+    idempotencyKey: string;
+    recordedBy: string;
+    sendReceipt?: boolean;
+  }): Promise<Payment | null> => {
+    const duplicate = payments.find(
+      (p) =>
+        (params.idempotencyKey && p.idempotencyKey === params.idempotencyKey) ||
+        (params.razorpayPaymentId && p.razorpayPaymentId === params.razorpayPaymentId)
+    );
+    if (duplicate) return duplicate;
+
+    const target = invoices.find((i) => i.id === params.invoiceId);
+    if (!target) return null;
+
+    const paymentId = generateUuid();
+    const receiptId = generateUuid();
+    const paymentDateIso = params.paymentDate || new Date().toISOString();
+    const receiptPrefix = billingSettings.receiptPrefix || 'OPT-RCPT';
+    const receiptNumber = `${receiptPrefix}-${new Date().toISOString().split('T')[0].replace(/-/g, '')}-${paymentId.slice(0, 6).toUpperCase()}`;
+
+    const newPayment: Payment = {
+      id: paymentId,
+      invoiceId: target.id,
+      invoiceNumber: target.invoiceNumber,
+      clientId: target.clientId,
+      clientName: target.clientName,
+      companyName: target.companyName,
+      amount: params.amount,
+      currency: params.currency || target.currency,
+      paymentMethod: params.method,
+      isManual: params.isManual,
+      paymentSource: params.isManual ? 'admin_manual' : 'razorpay_verified',
+      paymentDate: paymentDateIso,
+      transactionReference: params.transactionRef || params.razorpayPaymentId,
+      notes: params.notes,
+      proofUrl: params.proofUrl,
+      razorpayOrderId: params.razorpayOrderId,
+      razorpayPaymentId: params.razorpayPaymentId,
+      razorpaySignature: params.razorpaySignature,
+      idempotencyKey: params.idempotencyKey,
+      status: params.isManual ? 'captured' : 'verified',
+      recordedBy: params.recordedBy,
+      createdAt: new Date().toISOString(),
+    };
+
+    const newPaidAmount = Number(((target.paidAmount || 0) + params.amount).toFixed(2));
+    const newBalanceDue = Math.max(0, Number((target.totalAmount - newPaidAmount).toFixed(2)));
+    const newStatus: Invoice['status'] =
+      newBalanceDue <= 0 ? 'paid' : newPaidAmount > 0 ? 'partially_paid' : target.status;
+
+    const updatedInvoice: Invoice = {
+      ...target,
+      paidAmount: newPaidAmount,
+      balanceDue: newBalanceDue,
+      status: newStatus,
+      paidAt: newStatus === 'paid' ? paymentDateIso.split('T')[0] : target.paidAt,
+      paymentMethod: params.method,
+      transactionRef: newPayment.transactionReference,
+    };
+
+    const newReceipt: PaymentReceipt = {
+      id: receiptId,
+      receiptNumber,
+      paymentId,
+      invoiceId: target.id,
+      invoiceNumber: target.invoiceNumber,
+      clientId: target.clientId,
+      clientName: target.clientName,
+      companyName: target.companyName,
+      amount: params.amount,
+      currency: newPayment.currency,
+      paymentMethod: params.method,
+      isManual: params.isManual,
+      transactionReference: newPayment.transactionReference,
+      issuedAt: new Date().toISOString(),
+    };
+
+    setPayments((prev) => [newPayment, ...prev]);
+    setReceipts((prev) => [newReceipt, ...prev]);
+    setInvoices((prev) => prev.map((inv) => (inv.id === target.id ? updatedInvoice : inv)));
+
+    if (newStatus === 'paid') {
+      // Stop scheduled payment reminders immediately once settled
+      setScheduledReminders((prev) =>
+        prev.map((r) =>
+          r.invoiceId === target.id && r.status === 'scheduled'
+            ? { ...r, status: 'cancelled', notes: 'Auto-stopped: Invoice paid' }
+            : r
+        )
+      );
+
+      // Advance maintenance contract next payment date cleanly
+      if (target.maintenancePlanId) {
+        const plan = maintenancePlans.find((m) => m.id === target.maintenancePlanId);
+        if (plan && plan.billingCycle !== 'one_time') {
+          const nextDueDate = addCycleToDate(
+            plan.nextDueDate || paymentDateIso.split('T')[0],
+            plan.billingCycle,
+            plan.customIntervalDays
+          );
+          updateMaintenancePlan(plan.id, { nextDueDate, status: 'active' });
+        }
+      }
+    }
+
+    if (supabase && params.isManual) {
+      supabase
+        .rpc('record_payment_atomic', {
+          p_invoice_id: target.id,
+          p_amount: params.amount,
+          p_currency: newPayment.currency,
+          p_payment_method: params.method,
+          p_is_manual: true,
+          p_payment_date: paymentDateIso,
+          p_transaction_reference: newPayment.transactionReference || null,
+          p_notes: params.notes || null,
+          p_proof_url: params.proofUrl || null,
+          p_razorpay_order_id: null,
+          p_razorpay_payment_id: null,
+          p_razorpay_signature: null,
+          p_idempotency_key: params.idempotencyKey,
+          p_recorded_by: params.recordedBy,
+        })
+        .then();
+    }
+
+    addNotification({
+      targetRole: 'admin',
+      clientId: target.clientId,
+      title: `Payment Received: ${target.invoiceNumber}`,
+      description: `${formatMoney(params.amount, newPayment.currency)} via ${params.method.toUpperCase()} (${
+        params.isManual ? 'Admin Manual' : 'Razorpay Verified'
+      }).`,
+      link: '/admin/payments',
+      type: 'payment',
+    });
+
+    addNotification({
+      targetRole: 'client',
+      clientId: target.clientId,
+      title: `Payment Receipt Ready: ${receiptNumber}`,
+      description: `Confirmed ${formatMoney(params.amount, newPayment.currency)} for ${target.invoiceNumber}.`,
+      link: '/portal',
+      type: 'payment',
+    });
+
+    addAuditLog({
+      actor: params.recordedBy,
+      action: params.isManual ? 'Manual Payment Recorded' : 'Razorpay Payment Verified',
+      category: 'billing',
+      clientId: target.clientId,
+      entityType: 'payment',
+      entityId: paymentId,
+      details: `${target.invoiceNumber} — ${formatMoney(params.amount, newPayment.currency)} via ${params.method.toUpperCase()} (${receiptNumber}).`,
+    });
+
+    if (params.sendReceipt) {
+      const { subject, message } = composeReminderContent({
+        invoice: updatedInvoice,
+        clientName: target.clientName,
+        companyName: target.companyName,
+        templateType: 'payment_receipt',
+      });
+      await dispatchMultiChannelReminder({
+        invoiceId: target.id,
+        clientId: target.clientId,
+        recipientEmail: target.clientEmail,
+        recipientPhone: target.clientPhone,
+        channel: 'both',
+        subject,
+        message,
+        settings: billingSettings,
+        launchBrowserFallback: false,
+      });
+    }
+
+    return newPayment;
+  };
+
+  const recordManualPayment: PlatformContextType['recordManualPayment'] = async (params) => {
+    return applyPaymentLocallyAndRemote({
+      invoiceId: params.invoiceId,
+      amount: params.amount,
+      currency: invoices.find((i) => i.id === params.invoiceId)?.currency || 'INR',
+      method: params.method,
+      isManual: true,
+      paymentDate: params.paymentDate ? new Date(params.paymentDate).toISOString() : new Date().toISOString(),
+      transactionRef: params.transactionRef,
+      notes: params.notes,
+      proofUrl: params.proofUrl,
+      idempotencyKey: `manual_${params.invoiceId}_${Date.now()}`,
+      recordedBy: currentUser?.name || 'Administrator',
+      sendReceipt: params.sendReceipt ?? false,
+    });
+  };
+
+  const recordVerifiedRazorpayPayment: PlatformContextType['recordVerifiedRazorpayPayment'] = async (
+    params
+  ) => {
+    return applyPaymentLocallyAndRemote({
+      invoiceId: params.invoiceId,
+      amount: params.amount,
+      currency: params.currency,
+      method: 'razorpay',
+      isManual: false,
+      transactionRef: params.razorpayPaymentId,
+      notes: `Verified Razorpay Checkout (${params.methodLabel || 'online'})`,
+      razorpayOrderId: params.razorpayOrderId,
+      razorpayPaymentId: params.razorpayPaymentId,
+      razorpaySignature: params.razorpaySignature,
+      idempotencyKey: `rzp_${params.razorpayPaymentId}`,
+      recordedBy: currentUser?.name || 'Razorpay Checkout',
+      sendReceipt: false,
+    });
+  };
+
+  const payInvoice = async (
+    invoiceId: string,
+    payment: { method: PaymentMethod; transactionRef?: string; sendReceipt?: boolean }
+  ) => {
+    const inv = invoices.find((i) => i.id === invoiceId);
+    if (!inv) return;
+    await recordManualPayment({
+      invoiceId,
+      amount: inv.balanceDue > 0 ? inv.balanceDue : inv.totalAmount,
+      method: payment.method,
+      transactionRef: payment.transactionRef,
+      sendReceipt: payment.sendReceipt,
+    });
+  };
+
+  const sendClientReminder: PlatformContextType['sendClientReminder'] = async (params) => {
+    const client = clients.find((c) => c.id === params.clientId);
+    const invoice = params.invoiceId ? invoices.find((i) => i.id === params.invoiceId) : undefined;
+
+    if (invoice && (invoice.status === 'paid' || invoice.status === 'cancelled')) {
+      return null;
+    }
+
+    const recipientName = invoice?.clientName || client?.name || 'Client';
+    const recipientEmail = invoice?.clientEmail || client?.email || '';
+    const recipientPhone = invoice?.clientPhone || client?.phone || '';
+    const companyName = invoice?.companyName || client?.company || '';
+
+    const { subject, message } = composeReminderContent({
+      invoice,
+      clientName: recipientName,
+      companyName,
+      templateType: params.templateType,
+      customMessage: params.customMessage,
+      portalUrl:
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/portal`
+          : 'https://app.optenary.in/portal',
+    });
+
+    const result = await dispatchMultiChannelReminder({
+      invoiceId: params.invoiceId,
+      contractId: params.maintenancePlanId,
+      reminderId: params.reminderId,
+      clientId: params.clientId,
+      recipientEmail,
+      recipientPhone,
+      channel: params.channel,
+      subject,
+      message,
+      settings: billingSettings,
+      launchBrowserFallback: params.launchBrowserFallback ?? false,
+    });
+
+    const sentAtIso = new Date().toISOString();
+    const log: ReminderLog = {
+      id: generateUuid(),
+      reminderId: params.reminderId,
+      invoiceId: params.invoiceId,
+      maintenancePlanId: params.maintenancePlanId,
+      clientId: params.clientId,
+      clientName: companyName ? `${recipientName} (${companyName})` : recipientName,
+      recipientEmail,
+      recipientPhone,
+      channel: params.channel,
+      templateType: params.templateType,
+      subject,
+      message,
+      status: result.status,
+      providerName: result.providerName,
+      errorMessage: result.errorMessage,
+      sentAt: sentAtIso,
+      providerNote: result.providerNote,
+    };
+
+    setReminderLogs((prev) => [log, ...prev]);
+
+    if (params.reminderId) {
+      setScheduledReminders((prev) =>
+        prev.map((r) =>
+          r.id === params.reminderId
+            ? {
+                ...r,
+                status: result.status === 'failed' ? 'failed' : 'sent',
+                notes: result.providerNote,
+              }
+            : r
+        )
+      );
+    }
+
+    if (invoice) {
+      setInvoices((prev) =>
+        prev.map((inv) =>
+          inv.id === invoice.id
+            ? {
+                ...inv,
+                reminderCount: (inv.reminderCount || 0) + 1,
+                lastReminderAt: new Date(sentAtIso).toLocaleString(),
+              }
+            : inv
+        )
+      );
+    }
+
+    if (result.status === 'failed') {
+      addNotification({
+        targetRole: 'admin',
+        clientId: params.clientId,
+        title: `Reminder Failed: ${recipientName}`,
+        description: result.errorMessage || result.providerNote,
+        link: '/admin/reminders',
+        type: 'reminder_failure',
+      });
+    }
+
+    addAuditLog({
+      actor: currentUser?.name || 'Automation Engine',
+      action:
+        result.status === 'failed' ? 'Reminder Delivery Failed' : 'Client Reminder Dispatched',
+      category: 'billing',
+      clientId: params.clientId,
+      details: `${params.channel.toUpperCase()} (${result.status}) → ${recipientName}. ${result.providerNote}`,
+    });
+
+    return log;
+  };
+
+  const generateInvoiceFromPlan = async (
+    planId: string,
+    dispatchNotification = true
+  ): Promise<Invoice | null> => {
+    const plan = maintenancePlans.find((p) => p.id === planId);
+    if (!plan) return null;
+    const client = clients.find((c) => c.id === plan.clientId);
+    const today = new Date().toISOString().split('T')[0];
+
+    const isGst = billingSettings.isGstRegistered && billingSettings.defaultGstMode !== 'none';
+    const created = addInvoice({
+      clientId: plan.clientId,
+      clientName: client?.name || plan.clientName,
+      clientEmail: client?.email || '',
+      clientPhone: client?.phone || '',
+      companyName: client?.company || plan.companyName,
+      clientAddress: client?.billingAddress,
+      clientGstin: client?.gstin,
+      projectId: plan.projectId,
+      maintenancePlanId: plan.id,
+      title: `${plan.planName} (${plan.billingCycle.replace('_', ' ')})`,
+      type: 'maintenance',
+      invoiceDocumentType: isGst ? 'gst' : 'non_gst',
+      isGstInvoice: isGst,
+      amount: plan.amount,
+      gstMode: isGst ? billingSettings.defaultGstMode : 'none',
+      taxPercent: isGst ? billingSettings.defaultGstRate : 0,
+      currency: plan.currency,
+      issuedDate: today,
+      dueDate: plan.nextDueDate || today,
+      status: 'unpaid',
+      notes: `Auto-prepared for maintenance contract: ${plan.planName}`,
+    });
+
+    updateMaintenancePlan(plan.id, { status: 'payment_due' });
+
+    if (dispatchNotification && (plan.autoRemindEmail || plan.autoRemindWhatsApp)) {
+      const channel: ReminderChannel =
+        plan.autoRemindEmail && plan.autoRemindWhatsApp
+          ? 'both'
+          : plan.autoRemindEmail
+          ? 'email'
+          : 'whatsapp';
+      await sendClientReminder({
+        invoiceId: created.id,
+        maintenancePlanId: plan.id,
+        clientId: plan.clientId,
+        channel,
+        templateType: 'maintenance_renewal',
+        launchBrowserFallback: false,
+      });
+    }
+
+    return created;
+  };
+
+  const runAutoRemindersScan = async (launchBrowserFallback = false) => {
+    const channel: ReminderChannel =
+      billingSettings.autoEmailEnabled && billingSettings.autoWhatsAppEnabled
+        ? 'both'
+        : billingSettings.autoEmailEnabled
+        ? 'email'
+        : 'whatsapp';
+
+    const eligible = invoices.filter((inv) => {
+      const eff = getEffectiveInvoiceStatus(inv);
+      if (eff === 'paid' || eff === 'cancelled' || eff === 'draft') return false;
+      const diff = daysUntilDate(inv.dueDate);
+      return diff <= billingSettings.daysBeforeDue;
+    });
+
+    const dispatchedLogs: ReminderLog[] = [];
+    for (const inv of eligible) {
+      const eff = getEffectiveInvoiceStatus(inv);
+      const log = await sendClientReminder({
+        invoiceId: inv.id,
+        maintenancePlanId: inv.maintenancePlanId,
+        clientId: inv.clientId,
+        channel,
+        templateType: eff === 'overdue' ? 'overdue' : 'due_soon',
+        launchBrowserFallback,
+      });
+      if (log) dispatchedLogs.push(log);
+    }
+
+    return {
+      processedCount: dispatchedLogs.length,
+      dispatchedLogs,
+    };
+  };
+
+  const updateBillingSettings = (updates: Partial<BillingSettings>) => {
+    setBillingSettings((prev) => {
+      const next = { ...prev, ...updates };
+      if (supabase) {
+        supabase
+          .from('company_billing_settings')
+          .upsert(
+            {
+              singleton_key: 'default',
+              company_name: next.companyName,
+              legal_name: next.legalName,
+              company_email: next.companyEmail,
+              company_phone: next.companyPhone,
+              company_address: next.companyAddress,
+              company_state: next.companyState,
+              gstin: next.gstin,
+              pan: next.pan,
+              is_gst_registered: next.isGstRegistered,
+              default_gst_rate: next.defaultGstRate,
+              default_gst_mode: next.defaultGstMode,
+              invoice_prefix: next.invoicePrefix,
+              receipt_prefix: next.receiptPrefix,
+              quotation_prefix: next.quotationPrefix,
+              default_payment_terms: next.defaultPaymentTerms,
+              razorpay_mode: next.razorpayMode,
+              razorpay_key_id: next.razorpayKeyId,
+              upi_id: next.upiId,
+              upi_payee_name: next.upiPayeeName,
+              bank_details: next.bankDetails,
+              reminder_offsets: next.reminderOffsets,
+              auto_email_enabled: next.autoEmailEnabled,
+              auto_whatsapp_enabled: next.autoWhatsAppEnabled,
+              email_provider: next.emailProvider,
+              whatsapp_provider: next.whatsappProvider,
+              email_webhook_url: next.emailWebhookUrl,
+              whatsapp_webhook_url: next.whatsappWebhookUrl,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'singleton_key' }
+          )
+          .then();
+      }
+      return next;
+    });
+  };
+
+  // EXPENSES CRUD
+  const addExpense: PlatformContextType['addExpense'] = (expData) => {
+    const id = generateUuid();
+    const newExpense: Expense = {
+      ...expData,
+      id,
+      createdBy: expData.createdBy || currentUser?.name || 'Administrator',
+      createdAt: new Date().toISOString(),
+    };
+    setExpenses((prev) => [newExpense, ...prev]);
+
+    if (supabase) {
+      supabase
+        .from('expenses')
+        .insert({
+          id,
+          title: newExpense.title,
+          category: newExpense.category,
+          amount: newExpense.amount,
+          currency: newExpense.currency,
+          expense_date: newExpense.expenseDate,
+          payment_method: newExpense.paymentMethod,
+          vendor: newExpense.vendor,
+          notes: newExpense.notes || null,
+          receipt_url: newExpense.receiptUrl || null,
+          created_by: newExpense.createdBy || null,
+        })
+        .then();
+    }
+
+    addAuditLog({
+      actor: currentUser?.name || 'Administrator',
+      action: 'Expense Recorded',
+      category: 'expense',
+      entityType: 'expense',
+      entityId: id,
+      details: `${newExpense.category}: ${newExpense.title} (${formatMoney(newExpense.amount, newExpense.currency)})`,
+    });
+    return newExpense;
+  };
+
+  const updateExpense = (id: string, updates: Partial<Expense>) => {
+    setExpenses((prev) => prev.map((e) => (e.id === id ? { ...e, ...updates } : e)));
+    if (supabase) {
+      const dbUpd: Record<string, any> = {};
+      if (updates.title !== undefined) dbUpd.title = updates.title;
+      if (updates.category !== undefined) dbUpd.category = updates.category;
+      if (updates.amount !== undefined) dbUpd.amount = updates.amount;
+      if (updates.expenseDate !== undefined) dbUpd.expense_date = updates.expenseDate;
+      if (updates.vendor !== undefined) dbUpd.vendor = updates.vendor;
+      if (updates.notes !== undefined) dbUpd.notes = updates.notes;
+      supabase.from('expenses').update(dbUpd).eq('id', id).then();
+    }
+  };
+
+  const deleteExpense = (id: string) => {
+    setExpenses((prev) => prev.filter((e) => e.id !== id));
+    if (supabase) {
+      supabase.from('expenses').delete().eq('id', id).then();
+    }
+  };
+
   // RESET & EXPORT
   const resetToDefaults = () => {
-    localStorage.removeItem(`${STORAGE_KEY}_clients`);
-    localStorage.removeItem(`${STORAGE_KEY}_projects`);
-    localStorage.removeItem(`${STORAGE_KEY}_leads`);
-    localStorage.removeItem(`${STORAGE_KEY}_tasks`);
-    localStorage.removeItem(`${STORAGE_KEY}_team`);
-    localStorage.removeItem(`${STORAGE_KEY}_audit`);
-    localStorage.removeItem(`${STORAGE_KEY}_notifs`);
+    [
+      'clients',
+      'projects',
+      'leads',
+      'tasks',
+      'team',
+      'audit',
+      'notifs',
+      'maintenance_plans',
+      'invoices',
+      'payments',
+      'receipts',
+      'scheduled_reminders',
+      'reminder_logs',
+      'expenses',
+      'quotations',
+      'client_messages',
+      'client_internal_notes',
+      'billing_settings',
+    ].forEach((k) => localStorage.removeItem(`${STORAGE_KEY}_${k}`));
 
     setClients([]);
     setProjects([]);
     setLeads([]);
     setTasks([]);
-    setTeamMembers(DEFAULT_TEAM_MEMBERS);
+    setTeamMembers([]);
     setAuditLogs([]);
     setNotifications([]);
+    setMaintenancePlans([]);
+    setInvoices([]);
+    setPayments([]);
+    setReceipts([]);
+    setScheduledReminders([]);
+    setReminderLogs([]);
+    setExpenses([]);
+    setQuotations([]);
+    setClientMessages([]);
+    setClientInternalNotes([]);
+    setBillingSettings(defaultBillingSettings);
     setSelectedClientId('');
   };
 
   const exportDatabaseJSON = () => {
     const data = {
       exportedAt: new Date().toISOString(),
-      platform: 'Optenary Digital Operations Platform',
-      version: '3.0.0',
+      platform: 'Optenary Business Management Platform',
+      version: '4.0.0',
       clients,
       projects,
       leads,
@@ -1271,13 +3213,23 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       teamMembers,
       auditLogs,
       notifications,
+      maintenancePlans,
+      invoices,
+      payments,
+      receipts,
+      scheduledReminders,
+      reminderLogs,
+      expenses,
+      quotations,
+      clientMessages,
+      billingSettings,
     };
 
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `optenary_operations_backup_${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `optenary_business_backup_${new Date().toISOString().split('T')[0]}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -1379,6 +3331,17 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         teamMembers,
         auditLogs,
         notifications,
+        maintenancePlans,
+        invoices,
+        payments,
+        receipts,
+        scheduledReminders,
+        reminderLogs,
+        expenses,
+        quotations,
+        clientMessages,
+        clientInternalNotes,
+        billingSettings,
         isLoading,
         addAuditLog,
         addNotification,
@@ -1387,7 +3350,13 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         clearNotifications,
         addClient,
         updateClient,
+        archiveClient,
+        restoreClient,
         deleteClient,
+        addClientInternalNote,
+        deleteClientInternalNote,
+        sendClientMessage,
+        markClientMessageRead,
         addProject,
         updateProject,
         deleteProject,
@@ -1400,6 +3369,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         updateTeamMember,
         deleteTeamMember,
         addProjectUpdate,
+        updateProjectUpdate,
+        deleteProjectUpdate,
         addProjectFile,
         deleteProjectFile,
         submitOnboarding,
@@ -1409,8 +3380,32 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         updateLeadStatus,
         createProposal,
         convertLeadToClient,
+        addQuotation,
+        updateQuotation,
+        deleteQuotation,
+        convertQuotationToInvoice,
         resetToDefaults,
         exportDatabaseJSON,
+        addMaintenancePlan,
+        updateMaintenancePlan,
+        deleteMaintenancePlan,
+        generateInvoiceFromPlan,
+        addInvoice,
+        updateInvoice,
+        deleteInvoice,
+        recordManualPayment,
+        recordVerifiedRazorpayPayment,
+        payInvoice,
+        scheduleRemindersForInvoice,
+        rescheduleReminder,
+        cancelReminder,
+        markReminderContacted,
+        sendClientReminder,
+        runAutoRemindersScan,
+        updateBillingSettings,
+        addExpense,
+        updateExpense,
+        deleteExpense,
         aiAnalyzeRequirements,
         aiGenerateProjectSummary,
         aiDraftClientUpdate,

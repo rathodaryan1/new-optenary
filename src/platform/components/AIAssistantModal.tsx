@@ -98,7 +98,7 @@ export default function AIAssistantModal({
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] bg-white/[0.02]">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#D4FF3A] to-purple-500 flex items-center justify-center text-[#08090A]">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#8B5CF6] to-purple-500 flex items-center justify-center text-white">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
@@ -128,7 +128,7 @@ export default function AIAssistantModal({
             onClick={() => setActiveTab('scope')}
             className={`py-3 px-4 text-xs font-semibold flex items-center gap-2 border-b-2 transition-colors ${
               activeTab === 'scope'
-                ? 'border-[#D4FF3A] text-white'
+                ? 'border-[#8B5CF6] text-white'
                 : 'border-transparent text-white/50 hover:text-white/80'
             }`}
           >
@@ -140,7 +140,7 @@ export default function AIAssistantModal({
             onClick={() => setActiveTab('summary')}
             className={`py-3 px-4 text-xs font-semibold flex items-center gap-2 border-b-2 transition-colors ${
               activeTab === 'summary'
-                ? 'border-[#D4FF3A] text-white'
+                ? 'border-[#8B5CF6] text-white'
                 : 'border-transparent text-white/50 hover:text-white/80'
             }`}
           >
@@ -152,7 +152,7 @@ export default function AIAssistantModal({
             onClick={() => setActiveTab('update')}
             className={`py-3 px-4 text-xs font-semibold flex items-center gap-2 border-b-2 transition-colors ${
               activeTab === 'update'
-                ? 'border-[#D4FF3A] text-white'
+                ? 'border-[#8B5CF6] text-white'
                 : 'border-transparent text-white/50 hover:text-white/80'
             }`}
           >
@@ -175,14 +175,14 @@ export default function AIAssistantModal({
                   value={scopeInput}
                   onChange={(e) => setScopeInput(e.target.value)}
                   placeholder="Paste what the client requested via WhatsApp, email, or meeting..."
-                  className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl p-3 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl p-3 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
               <button
                 onClick={handleRunScope}
                 disabled={scopeLoading}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold text-xs tracking-tight flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-50 transition-all"
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold text-xs tracking-tight flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-50 transition-all"
               >
                 {scopeLoading ? (
                   <>
@@ -203,7 +203,7 @@ export default function AIAssistantModal({
                     <span className="font-bold text-white uppercase font-mono tracking-wider text-[11px]">
                       Recommended Service: {scopeResult.suggestedService}
                     </span>
-                    <span className="text-[#D4FF3A] font-mono font-bold">
+                    <span className="text-[#C4B5FD] font-mono font-bold">
                       ~{scopeResult.estimatedWeeks} Weeks • {scopeResult.recommendedBudget}
                     </span>
                   </div>
@@ -253,7 +253,7 @@ export default function AIAssistantModal({
                 <select
                   value={selectedProjectId}
                   onChange={(e) => setSelectedProjectId(e.target.value)}
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#8B5CF6]"
                 >
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -266,7 +266,7 @@ export default function AIAssistantModal({
               <button
                 onClick={handleRunSummary}
                 disabled={summaryLoading}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold text-xs tracking-tight flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-50 transition-all"
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold text-xs tracking-tight flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-50 transition-all"
               >
                 {summaryLoading ? (
                   <>
@@ -292,7 +292,7 @@ export default function AIAssistantModal({
 
                   <div>
                     <span className="text-white/50 block font-medium mb-1">Delivered Highlights:</span>
-                    <ul className="list-disc list-inside space-y-1 text-[#D4FF3A]">
+                    <ul className="list-disc list-inside space-y-1 text-[#C4B5FD]">
                       {summaryResult.completedHighlights.map((h: string, idx: number) => (
                         <li key={idx} className="text-white/80">
                           {h}
@@ -327,14 +327,14 @@ export default function AIAssistantModal({
                   value={updateNotes}
                   onChange={(e) => setUpdateNotes(e.target.value)}
                   placeholder="Enter raw technical bullet points..."
-                  className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl p-3 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl p-3 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
               <button
                 onClick={handleRunUpdate}
                 disabled={updateLoading}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold text-xs tracking-tight flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-50 transition-all"
+                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold text-xs tracking-tight flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-50 transition-all"
               >
                 {updateLoading ? (
                   <>
@@ -357,7 +357,7 @@ export default function AIAssistantModal({
                       onClick={() => copyToClipboard(updateResult.formattedMessage)}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/[0.08] hover:bg-white/[0.14] text-white/80 text-[11px] transition-colors"
                     >
-                      {copied ? <Check className="w-3 h-3 text-[#D4FF3A]" /> : <Copy className="w-3 h-3" />}
+                      {copied ? <Check className="w-3 h-3 text-[#C4B5FD]" /> : <Copy className="w-3 h-3" />}
                       <span>{copied ? 'Copied' : 'Copy Message'}</span>
                     </button>
                   </div>

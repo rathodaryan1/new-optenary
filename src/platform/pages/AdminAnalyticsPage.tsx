@@ -53,7 +53,7 @@ export default function AdminAnalyticsPage() {
               onClick={() => setTimeRange(range)}
               className={`px-3 py-1 rounded-md transition-all uppercase ${
                 timeRange === range
-                  ? 'bg-[#D4FF3A] text-[#08090A] font-bold shadow'
+                  ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold shadow'
                   : 'text-white/60 hover:text-white'
               }`}
             >
@@ -69,7 +69,7 @@ export default function AdminAnalyticsPage() {
           <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-1">
             <span className="text-[11px] font-mono uppercase text-white/50 block">Lead Conversion Rate</span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold font-mono text-[#D4FF3A]">{conversionRate}%</span>
+              <span className="text-3xl font-extrabold font-mono text-[#C4B5FD]">{conversionRate}%</span>
               <span className="text-xs text-white/40 font-mono">
                 ({wonLeads.length} won of {leads.length})
               </span>
@@ -109,7 +109,7 @@ export default function AdminAnalyticsPage() {
           <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
               <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[#D4FF3A]" />
+                <TrendingUp className="w-4 h-4 text-[#C4B5FD]" />
                 <h3 className="text-sm font-bold text-white uppercase font-mono tracking-wider">
                   Leads by Pipeline Stage
                 </h3>
@@ -137,7 +137,7 @@ export default function AdminAnalyticsPage() {
                             ? 'bg-emerald-400'
                             : stKey === 'lost'
                             ? 'bg-red-400'
-                            : 'bg-[#D4FF3A]'
+                            : 'bg-[#8B5CF6]'
                         }`}
                         style={{ width: `${pct}%` }}
                       />
@@ -152,7 +152,7 @@ export default function AdminAnalyticsPage() {
           <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
               <div className="flex items-center gap-2">
-                <PieChart className="w-4 h-4 text-[#D4FF3A]" />
+                <PieChart className="w-4 h-4 text-[#C4B5FD]" />
                 <h3 className="text-sm font-bold text-white uppercase font-mono tracking-wider">
                   Active Deliverables by Service
                 </h3>
@@ -174,7 +174,7 @@ export default function AdminAnalyticsPage() {
                     </div>
                     <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-[#D4FF3A] to-emerald-400"
+                        className="h-full bg-gradient-to-r from-[#8B5CF6] to-emerald-400"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -191,7 +191,7 @@ export default function AdminAnalyticsPage() {
           <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
               <div className="flex items-center gap-2">
-                <Users2 className="w-4 h-4 text-[#D4FF3A]" />
+                <Users2 className="w-4 h-4 text-[#C4B5FD]" />
                 <h3 className="text-sm font-bold text-white uppercase font-mono tracking-wider">
                   Engineer Sprint Capacity
                 </h3>
@@ -208,11 +208,11 @@ export default function AdminAnalyticsPage() {
                   <div key={m.id} className="space-y-1 text-xs">
                     <div className="flex justify-between font-mono">
                       <span className="text-white font-medium">{m.name} ({m.department})</span>
-                      <span className="text-[#D4FF3A] font-bold">{memberTasks.length} active ({capacityPct}%)</span>
+                      <span className="text-[#C4B5FD] font-bold">{memberTasks.length} active ({capacityPct}%)</span>
                     </div>
                     <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
                       <div
-                        className={`h-full ${capacityPct >= 75 ? 'bg-orange-400' : 'bg-[#D4FF3A]'}`}
+                        className={`h-full ${capacityPct >= 75 ? 'bg-orange-400' : 'bg-[#8B5CF6]'}`}
                         style={{ width: `${capacityPct}%` }}
                       />
                     </div>
@@ -226,7 +226,7 @@ export default function AdminAnalyticsPage() {
           <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
               <div className="flex items-center gap-2">
-                <FolderKanban className="w-4 h-4 text-[#D4FF3A]" />
+                <FolderKanban className="w-4 h-4 text-[#C4B5FD]" />
                 <h3 className="text-sm font-bold text-white uppercase font-mono tracking-wider">
                   Project Completion Velocity
                 </h3>
@@ -239,11 +239,11 @@ export default function AdminAnalyticsPage() {
                 <div key={p.id} className="space-y-1">
                   <div className="flex justify-between font-mono">
                     <span className="text-white font-medium">{p.companyName} — {p.title}</span>
-                    <span className="text-[#D4FF3A] font-bold">{p.progress}%</span>
+                    <span className="text-[#C4B5FD] font-bold">{p.progress}%</span>
                   </div>
                   <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#D4FF3A]"
+                      className="h-full bg-[#8B5CF6]"
                       style={{ width: `${p.progress}%` }}
                     />
                   </div>

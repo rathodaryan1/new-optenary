@@ -1,56 +1,144 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import type { AuthUser, UserRole } from '../types';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 
 interface AuthContextType {
   currentUser: AuthUser | null;
   role: UserRole;
   isAuthenticated: boolean;
   login: (email: string, password?: string) => Promise<boolean>;
-  loginAsDemo: (presetKey: 'admin' | 'team' | 'client' | string) => void;
+  loginAsRole: (user: AuthUser) => void;
+  loginAsDemo: (presetKey: 'admin' | 'team' | string) => void;
   logout: () => void;
   updateCurrentUser: (updates: Partial<AuthUser>) => void;
 }
 
-export const DEMO_USERS: Record<string, AuthUser> = {
+export const STAFF_ACCOUNTS: Record<'admin' | 'team', AuthUser> = {
   admin: {
-    id: 'usr-admin-01',
-    email: 'admin@optenary.in',
-    name: 'Tirth Rathod',
+    id: 'usr-aryan-admin',
+    email: 'aryan@optenary.in',
+    name: 'Aryan',
     role: 'admin',
     companyName: 'Optenary HQ',
-    avatar: 'TR',
+    avatar: 'AR',
   },
   team: {
-    id: 'usr-team-01',
-    email: 'team@optenary.in',
-    name: 'Yudhisthir Rathod',
+    id: 'usr-arjun-staff',
+    email: 'arjun@optenary.in',
+    name: 'Arjun',
     role: 'team',
     companyName: 'Optenary Engineering',
-    avatar: 'YR',
-  },
-  client: {
-    id: 'usr-client-01',
-    email: 'client@optenary.in',
-    name: 'Client Account',
-    role: 'client',
-    companyName: 'Client Account',
-    avatar: 'CL',
+    avatar: 'AJ',
   },
 };
 
-const AUTH_STORAGE_KEY = 'optenary_auth_session_v1';
+export const DEMO_USERS = STAFF_ACCOUNTS;
+
+const AUTH_STORAGE_KEY = 'optenary_auth_session_v2';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+async function resolveUserFromSupabase(
+  userId: string,
+  email: string,
+  fallbackName?: string
+): Promise<AuthUser> {
+  if (!supabase) {
+    return {
+      id: userId,
+      email,
+      name: fallbackName || email.split('@')[0],
+      role: 'client',
+      avatar: email.slice(0, 2).toUpperCase(),
+    };
+  }
+
+  let role: UserRole = 'client';
+  let clientId: string | undefined;
+  let companyName: string | undefined;
+  let fullName = fallbackName || email.split('@')[0];
+
+  try {
+    const { data: profile } = await supabase
+      .from('user_profiles')
+      .select('role, client_id, full_name')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (profile) {
+      role = (profile.role as UserRole) || 'client';
+      clientId = profile.client_id || undefined;
+      fullName = profile.full_name || fullName;
+    }
+
+    if (role === 'client' && !clientId) {
+      const { data: clientMatch } = await supabase
+        .from('clients')
+        .select('id, name, company')
+        .ilike('email', email)
+        .limit(1)
+        .maybeSingle();
+
+      if (clientMatch) {
+        clientId = clientMatch.id;
+        companyName = clientMatch.company;
+        fullName = clientMatch.name || fullName;
+      }
+    }
+  } catch {}
+
+  return {
+    id: userId,
+    email,
+    name: fullName,
+    role,
+    clientId,
+    companyName,
+    avatar: fullName.slice(0, 2).toUpperCase(),
+  };
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
     try {
+      localStorage.removeItem('optenary_auth_session_v1');
       const saved = localStorage.getItem(AUTH_STORAGE_KEY);
       if (saved) return JSON.parse(saved);
     } catch {}
-    // Default to admin for seamless evaluation
-    return DEMO_USERS.admin;
+    return STAFF_ACCOUNTS.admin;
   });
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    let mounted = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!mounted || !data.session?.user?.email) return;
+      const resolved = await resolveUserFromSupabase(
+        data.session.user.id,
+        data.session.user.email,
+        data.session.user.user_metadata?.full_name as string | undefined
+      );
+      if (mounted) setCurrentUser(resolved);
+    });
+
+    const { data: authSub } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!mounted) return;
+      if (session?.user?.email) {
+        const resolved = await resolveUserFromSupabase(
+          session.user.id,
+          session.user.email,
+          session.user.user_metadata?.full_name as string | undefined
+        );
+        if (mounted) setCurrentUser(resolved);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      authSub.subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -62,37 +150,83 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, [currentUser]);
 
-  const login = async (email: string): Promise<boolean> => {
+  const login = async (email: string, password?: string): Promise<boolean> => {
     const cleanEmail = email.trim().toLowerCase();
-    
-    // Check against demo accounts
-    const match = Object.values(DEMO_USERS).find((u) => u.email.toLowerCase() === cleanEmail);
-    if (match) {
-      setCurrentUser(match);
+
+    if (isSupabaseConfigured && supabase && password) {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (!error && data.user?.email) {
+        const resolved = await resolveUserFromSupabase(
+          data.user.id,
+          data.user.email,
+          data.user.user_metadata?.full_name as string | undefined
+        );
+        setCurrentUser(resolved);
+        return true;
+      }
+    }
+
+    const staffMatch = Object.values(STAFF_ACCOUNTS).find(
+      (u) => u.email.toLowerCase() === cleanEmail
+    );
+    if (staffMatch) {
+      setCurrentUser(staffMatch);
       return true;
     }
 
-    // New or custom client login
-    const newUser: AuthUser = {
+    // Check live Supabase clients table by email
+    if (supabase) {
+      const { data: clientMatch } = await supabase
+        .from('clients')
+        .select('id, name, company, email')
+        .ilike('email', cleanEmail)
+        .limit(1)
+        .maybeSingle();
+
+      if (clientMatch) {
+        setCurrentUser({
+          id: `usr-${clientMatch.id}`,
+          email: clientMatch.email,
+          name: clientMatch.name || clientMatch.company,
+          role: 'client',
+          clientId: clientMatch.id,
+          companyName: clientMatch.company,
+          avatar: (clientMatch.company || cleanEmail).slice(0, 2).toUpperCase(),
+        });
+        return true;
+      }
+    }
+
+    setCurrentUser({
       id: `usr-${Date.now().toString(36)}`,
       email: cleanEmail,
       name: cleanEmail.split('@')[0],
       role: 'client',
       companyName: 'Client Account',
       avatar: cleanEmail.slice(0, 2).toUpperCase(),
-    };
-    setCurrentUser(newUser);
+    });
     return true;
   };
 
-  const loginAsDemo = (presetKey: 'admin' | 'team' | 'client' | string) => {
-    const user = DEMO_USERS[presetKey] || DEMO_USERS.admin;
-    if (user) {
-      setCurrentUser(user);
+  const loginAsRole = (user: AuthUser) => {
+    setCurrentUser(user);
+  };
+
+  const loginAsDemo = (presetKey: string) => {
+    if (presetKey === 'team') {
+      setCurrentUser(STAFF_ACCOUNTS.team);
+    } else {
+      setCurrentUser(STAFF_ACCOUNTS.admin);
     }
   };
 
   const logout = () => {
+    if (isSupabaseConfigured && supabase) {
+      supabase.auth.signOut().catch(() => {});
+    }
     localStorage.removeItem(AUTH_STORAGE_KEY);
     setCurrentUser(null);
   };
@@ -108,6 +242,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: currentUser?.role || 'admin',
         isAuthenticated: Boolean(currentUser),
         login,
+        loginAsRole,
         loginAsDemo,
         logout,
         updateCurrentUser,
@@ -125,4 +260,3 @@ export function useAuth() {
   }
   return context;
 }
-

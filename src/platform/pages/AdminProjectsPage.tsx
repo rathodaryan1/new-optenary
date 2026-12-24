@@ -153,7 +153,7 @@ export default function AdminProjectsPage() {
         budget,
         requirementsSummary: description.trim() || 'Custom digital system engineering deliverable.',
         liveUrl: liveUrl.trim(),
-        teamMembers: [{ name: 'Tirth Rathod', role: 'Lead Architect' }],
+        teamMembers: [{ name: 'Aryan', role: 'Admin' }, { name: 'Arjun', role: 'Staff' }],
         milestones: [
           { id: 'm-1', name: 'Sprint 0: Architecture & Data Schema', status: 'completed', progress: 100, completedAt: 'Today' },
           { id: 'm-2', name: 'Sprint 1: UI & Interactive Workflow', status: 'in_progress', progress: 25, dueDate: 'Sprint 1' },
@@ -175,7 +175,7 @@ export default function AdminProjectsPage() {
     addProjectUpdate(selectedProject.id, {
       title: updateTitle.trim(),
       content: updateContent.trim(),
-      author: 'Tirth Rathod (Lead Architect)',
+      author: 'Aryan',
       isPublicToClient: true,
       tag: updateTag,
     });
@@ -208,7 +208,7 @@ export default function AdminProjectsPage() {
       size: formattedSize,
       url: fileUrl,
       type: file.name.split('.').pop() || 'file',
-      uploadedBy: 'Tirth Rathod',
+      uploadedBy: 'Aryan',
     });
 
     // Reset input
@@ -242,7 +242,7 @@ export default function AdminProjectsPage() {
       actions={
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)] transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(139,92,246,0.25)] transition-all"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>New Project</span>
@@ -290,14 +290,14 @@ export default function AdminProjectsPage() {
                 onClick={() => setSelectedProjectId(p.id)}
                 className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border flex items-center gap-2.5 ${
                   isSelected
-                    ? 'bg-[#D4FF3A] text-[#08090A] border-[#D4FF3A] font-bold shadow-[0_4px_16px_rgba(212,255,58,0.2)]'
+                    ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white border-[#8B5CF6] font-bold shadow-[0_4px_16px_rgba(139,92,246,0.2)]'
                     : 'bg-white/[0.02] border-white/[0.08] text-white/70 hover:text-white hover:bg-white/[0.04]'
                 }`}
               >
                 <span>{p.companyName}</span>
                 <span
                   className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                    isSelected ? 'bg-[#08090A] text-[#D4FF3A]' : 'bg-white/[0.08] text-white/70'
+                    isSelected ? 'bg-[#080810] text-[#C4B5FD]' : 'bg-white/[0.08] text-white/70'
                   }`}
                 >
                   {p.progress}%
@@ -314,7 +314,7 @@ export default function AdminProjectsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono uppercase text-[#D4FF3A] tracking-wider font-bold">
+                    <span className="text-xs font-mono uppercase text-[#C4B5FD] tracking-wider font-bold">
                       {selectedProject.service}
                     </span>
                     <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/[0.06] text-white/70 uppercase">
@@ -362,7 +362,7 @@ export default function AdminProjectsPage() {
                 </div>
                 <div>
                   <span className="text-white/40 block text-[10px]">Milestone Completion</span>
-                  <span className="text-[#D4FF3A] font-bold">{selectedProject.progress}%</span>
+                  <span className="text-[#C4B5FD] font-bold">{selectedProject.progress}%</span>
                 </div>
                 <div>
                   <span className="text-white/40 block text-[10px]">Target Deadline</span>
@@ -394,11 +394,11 @@ export default function AdminProjectsPage() {
                     onClick={() => setActiveTab(tab.key as any)}
                     className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl transition-all whitespace-nowrap ${
                       isActive
-                        ? 'border-b-2 border-[#D4FF3A] text-white font-bold bg-white/[0.03]'
+                        ? 'border-b-2 border-[#8B5CF6] text-white font-bold bg-white/[0.03]'
                         : 'text-white/50 hover:text-white'
                     }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#D4FF3A]' : ''}`} />
+                    <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#C4B5FD]' : ''}`} />
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -423,7 +423,7 @@ export default function AdminProjectsPage() {
                         href={selectedProject.liveUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[#D4FF3A] hover:underline font-mono text-[11px] flex items-center gap-1"
+                        className="text-[#C4B5FD] hover:underline font-mono text-[11px] flex items-center gap-1"
                       >
                         <span>{selectedProject.liveUrl}</span>
                         <ExternalLink className="w-3 h-3" />
@@ -439,7 +439,7 @@ export default function AdminProjectsPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {selectedProject.teamMembers.map((tm, idx) => (
                       <div key={idx} className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-[#D4FF3A]/20 text-[#D4FF3A] font-bold flex items-center justify-center font-mono">
+                        <div className="w-8 h-8 rounded-lg bg-[#8B5CF6]/20 text-[#C4B5FD] font-bold flex items-center justify-center font-mono">
                           {tm.name.slice(0, 2).toUpperCase()}
                         </div>
                         <div>
@@ -460,7 +460,7 @@ export default function AdminProjectsPage() {
                   <span className="text-white/60">
                     Rule: Overall progress ({selectedProject.progress}%) is derived strictly from milestone averages.
                   </span>
-                  <span className="text-[#D4FF3A] font-bold">{selectedProject.milestones.length} Sprints</span>
+                  <span className="text-[#C4B5FD] font-bold">{selectedProject.milestones.length} Sprints</span>
                 </div>
 
                 <MilestoneTracker
@@ -484,7 +484,7 @@ export default function AdminProjectsPage() {
                     placeholder="Add task to this project..."
                     value={newTaskTitle}
                     onChange={(e) => setNewTaskTitle(e.target.value)}
-                    className="flex-1 bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="flex-1 bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                   />
                   <select
                     value={newTaskAssignee}
@@ -499,7 +499,7 @@ export default function AdminProjectsPage() {
                   </select>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold hover:brightness-110 flex items-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Task</span>
@@ -533,8 +533,8 @@ export default function AdminProjectsPage() {
                                 onClick={() => toggleTaskStatus(t.id)}
                                 className={`w-5 h-5 rounded border flex items-center justify-center transition-all ${
                                   t.isCompleted
-                                    ? 'bg-emerald-500 border-emerald-500 text-[#08090A]'
-                                    : 'border-white/20 hover:border-[#D4FF3A]'
+                                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                                    : 'border-white/20 hover:border-[#8B5CF6]'
                                 }`}
                               >
                                 {t.isCompleted && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -575,7 +575,7 @@ export default function AdminProjectsPage() {
                       <option value="documents">Contracts & Reports</option>
                     </select>
 
-                    <label className="cursor-pointer px-4 py-2 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 flex items-center gap-1.5 transition-all">
+                    <label className="cursor-pointer px-4 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold hover:brightness-110 flex items-center gap-1.5 transition-all">
                       <Upload className="w-3.5 h-3.5" />
                       <span>Upload File (Max 15MB)</span>
                       <input type="file" onChange={handleFileUpload} className="hidden" />
@@ -599,7 +599,7 @@ export default function AdminProjectsPage() {
                         className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between"
                       >
                         <div className="flex items-center gap-3">
-                          <FileText className="w-4 h-4 text-[#D4FF3A]" />
+                          <FileText className="w-4 h-4 text-[#C4B5FD]" />
                           <div>
                             <div className="font-bold text-white">{file.name}</div>
                             <div className="text-[10px] font-mono text-white/40">
@@ -637,7 +637,7 @@ export default function AdminProjectsPage() {
                 {/* Publish Update */}
                 <form onSubmit={handlePostUpdate} className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-3.5">
                   <div className="flex items-center gap-2 pb-2 border-b border-white/[0.06]">
-                    <MessageSquare className="w-4 h-4 text-[#D4FF3A]" />
+                    <MessageSquare className="w-4 h-4 text-[#C4B5FD]" />
                     <h3 className="text-sm font-bold text-white">Publish Direct Progress Update to Client Feed</h3>
                   </div>
 
@@ -650,7 +650,7 @@ export default function AdminProjectsPage() {
                         value={updateTitle}
                         onChange={(e) => setUpdateTitle(e.target.value)}
                         placeholder="e.g. Sub-Second Query Engine Live on Staging"
-                        className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                        className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                       />
                     </div>
                     <div>
@@ -676,7 +676,7 @@ export default function AdminProjectsPage() {
                       value={updateContent}
                       onChange={(e) => setUpdateContent(e.target.value)}
                       placeholder="Detailed update notes for the client..."
-                      className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                      className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                     />
                   </div>
 
@@ -684,7 +684,7 @@ export default function AdminProjectsPage() {
                     <button
                       type="submit"
                       disabled={isUpdatePosting}
-                      className="px-4 py-2 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 flex items-center gap-1.5"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold hover:brightness-110 flex items-center gap-1.5"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Broadcast to Client Portal</span>
@@ -701,7 +701,7 @@ export default function AdminProjectsPage() {
                         <span className="text-[10px] font-mono text-white/40">{up.date}</span>
                       </div>
                       <p className="text-white/70 leading-relaxed text-[11px]">{up.content}</p>
-                      <div className="text-[10px] font-mono text-[#D4FF3A] pt-1">Posted by {up.author}</div>
+                      <div className="text-[10px] font-mono text-[#C4B5FD] pt-1">Posted by {up.author}</div>
                     </div>
                   ))}
                 </div>
@@ -775,7 +775,7 @@ export default function AdminProjectsPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Industrial Catalog Search & Inquiry Portal"
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -818,7 +818,7 @@ export default function AdminProjectsPage() {
                     value={targetDeliveryDate}
                     onChange={(e) => setTargetDeliveryDate(e.target.value)}
                     placeholder="e.g. In 4 Weeks"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
                 <div>
@@ -828,7 +828,7 @@ export default function AdminProjectsPage() {
                     value={budget}
                     onChange={(e) => setBudget(e.target.value)}
                     placeholder="₹48,000"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
               </div>
@@ -840,7 +840,7 @@ export default function AdminProjectsPage() {
                   value={liveUrl}
                   onChange={(e) => setLiveUrl(e.target.value)}
                   placeholder="https://client-staging.optenary.in"
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -851,7 +851,7 @@ export default function AdminProjectsPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="High-level engineering requirements, key integrations..."
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -865,7 +865,7 @@ export default function AdminProjectsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)]"
+                  className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(139,92,246,0.25)]"
                 >
                   Save Project
                 </button>

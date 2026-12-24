@@ -75,7 +75,7 @@ export default function AdminTeamPage() {
       actions={
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)] transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(139,92,246,0.25)] transition-all"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add Team Member</span>
@@ -105,7 +105,7 @@ export default function AdminTeamPage() {
               >
                 <div>
                   <div className="flex items-start justify-between mb-3">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#D4FF3A]/20 to-purple-500/20 border border-[#D4FF3A]/30 flex items-center justify-center font-bold text-white text-sm font-mono">
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#8B5CF6]/20 to-purple-500/20 border border-[#8B5CF6]/30 flex items-center justify-center font-bold text-white text-sm font-mono">
                       {member.avatarUrl || member.name.slice(0, 2).toUpperCase()}
                     </div>
 
@@ -128,7 +128,7 @@ export default function AdminTeamPage() {
                   </div>
 
                   <h3 className="text-base font-bold text-white tracking-tight">{member.name}</h3>
-                  <div className="text-[11px] text-[#D4FF3A] font-mono mt-0.5">{member.roleTitle}</div>
+                  <div className="text-[11px] text-[#C4B5FD] font-mono mt-0.5">{member.roleTitle}</div>
                   <div className="text-[10px] text-white/40 font-mono mt-0.5">{member.department}</div>
 
                   <div className="pt-3 mt-3 border-t border-white/[0.04] space-y-2">
@@ -139,7 +139,7 @@ export default function AdminTeamPage() {
 
                     <div className="flex items-center justify-between text-[11px] font-mono text-white/50">
                       <span className="flex items-center gap-1">
-                        <FolderKanban className="w-3 h-3 text-[#D4FF3A]" />
+                        <FolderKanban className="w-3 h-3 text-[#C4B5FD]" />
                         <span>{memberProjects.length} Projects</span>
                       </span>
                       <span className="flex items-center gap-1">
@@ -156,7 +156,7 @@ export default function AdminTeamPage() {
                     <span className="text-white/40">Sprint Capacity</span>
                     <span
                       className={`font-bold ${
-                        workloadPct >= 80 ? 'text-orange-400' : 'text-[#D4FF3A]'
+                        workloadPct >= 80 ? 'text-orange-400' : 'text-[#C4B5FD]'
                       }`}
                     >
                       {workloadPct}%
@@ -165,7 +165,7 @@ export default function AdminTeamPage() {
                   <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
                     <div
                       className={`h-full ${
-                        workloadPct >= 80 ? 'bg-orange-400' : 'bg-[#D4FF3A]'
+                        workloadPct >= 80 ? 'bg-orange-400' : 'bg-[#8B5CF6]'
                       }`}
                       style={{ width: `${workloadPct}%` }}
                     />
@@ -202,7 +202,7 @@ export default function AdminTeamPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Aryan Rathod"
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -214,7 +214,7 @@ export default function AdminTeamPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="aryan@optenary.in"
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -226,7 +226,7 @@ export default function AdminTeamPage() {
                   value={roleTitle}
                   onChange={(e) => setRoleTitle(e.target.value)}
                   placeholder="e.g. Lead Full-Stack Architect"
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -255,7 +255,7 @@ export default function AdminTeamPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)]"
+                  className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(139,92,246,0.25)]"
                 >
                   Save Member
                 </button>

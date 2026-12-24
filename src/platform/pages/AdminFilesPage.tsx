@@ -95,13 +95,13 @@ export default function AdminFilesPage() {
       size: formattedSize,
       url: blobUrl,
       type: ext,
-      uploadedBy: 'Tirth Rathod (Lead Architect)',
+      uploadedBy: 'Aryan',
     });
 
     const targetProject = projects.find((p) => p.id === targetProjectId);
 
     addAuditLog({
-      actor: 'Tirth Rathod',
+      actor: 'Aryan',
       action: 'File Uploaded',
       category: 'file',
       details: `Uploaded ${uploadedFile.name} (${formattedSize}) to ${targetProject?.companyName || 'Project'} under ${fileCategory}.`,
@@ -122,7 +122,7 @@ export default function AdminFilesPage() {
             setUploadError(null);
             setShowUploadModal(true);
           }}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)] transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(139,92,246,0.25)] transition-all"
         >
           <Upload className="w-3.5 h-3.5" />
           <span>Upload File</span>
@@ -141,7 +141,7 @@ export default function AdminFilesPage() {
                 placeholder="Search files by name or company..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#111316] border border-white/[0.1] rounded-lg pl-9 pr-3 py-1.5 text-white placeholder-white/40 focus:outline-none focus:border-[#D4FF3A]"
+                className="w-full bg-[#111316] border border-white/[0.1] rounded-lg pl-9 pr-3 py-1.5 text-white placeholder-white/40 focus:outline-none focus:border-[#8B5CF6]"
               />
             </div>
 
@@ -168,7 +168,7 @@ export default function AdminFilesPage() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-2.5 py-1 rounded-md uppercase transition-all ${
                   selectedCategory === cat
-                    ? 'bg-[#D4FF3A] text-[#08090A] font-bold'
+                    ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold'
                     : 'bg-white/[0.03] text-white/60 hover:text-white'
                 }`}
               >
@@ -204,7 +204,7 @@ export default function AdminFilesPage() {
                   <tr key={file.id} className="hover:bg-white/[0.02] transition-colors">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2.5">
-                        <FileText className="w-4 h-4 text-[#D4FF3A] flex-none" />
+                        <FileText className="w-4 h-4 text-[#C4B5FD] flex-none" />
                         <div>
                           <span className="font-semibold text-white block">{file.name}</span>
                           <span className="text-[10px] font-mono text-white/40 uppercase">
@@ -224,7 +224,7 @@ export default function AdminFilesPage() {
                     </td>
                     <td className="py-3 px-4 font-mono text-white/60">{file.size}</td>
                     <td className="py-3 px-4 font-mono text-white/40">{file.uploadedAt}</td>
-                    <td className="py-3 px-4 font-mono text-white/60">{file.uploadedBy || 'Tirth Rathod'}</td>
+                    <td className="py-3 px-4 font-mono text-white/60">{file.uploadedBy || 'Aryan'}</td>
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <a
@@ -258,7 +258,7 @@ export default function AdminFilesPage() {
           <div className="w-full max-w-lg bg-[#0E1013] border border-white/[0.15] rounded-2xl p-6 shadow-2xl space-y-4 text-xs max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
               <div className="flex items-center gap-2">
-                <Upload className="w-4 h-4 text-[#D4FF3A]" />
+                <Upload className="w-4 h-4 text-[#C4B5FD]" />
                 <h3 className="text-base font-bold text-white">Upload Project File</h3>
               </div>
               <button
@@ -305,13 +305,13 @@ export default function AdminFilesPage() {
                 <label className="block text-white/70 mb-1">Select File (Max 15MB) *</label>
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="p-6 rounded-xl border border-dashed border-white/20 hover:border-[#D4FF3A] bg-white/[0.02] flex flex-col items-center justify-center text-center cursor-pointer transition-colors space-y-2"
+                  className="p-6 rounded-xl border border-dashed border-white/20 hover:border-[#8B5CF6] bg-white/[0.02] flex flex-col items-center justify-center text-center cursor-pointer transition-colors space-y-2"
                 >
                   <Upload className="w-6 h-6 text-white/40" />
                   {uploadedFile ? (
                     <div>
                       <div className="font-bold text-white text-xs">{uploadedFile.name}</div>
-                      <div className="text-[10px] font-mono text-[#D4FF3A]">
+                      <div className="text-[10px] font-mono text-[#C4B5FD]">
                         {uploadedFile.size > 1024 * 1024
                           ? `${(uploadedFile.size / (1024 * 1024)).toFixed(1)} MB`
                           : `${Math.round(uploadedFile.size / 1024)} KB`}
@@ -352,7 +352,7 @@ export default function AdminFilesPage() {
                 <button
                   type="submit"
                   disabled={!uploadedFile}
-                  className="px-4 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)] disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(139,92,246,0.25)] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Upload Deliverable
                 </button>

@@ -1,0 +1,523 @@
+import { useMemo, useState } from 'react';
+import {
+  CalendarClock,
+  CheckCircle2,
+  Edit2,
+  FileCheck2,
+  PauseCircle,
+  PlayCircle,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import PlatformLayout from '../components/PlatformLayout';
+import { usePlatform } from '../platformContext';
+import type {
+  BillingFrequency,
+  CurrencyCode,
+  MaintenanceContractStatus,
+  MaintenancePlan,
+  MaintenanceServiceItem,
+} from '../types';
+import { formatMoney, getEffectiveContractStatus } from '../utils/billingHelpers';
+
+export default function AdminMaintenancePage() {
+  const {
+    clients,
+    projects,
+    maintenancePlans,
+    addMaintenancePlan,
+    updateMaintenancePlan,
+    deleteMaintenancePlan,
+    generateInvoiceFromPlan,
+  } = usePlatform();
+
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | MaintenanceContractStatus>('all');
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  // Modal State
+  const [showModal, setShowModal] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<MaintenancePlan | null>(null);
+
+  const [clientId, setClientId] = useState(clients[0]?.id || '');
+  const [projectId, setProjectId] = useState('');
+  const [planName, setPlanName] = useState('');
+  const [planDescription, setPlanDescription] = useState('');
+  const [amount, setAmount] = useState('12000');
+  const [currency, setCurrency] = useState<CurrencyCode>('INR');
+  const [billingCycle, setBillingCycle] = useState<BillingFrequency>('monthly');
+  const [customDays, setCustomDays] = useState('45');
+  const [startDate, setStartDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState('');
+  const [nextDueDate, setNextDueDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [renewalDate, setRenewalDate] = useState('');
+  const [gracePeriodDays, setGracePeriodDays] = useState('5');
+  const [servicesText, setServicesText] = useState(
+    'Uptime & Security Monitoring\nCloud Server Backups\nMonthly Dependency & Patch Updates'
+  );
+  const [autoGenerateInvoice, setAutoGenerateInvoice] = useState(true);
+  const [autoRemindEmail, setAutoRemindEmail] = useState(true);
+  const [autoRemindWhatsApp, setAutoRemindWhatsApp] = useState(true);
+  const [notes, setNotes] = useState('');
+
+  const enrichedContracts = useMemo(
+    () =>
+      maintenancePlans.map((m) => ({
+        ...m,
+        effectiveStatus: getEffectiveContractStatus(m),
+      })),
+    [maintenancePlans]
+  );
+
+  const filteredContracts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return enrichedContracts.filter((c) => {
+      if (statusFilter !== 'all' && c.effectiveStatus !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        c.planName.toLowerCase().includes(q) ||
+        c.companyName.toLowerCase().includes(q) ||
+        c.clientName.toLowerCase().includes(q)
+      );
+    });
+  }, [enrichedContracts, statusFilter, search]);
+
+  const openCreateModal = () => {
+    setEditingPlan(null);
+    setClientId(clients[0]?.id || '');
+    setProjectId('');
+    setPlanName('Production Maintenance & Security Plan');
+    setPlanDescription('Full-stack uptime monitoring, backups, and minor feature support.');
+    setAmount('12000');
+    setCurrency('INR');
+    setBillingCycle('monthly');
+    setGracePeriodDays('5');
+    setStartDate(new Date().toISOString().split('T')[0]);
+    setNextDueDate(new Date().toISOString().split('T')[0]);
+    setEndDate('');
+    setRenewalDate('');
+    setNotes('');
+    setShowModal(true);
+  };
+
+  const openEditModal = (plan: MaintenancePlan) => {
+    setEditingPlan(plan);
+    setClientId(plan.clientId);
+    setProjectId(plan.projectId || '');
+    setPlanName(plan.planName);
+    setPlanDescription(plan.planDescription || '');
+    setAmount(String(plan.amount));
+    setCurrency(plan.currency);
+    setBillingCycle(plan.billingCycle);
+    setCustomDays(String(plan.customIntervalDays || 30));
+    setStartDate(plan.startDate);
+    setEndDate(plan.endDate || '');
+    setNextDueDate(plan.nextDueDate);
+    setRenewalDate(plan.renewalDate || '');
+    setGracePeriodDays(String(plan.gracePeriodDays ?? 5));
+    setServicesText(
+      (plan.includedServices || []).map((s) => s.serviceName).join('\n')
+    );
+    setAutoGenerateInvoice(plan.autoGenerateInvoice);
+    setAutoRemindEmail(plan.autoRemindEmail);
+    setAutoRemindWhatsApp(plan.autoRemindWhatsApp);
+    setNotes(plan.notes || '');
+    setShowModal(true);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const client = clients.find((c) => c.id === clientId);
+    if (!client) {
+      setFeedback('Create or select a client first under Clients.');
+      return;
+    }
+    const project = projects.find((p) => p.id === projectId);
+    const includedServices: MaintenanceServiceItem[] = servicesText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line, i) => ({
+        id: `svc-${Date.now()}-${i}`,
+        serviceName: line,
+        included: true,
+      }));
+
+    if (editingPlan) {
+      updateMaintenancePlan(editingPlan.id, {
+        clientId: client.id,
+        clientName: client.name,
+        companyName: client.company,
+        projectId: project?.id,
+        projectTitle: project?.title,
+        planName: planName.trim(),
+        planDescription: planDescription.trim(),
+        amount: Math.max(0, Number(amount) || 0),
+        currency,
+        billingCycle,
+        customIntervalDays: billingCycle === 'custom' ? Number(customDays) || 30 : undefined,
+        startDate,
+        endDate: endDate || undefined,
+        nextDueDate,
+        renewalDate: renewalDate || undefined,
+        gracePeriodDays: Math.max(0, Number(gracePeriodDays) || 0),
+        includedServices,
+        autoGenerateInvoice,
+        autoRemindEmail,
+        autoRemindWhatsApp,
+        notes: notes.trim() || undefined,
+      });
+      setFeedback(`Updated maintenance contract "${planName.trim()}".`);
+    } else {
+      addMaintenancePlan({
+        clientId: client.id,
+        clientName: client.name,
+        companyName: client.company,
+        projectId: project?.id,
+        projectTitle: project?.title,
+        planName: planName.trim(),
+        planDescription: planDescription.trim(),
+        amount: Math.max(0, Number(amount) || 0),
+        currency,
+        billingCycle,
+        customIntervalDays: billingCycle === 'custom' ? Number(customDays) || 30 : undefined,
+        startDate,
+        endDate: endDate || undefined,
+        nextDueDate,
+        renewalDate: renewalDate || undefined,
+        gracePeriodDays: Math.max(0, Number(gracePeriodDays) || 0),
+        includedServices,
+        autoGenerateInvoice,
+        autoRemindEmail,
+        autoRemindWhatsApp,
+        status: 'active',
+        notes: notes.trim() || undefined,
+      });
+      setFeedback(`Activated maintenance contract for ${client.company}.`);
+    }
+
+    setShowModal(false);
+  };
+
+  const badgeStyle = (st: MaintenanceContractStatus) => {
+    if (st === 'active') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+    if (st === 'payment_due' || st === 'expiring_soon')
+      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+    if (st === 'overdue' || st === 'expired') return 'bg-red-500/15 text-red-300 border-red-500/30';
+    return 'bg-white/10 text-white/55 border-white/10';
+  };
+
+  return (
+    <PlatformLayout
+      title="Maintenance Contracts"
+      subtitle="Create & monitor recurring client maintenance agreements, SLA coverage, due dates & automated invoicing."
+      actions={
+        <button
+          onClick={openCreateModal}
+          className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold flex items-center gap-1.5 shadow-[0_6px_20px_rgba(139,92,246,0.3)]"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New Contract</span>
+        </button>
+      }
+    >
+      {feedback && (
+        <div className="p-3.5 rounded-2xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/35 text-xs text-[#E9D5FF] flex items-center justify-between">
+          <span>{feedback}</span>
+          <button onClick={() => setFeedback(null)}><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      {/* Filters */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              'all',
+              'active',
+              'payment_due',
+              'overdue',
+              'expiring_soon',
+              'expired',
+              'paused',
+              'cancelled',
+            ] as const
+          ).map((st) => (
+            <button
+              key={st}
+              onClick={() => setStatusFilter(st)}
+              className={`px-2.5 py-1.5 rounded-lg text-[10px] font-mono uppercase border transition-all ${
+                statusFilter === st
+                  ? 'bg-[#8B5CF6] border-[#8B5CF6] text-white font-bold'
+                  : 'bg-[#110F1C] border-white/[0.08] text-white/55 hover:text-white'
+              }`}
+            >
+              {st.replace('_', ' ')}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full md:w-64">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-white/40" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search contract or client..."
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#110F1C] border border-white/[0.08] text-xs text-white"
+          />
+        </div>
+      </div>
+
+      {/* Contracts List */}
+      {filteredContracts.length === 0 ? (
+        <div className="p-12 rounded-2xl bg-[#110F1C] border border-white/[0.08] text-center space-y-3">
+          <CalendarClock className="w-9 h-9 text-[#C4B5FD] mx-auto opacity-75" />
+          <div className="text-sm font-bold text-white">No Maintenance Contracts Found</div>
+          <p className="text-xs text-white/50 max-w-md mx-auto">
+            Assign recurring monthly, quarterly, half-yearly, or yearly maintenance contracts so due invoices and reminders are prepared automatically.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          {filteredContracts.map((plan) => (
+            <div
+              key={plan.id}
+              className="p-5 rounded-2xl bg-[#110F1C] border border-white/[0.08] hover:border-[#8B5CF6]/40 transition-all space-y-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-mono uppercase border ${badgeStyle(
+                        plan.effectiveStatus
+                      )}`}
+                    >
+                      {plan.effectiveStatus.replace('_', ' ')}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-white/[0.06] text-white/75">
+                      {plan.billingCycle.replace('_', ' ')}
+                    </span>
+                    <span className="text-[10px] font-mono text-white/45">
+                      Grace: {plan.gracePeriodDays}d
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-white mt-2">{plan.planName}</h3>
+                  <div className="text-xs text-[#C4B5FD]">
+                    {plan.companyName} ({plan.clientName})
+                    {plan.projectTitle ? ` · ${plan.projectTitle}` : ''}
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <div className="text-xl font-extrabold text-white">
+                    {formatMoney(plan.amount, plan.currency)}
+                  </div>
+                  <div className="text-[11px] font-mono text-white/45">
+                    Next Pay: {plan.nextDueDate}
+                  </div>
+                  {plan.renewalDate && (
+                    <div className="text-[10px] font-mono text-white/40">
+                      Renewal: {plan.renewalDate}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {plan.planDescription && (
+                <p className="text-xs text-white/65 leading-relaxed">{plan.planDescription}</p>
+              )}
+
+              {plan.includedServices && plan.includedServices.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {plan.includedServices.map((svc) => (
+                    <span
+                      key={svc.id}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.07] text-[11px] text-white/75"
+                    >
+                      <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                      {svc.serviceName}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.06] text-xs">
+                <button
+                  onClick={async () => {
+                    const inv = await generateInvoiceFromPlan(plan.id, true);
+                    if (inv) {
+                      setFeedback(
+                        `Prepared maintenance invoice ${inv.invoiceNumber} for ${plan.companyName} and notified client.`
+                      );
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-bold flex items-center gap-1.5"
+                >
+                  <FileCheck2 className="w-3.5 h-3.5" />
+                  <span>Prepare Due Invoice</span>
+                </button>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => openEditModal(plan)}
+                    className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-white/75"
+                    title="Edit Contract"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() =>
+                      updateMaintenancePlan(plan.id, {
+                        status: plan.status === 'paused' ? 'active' : 'paused',
+                      })
+                    }
+                    className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-white/75"
+                    title={plan.status === 'paused' ? 'Resume' : 'Pause'}
+                  >
+                    {plan.status === 'paused' ? (
+                      <PlayCircle className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <PauseCircle className="w-3.5 h-3.5 text-amber-300" />
+                    )}
+                  </button>
+                  <button
+                    onClick={() => deleteMaintenancePlan(plan.id)}
+                    className="p-2 rounded-xl bg-white/[0.05] hover:bg-red-500/20 border border-white/[0.08] text-white/55 hover:text-red-400"
+                    title="Delete Contract"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Modal */}
+      {showModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSubmit}
+            className="w-full max-w-2xl bg-[#110F1C] border border-white/[0.14] rounded-2xl p-6 space-y-4 max-h-[92vh] overflow-y-auto text-xs"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">
+                {editingPlan ? 'Edit Maintenance Contract' : 'Create Maintenance Contract'}
+              </h3>
+              <button type="button" onClick={() => setShowModal(false)}><X className="w-4 h-4 text-white/60" /></button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Client</label>
+                <select required value={clientId} onChange={(e) => setClientId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white">
+                  {clients.length === 0 && <option value="">No clients available</option>}
+                  {clients.map((c) => <option key={c.id} value={c.id}>{c.company} ({c.name})</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Project (Optional)</label>
+                <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white">
+                  <option value="">None</option>
+                  {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Contract Name</label>
+              <input required value={planName} onChange={(e) => setPlanName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Plan Description</label>
+              <input value={planDescription} onChange={(e) => setPlanDescription(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Amount</label>
+                <input required type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Currency</label>
+                <select value={currency} onChange={(e) => setCurrency(e.target.value as CurrencyCode)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white">
+                  <option value="INR">INR</option>
+                  <option value="USD">USD</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Billing Frequency</label>
+                <select value={billingCycle} onChange={(e) => setBillingCycle(e.target.value as BillingFrequency)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white">
+                  <option value="monthly">Monthly</option>
+                  <option value="quarterly">Quarterly</option>
+                  <option value="half_yearly">Half-Yearly</option>
+                  <option value="yearly">Yearly</option>
+                  <option value="one_time">One-Time</option>
+                  <option value="custom">Custom Days</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Grace Period (Days)</label>
+                <input type="number" min={0} value={gracePeriodDays} onChange={(e) => setGracePeriodDays(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+            </div>
+
+            {billingCycle === 'custom' && (
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Custom Interval (Days)</label>
+                <input type="number" min={1} value={customDays} onChange={(e) => setCustomDays(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Start Date</label>
+                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Next Payment Date</label>
+                <input required type="date" value={nextDueDate} onChange={(e) => setNextDueDate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Renewal Date</label>
+                <input type="date" value={renewalDate} onChange={(e) => setRenewalDate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">End Date (Opt)</label>
+                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Included Services (One per line)</label>
+              <textarea rows={3} value={servicesText} onChange={(e) => setServicesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+            </div>
+
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2 text-white/80 cursor-pointer">
+                <input type="checkbox" checked={autoGenerateInvoice} onChange={(e) => setAutoGenerateInvoice(e.target.checked)} className="accent-[#8B5CF6]" />
+                <span>Auto-prepare invoice when due</span>
+              </label>
+              <label className="flex items-center gap-2 text-white/80 cursor-pointer">
+                <input type="checkbox" checked={autoRemindEmail} onChange={(e) => setAutoRemindEmail(e.target.checked)} className="accent-[#8B5CF6]" />
+                <span>Automated Email reminders</span>
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl bg-white/[0.06] text-white/70">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-xl bg-[#8B5CF6] text-white font-bold">
+                {editingPlan ? 'Save Contract' : 'Activate Contract'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </PlatformLayout>
+  );
+}

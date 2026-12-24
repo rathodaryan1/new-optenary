@@ -86,7 +86,7 @@ export default function ClientOnboardingPage() {
       <div className="max-w-3xl mx-auto space-y-8">
         {submitted ? (
           <div className="text-center py-20 p-8 rounded-2xl bg-white/[0.02] border border-white/[0.1] space-y-4">
-            <div className="w-16 h-16 rounded-full bg-[#D4FF3A] text-[#08090A] flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(212,255,58,0.4)]">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(139,92,246,0.4)]">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h2 className="text-2xl font-bold text-white tracking-tight">Onboarding Received & Initialized</h2>
@@ -99,14 +99,14 @@ export default function ClientOnboardingPage() {
             {/* Step 1: Client & Company Information */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-5">
               <div className="flex items-center gap-2.5 pb-3 border-b border-white/[0.06]">
-                <Building2 className="w-4 h-4 text-[#D4FF3A]" />
+                <Building2 className="w-4 h-4 text-[#C4B5FD]" />
                 <h3 className="font-bold text-white text-base tracking-tight">01 — Company & Contact Information</h3>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-white/70 mb-1.5">
-                    Your Full Name <span className="text-[#D4FF3A]">*</span>
+                    Your Full Name <span className="text-[#C4B5FD]">*</span>
                   </label>
                   <input
                     type="text"
@@ -114,13 +114,13 @@ export default function ClientOnboardingPage() {
                     value={formData.clientName}
                     onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
                     placeholder="e.g. Ramesh Patel"
-                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-white/70 mb-1.5">
-                    Company / Organization Name <span className="text-[#D4FF3A]">*</span>
+                    Company / Organization Name <span className="text-[#C4B5FD]">*</span>
                   </label>
                   <input
                     type="text"
@@ -128,7 +128,7 @@ export default function ClientOnboardingPage() {
                     value={formData.companyName}
                     onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
                     placeholder="e.g. Shree Enterprise"
-                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
 
@@ -139,7 +139,7 @@ export default function ClientOnboardingPage() {
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="e.g. ramesh@shree-enterprise.com"
-                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
 
@@ -150,7 +150,7 @@ export default function ClientOnboardingPage() {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="e.g. +91 98251 44210"
-                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
 
@@ -159,7 +159,7 @@ export default function ClientOnboardingPage() {
                   <select
                     value={formData.industry}
                     onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#8B5CF6]"
                   >
                     <option value="Manufacturing & Industrial">Manufacturing & Industrial</option>
                     <option value="Dairy & FMCG">Dairy & FMCG</option>
@@ -178,7 +178,7 @@ export default function ClientOnboardingPage() {
                     value={formData.website}
                     onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                     placeholder="https://example.com"
-                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
               </div>
@@ -187,7 +187,7 @@ export default function ClientOnboardingPage() {
             {/* Step 2: Project Scope & Objectives */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-5">
               <div className="flex items-center gap-2.5 pb-3 border-b border-white/[0.06]">
-                <FileText className="w-4 h-4 text-[#D4FF3A]" />
+                <FileText className="w-4 h-4 text-[#C4B5FD]" />
                 <h3 className="font-bold text-white text-base tracking-tight">02 — Project Scope & Requirements</h3>
               </div>
 
@@ -200,7 +200,7 @@ export default function ClientOnboardingPage() {
                       value={formData.projectTitle}
                       onChange={(e) => setFormData({ ...formData, projectTitle: e.target.value })}
                       placeholder="e.g. Sub-Second B2B Fastener Catalog"
-                      className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                      className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                     />
                   </div>
 
@@ -209,7 +209,7 @@ export default function ClientOnboardingPage() {
                     <select
                       value={formData.service}
                       onChange={(e) => setFormData({ ...formData, service: e.target.value })}
-                      className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#D4FF3A]"
+                      className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#8B5CF6]"
                     >
                       <option value="Web Development">Web Development</option>
                       <option value="Mobile Applications">Mobile Applications</option>
@@ -230,7 +230,7 @@ export default function ClientOnboardingPage() {
                     value={formData.requirements}
                     onChange={(e) => setFormData({ ...formData, requirements: e.target.value })}
                     placeholder="Describe what the system needs to do (e.g. 10,000 product lookup, WhatsApp integration, user roles, billing flow)..."
-                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl p-3.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl p-3.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
 
@@ -243,7 +243,7 @@ export default function ClientOnboardingPage() {
                     value={formData.objectives}
                     onChange={(e) => setFormData({ ...formData, objectives: e.target.value })}
                     placeholder="e.g. Reduce catalog search time from 5 minutes to 0.4 seconds and increase repeat distributor orders"
-                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
               </div>
@@ -252,7 +252,7 @@ export default function ClientOnboardingPage() {
             {/* Step 3: Deliverables & Brand Assets */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-5">
               <div className="flex items-center gap-2.5 pb-3 border-b border-white/[0.06]">
-                <Layers className="w-4 h-4 text-[#D4FF3A]" />
+                <Layers className="w-4 h-4 text-[#C4B5FD]" />
                 <h3 className="font-bold text-white text-base tracking-tight">03 — Expected Deliverables & Brand Assets</h3>
               </div>
 
@@ -271,7 +271,7 @@ export default function ClientOnboardingPage() {
                         }
                       }}
                       placeholder="Add specific deliverable (e.g. GST Invoicing Module)"
-                      className="flex-1 bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                      className="flex-1 bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                     />
                     <button
                       type="button"
@@ -311,7 +311,7 @@ export default function ClientOnboardingPage() {
                       value={formData.brandAssetsLink}
                       onChange={(e) => setFormData({ ...formData, brandAssetsLink: e.target.value })}
                       placeholder="https://drive.google.com/..."
-                      className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                      className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                     />
                   </div>
 
@@ -322,7 +322,7 @@ export default function ClientOnboardingPage() {
                       value={formData.referenceLinks}
                       onChange={(e) => setFormData({ ...formData, referenceLinks: e.target.value })}
                       placeholder="e.g. stripe.com, reachwise.io"
-                      className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                      className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                     />
                   </div>
                 </div>
@@ -333,23 +333,23 @@ export default function ClientOnboardingPage() {
                     rows={2}
                     value={formData.additionalNotes}
                     onChange={(e) => setFormData({ ...formData, additionalNotes: e.target.value })}
-                    placeholder="Anything else Tirth and the Optenary engineering team should keep in mind..."
-                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl p-3 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D4FF3A]"
+                    placeholder="Anything else Aryan and the Optenary team should keep in mind..."
+                    className="w-full bg-white/[0.04] border border-white/[0.1] rounded-xl p-3 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
               </div>
             </div>
 
             {/* Submit Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-6 rounded-2xl bg-[#D4FF3A]/[0.05] border border-[#D4FF3A]/20">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-6 rounded-2xl bg-[#8B5CF6]/[0.05] border border-[#8B5CF6]/20">
               <div className="flex items-center gap-2.5 text-xs text-white/70">
-                <ShieldCheck className="w-4 h-4 text-[#D4FF3A]" />
+                <ShieldCheck className="w-4 h-4 text-[#C4B5FD]" />
                 <span>Submitting automatically provisions your secure project portal and milestones.</span>
               </div>
 
               <button
                 type="submit"
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold text-xs tracking-tight flex items-center justify-center gap-2 hover:brightness-110 shadow-[0_4px_20px_rgba(212,255,58,0.3)] transition-all"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold text-xs tracking-tight flex items-center justify-center gap-2 hover:brightness-110 shadow-[0_4px_20px_rgba(139,92,246,0.3)] transition-all"
               >
                 <span>Complete Onboarding & Enter Portal</span>
                 <ArrowRight className="w-4 h-4" />

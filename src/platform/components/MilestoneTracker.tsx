@@ -25,7 +25,7 @@ export default function MilestoneTracker({
               isCompleted
                 ? 'bg-white/[0.02] border-white/[0.08]'
                 : isInProgress
-                ? 'bg-[#D4FF3A]/[0.03] border-[#D4FF3A]/30 shadow-[0_0_20px_rgba(212,255,58,0.06)]'
+                ? 'bg-[#8B5CF6]/[0.03] border-[#8B5CF6]/30 shadow-[0_0_20px_rgba(139,92,246,0.06)]'
                 : 'bg-white/[0.01] border-white/[0.04] opacity-75'
             }`}
           >
@@ -35,9 +35,9 @@ export default function MilestoneTracker({
                 <div
                   className={`w-7 h-7 rounded-full flex items-center justify-center flex-none text-xs font-bold transition-all ${
                     isCompleted
-                      ? 'bg-[#D4FF3A] text-[#08090A]'
+                      ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white'
                       : isInProgress
-                      ? 'bg-white/10 text-white border border-[#D4FF3A] animate-pulse'
+                      ? 'bg-white/10 text-white border border-[#8B5CF6] animate-pulse'
                       : 'bg-white/5 text-white/40 border border-white/10'
                   }`}
                 >
@@ -48,7 +48,7 @@ export default function MilestoneTracker({
                   <div className="flex items-center gap-2">
                     <h4 className="text-sm font-semibold text-white tracking-tight">{m.name}</h4>
                     {isInProgress && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#D4FF3A]/20 text-[#D4FF3A] text-[10px] font-mono font-bold uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded-full bg-[#8B5CF6]/20 text-[#C4B5FD] text-[10px] font-mono font-bold uppercase tracking-wider">
                         Active Sprint
                       </span>
                     )}
@@ -70,7 +70,7 @@ export default function MilestoneTracker({
                     isCompleted
                       ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                       : isInProgress
-                      ? 'bg-[#D4FF3A]/20 text-[#D4FF3A] border border-[#D4FF3A]/40'
+                      ? 'bg-[#8B5CF6]/20 text-[#C4B5FD] border border-[#8B5CF6]/40'
                       : 'bg-white/5 text-white/40 border border-white/10'
                   }`}
                 >
@@ -83,7 +83,7 @@ export default function MilestoneTracker({
             <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden mt-3">
               <div
                 className={`h-full transition-all duration-500 ${
-                  isCompleted ? 'bg-emerald-400' : isInProgress ? 'bg-[#D4FF3A]' : 'bg-white/20'
+                  isCompleted ? 'bg-emerald-400' : isInProgress ? 'bg-[#8B5CF6]' : 'bg-white/20'
                 }`}
                 style={{ width: `${m.progress}%` }}
               />
@@ -97,7 +97,7 @@ export default function MilestoneTracker({
                     key={dIdx}
                     className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-white/[0.04] text-white/70"
                   >
-                    <ChevronRight className="w-2.5 h-2.5 text-[#D4FF3A]" />
+                    <ChevronRight className="w-2.5 h-2.5 text-[#C4B5FD]" />
                     <span>{d}</span>
                   </span>
                 ))}
@@ -145,7 +145,7 @@ export default function MilestoneTracker({
                         Number(e.target.value)
                       )
                     }
-                    className="accent-[#D4FF3A] w-24"
+                    className="accent-[#8B5CF6] w-24"
                   />
                   <span className="font-mono text-white/70">{m.progress}%</span>
                 </div>

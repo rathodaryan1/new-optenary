@@ -48,7 +48,7 @@ export default function AdminTasksPage() {
 
   const KANBAN_COLUMNS: { key: TaskStatus; label: string; color: string }[] = [
     { key: 'todo', label: 'To Do', color: 'border-blue-500/30' },
-    { key: 'in_progress', label: 'In Progress', color: 'border-[#D4FF3A]/30' },
+    { key: 'in_progress', label: 'In Progress', color: 'border-[#8B5CF6]/30' },
     { key: 'review', label: 'In Review', color: 'border-purple-500/30' },
     { key: 'done', label: 'Completed', color: 'border-emerald-500/30' },
   ];
@@ -143,7 +143,7 @@ export default function AdminTasksPage() {
   const priorityStyles: Record<TaskPriority, string> = {
     urgent: 'bg-red-500/20 text-red-400 border border-red-500/30',
     high: 'bg-orange-500/20 text-orange-400 border border-orange-500/30',
-    medium: 'bg-[#D4FF3A]/20 text-[#D4FF3A] border border-[#D4FF3A]/30',
+    medium: 'bg-[#8B5CF6]/20 text-[#C4B5FD] border border-[#8B5CF6]/30',
     low: 'bg-white/[0.06] text-white/60 border border-white/[0.08]',
   };
 
@@ -159,7 +159,7 @@ export default function AdminTasksPage() {
               onClick={() => setViewMode('kanban')}
               className={`p-1.5 rounded-md text-xs flex items-center gap-1.5 transition-all ${
                 viewMode === 'kanban'
-                  ? 'bg-[#D4FF3A] text-[#08090A] font-bold shadow'
+                  ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold shadow'
                   : 'text-white/60 hover:text-white'
               }`}
               title="Kanban Board View"
@@ -171,7 +171,7 @@ export default function AdminTasksPage() {
               onClick={() => setViewMode('list')}
               className={`p-1.5 rounded-md text-xs flex items-center gap-1.5 transition-all ${
                 viewMode === 'list'
-                  ? 'bg-[#D4FF3A] text-[#08090A] font-bold shadow'
+                  ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold shadow'
                   : 'text-white/60 hover:text-white'
               }`}
               title="Table List View"
@@ -183,7 +183,7 @@ export default function AdminTasksPage() {
 
           <button
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)] transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(139,92,246,0.25)] transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>New Task</span>
@@ -203,7 +203,7 @@ export default function AdminTasksPage() {
                 placeholder="Search tasks..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#111316] border border-white/[0.1] rounded-lg pl-9 pr-3 py-1.5 text-white placeholder-white/40 focus:outline-none focus:border-[#D4FF3A]"
+                className="w-full bg-[#111316] border border-white/[0.1] rounded-lg pl-9 pr-3 py-1.5 text-white placeholder-white/40 focus:outline-none focus:border-[#8B5CF6]"
               />
             </div>
 
@@ -212,7 +212,7 @@ export default function AdminTasksPage() {
               onClick={() => setMyTasksOnly(!myTasksOnly)}
               className={`px-3 py-1.5 rounded-lg border font-mono text-[11px] transition-all flex items-center gap-1.5 ${
                 myTasksOnly
-                  ? 'bg-[#D4FF3A] text-[#08090A] border-[#D4FF3A] font-bold'
+                  ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white border-[#8B5CF6] font-bold'
                   : 'bg-white/[0.03] text-white/70 border-white/[0.08] hover:text-white'
               }`}
             >
@@ -313,7 +313,7 @@ export default function AdminTasksPage() {
                             className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.18] transition-all space-y-2.5 text-xs group"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <span className="text-[10px] font-mono text-[#D4FF3A] truncate block">
+                              <span className="text-[10px] font-mono text-[#C4B5FD] truncate block">
                                 {proj?.companyName || 'Project'}
                               </span>
                               <span className={`text-[9px] font-mono uppercase px-1.5 py-0.2 rounded ${priorityStyles[t.priority]}`}>
@@ -412,8 +412,8 @@ export default function AdminTasksPage() {
                             onClick={() => toggleTaskStatus(t.id)}
                             className={`w-5 h-5 rounded border flex items-center justify-center transition-all ${
                               t.isCompleted
-                                ? 'bg-emerald-500 border-emerald-500 text-[#08090A]'
-                                : 'border-white/20 hover:border-[#D4FF3A]'
+                                ? 'bg-emerald-500 border-emerald-500 text-white'
+                                : 'border-white/20 hover:border-[#8B5CF6]'
                             }`}
                           >
                             {t.isCompleted && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -498,7 +498,7 @@ export default function AdminTasksPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Build faceted catalog search index"
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -568,7 +568,7 @@ export default function AdminTasksPage() {
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
                     placeholder="e.g. In 5 days"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
               </div>
@@ -580,7 +580,7 @@ export default function AdminTasksPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Task details, technical specs, edge test criteria..."
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -594,7 +594,7 @@ export default function AdminTasksPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)]"
+                  className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(139,92,246,0.25)]"
                 >
                   Save Task
                 </button>

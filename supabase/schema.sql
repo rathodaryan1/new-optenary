@@ -160,16 +160,30 @@ CREATE TABLE IF NOT EXISTS public.activity_logs (
 );
 
 -- ==============================================================================
--- 3. SEED REAL OPTENARY TEAM (No fake clients or mock data)
+-- 3. SEED REAL OPTENARY TEAM & INITIAL CLIENTS
 -- ==============================================================================
 
 INSERT INTO public.team_members (id, name, email, role_title, department, active_tasks_count, avatar_url)
 VALUES
-    ('tm-1', 'Tirth Rathod', 'tirth@optenary.in', 'Founder & Lead Architect', 'Engineering & Architecture', 0, 'TR'),
-    ('tm-2', 'Yudhisthir Rathod', 'yudhisthir@optenary.in', 'Cloud Architect & Database Lead', 'Infrastructure', 0, 'YR'),
-    ('tm-3', 'Gaurav', 'gaurav@optenary.in', 'Full-Stack & Mobile Engineer', 'Frontend & Mobile', 0, 'GV'),
-    ('tm-4', 'Bhavik', 'bhavik@optenary.in', 'UI/UX Design Systems Engineer', 'Design', 0, 'BH')
-ON CONFLICT (email) DO NOTHING;
+    ('tm-aryan', 'Aryan', 'aryan@optenary.in', 'Admin & Lead Architect', 'Administration & Engineering', 0, 'AR'),
+    ('tm-arjun', 'Arjun', 'arjun@optenary.in', 'Engineering Staff', 'Engineering', 0, 'AJ')
+ON CONFLICT (email) DO UPDATE SET
+    name = EXCLUDED.name,
+    role_title = EXCLUDED.role_title,
+    department = EXCLUDED.department,
+    avatar_url = EXCLUDED.avatar_url;
+
+INSERT INTO public.clients (id, name, company, email, phone, industry, website, status, total_value, active_projects_count)
+VALUES
+    ('c-mehta-dairy', 'Mehta Dairy', 'Mehta Dairy', 'mehtadairy@optenary.in', '', 'Dairy & FMCG Commerce', 'https://mehtadairy.in', 'active', '₹0', 1),
+    ('c-shree-enterprise', 'Shree Enterprise', 'Shree Enterprise', 'shreeenterprise@optenary.in', '', 'Industrial & Enterprise', '', 'active', '₹0', 1)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.projects (id, client_id, client_name, company_name, title, service, description, status, progress, target_delivery_date, live_url)
+VALUES
+    ('proj-mehta-dairy', 'c-mehta-dairy', 'Mehta Dairy', 'Mehta Dairy', 'Mehta Dairy — B2B & D2C Platform', 'Custom E-Commerce & Web Platform', 'Production storefront, product catalog, ordering workflow & maintenance operations.', 'completed', 100, 'Active Maintenance', 'https://mehtadairy.in'),
+    ('proj-shree-enterprise', 'c-shree-enterprise', 'Shree Enterprise', 'Shree Enterprise', 'Shree Enterprise — Digital Web Platform', 'Web Development', 'Enterprise showcase, product catalog & active technical maintenance.', 'completed', 100, 'Active Maintenance', '')
+ON CONFLICT (id) DO NOTHING;
 
 -- ==============================================================================
 -- 4. ROW LEVEL SECURITY (RLS) POLICIES

@@ -29,4 +29,10 @@ export default defineConfig([
       'no-empty': 'off',
     },
   },
+  {
+    files: ['api/**/*.ts'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ])

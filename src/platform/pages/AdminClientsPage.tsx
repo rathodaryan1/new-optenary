@@ -1,53 +1,166 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  ExternalLink,
-  Plus,
-  Trash2,
-  Edit2,
-  Search,
-  FolderKanban,
+  Archive,
   ArrowUpRight,
+  Building2,
+  CalendarClock,
+  CreditCard,
+  Edit2,
+  FileText,
+  FolderKanban,
+  Lock,
+  MessageSquare,
+  Plus,
+  RotateCcw,
+  Search,
+  Send,
+  Trash2,
+  Wallet,
   X,
+  BellRing,
+  Activity,
 } from 'lucide-react';
 import { usePlatform } from '../platformContext';
 import PlatformLayout from '../components/PlatformLayout';
 import type { Client } from '../types';
+import { formatMoney, getEffectiveInvoiceStatus } from '../utils/billingHelpers';
+
+type ClientProfileTab =
+  | 'overview'
+  | 'projects'
+  | 'maintenance'
+  | 'invoices'
+  | 'payments'
+  | 'files'
+  | 'communication'
+  | 'internal_notes'
+  | 'activity';
 
 export default function AdminClientsPage() {
-  const { clients, projects, addClient, updateClient, deleteClient, setCurrentClientId } =
-    usePlatform();
+  const {
+    role,
+    clients,
+    projects,
+    maintenancePlans,
+    invoices,
+    payments,
+    clientMessages,
+    clientInternalNotes,
+    auditLogs,
+    addClient,
+    updateClient,
+    archiveClient,
+    restoreClient,
+    deleteClient,
+    addClientInternalNote,
+    deleteClientInternalNote,
+    sendClientMessage,
+    sendClientReminder,
+    setCurrentClientId,
+  } = usePlatform();
+
+  const navigate = useNavigate();
 
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'onboarding' | 'completed'>('all');
-  const [selectedClient, setSelectedClient] = useState<Client | null>(clients[0] || null);
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'active' | 'onboarding' | 'completed' | 'archived'
+  >('all');
+  const [selectedClientId, setSelectedClientId] = useState<string>(clients[0]?.id || '');
+  const [profileTab, setProfileTab] = useState<ClientProfileTab>('overview');
 
-  // Modals
+  // Add/Edit Client Modal
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
 
-  // Form Fields
   const [newClientName, setNewClientName] = useState('');
   const [newCompanyName, setNewCompanyName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newIndustry, setNewIndustry] = useState('');
+  const [newWebsite, setNewWebsite] = useState('');
+  const [newAddress, setNewAddress] = useState('');
+  const [newGstin, setNewGstin] = useState('');
   const [newTotalValue, setNewTotalValue] = useState('₹40,000');
   const [newNotes, setNewNotes] = useState('');
 
-  const filteredClients = clients.filter((c) => {
-    if (statusFilter !== 'all' && c.status !== statusFilter) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.company.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q) ||
-        (c.industry && c.industry.toLowerCase().includes(q))
-      );
-    }
-    return true;
-  });
+  // Quick Communication & Internal Note inputs
+  const [msgSubject, setMsgSubject] = useState('');
+  const [msgBody, setMsgBody] = useState('');
+  const [internalNoteInput, setInternalNoteInput] = useState('');
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+
+  const filteredClients = useMemo(
+    () =>
+      clients.filter((c) => {
+        if (statusFilter === 'all' && c.status === 'archived') return false;
+        if (statusFilter !== 'all' && c.status !== statusFilter) return false;
+        if (search.trim()) {
+          const q = search.toLowerCase();
+          return (
+            c.name.toLowerCase().includes(q) ||
+            c.company.toLowerCase().includes(q) ||
+            c.email.toLowerCase().includes(q) ||
+            (c.industry && c.industry.toLowerCase().includes(q))
+          );
+        }
+        return true;
+      }),
+    [clients, statusFilter, search]
+  );
+
+  const selectedClient =
+    clients.find((c) => c.id === selectedClientId) || filteredClients[0] || null;
+
+  const clientProjects = useMemo(
+    () => (selectedClient ? projects.filter((p) => p.clientId === selectedClient.id) : []),
+    [projects, selectedClient]
+  );
+  const clientContracts = useMemo(
+    () =>
+      selectedClient
+        ? maintenancePlans.filter((m) => m.clientId === selectedClient.id)
+        : [],
+    [maintenancePlans, selectedClient]
+  );
+  const clientInvoices = useMemo(
+    () => (selectedClient ? invoices.filter((i) => i.clientId === selectedClient.id) : []),
+    [invoices, selectedClient]
+  );
+  const clientPayments = useMemo(
+    () => (selectedClient ? payments.filter((p) => p.clientId === selectedClient.id) : []),
+    [payments, selectedClient]
+  );
+  const clientFiles = useMemo(
+    () => clientProjects.flatMap((p) => p.files.map((f) => ({ ...f, projectTitle: p.title }))),
+    [clientProjects]
+  );
+  const scopedMessages = useMemo(
+    () =>
+      selectedClient
+        ? clientMessages.filter((m) => m.clientId === selectedClient.id)
+        : [],
+    [clientMessages, selectedClient]
+  );
+  const scopedNotes = useMemo(
+    () =>
+      selectedClient
+        ? clientInternalNotes.filter((n) => n.clientId === selectedClient.id)
+        : [],
+    [clientInternalNotes, selectedClient]
+  );
+  const scopedAudit = useMemo(
+    () =>
+      selectedClient
+        ? auditLogs.filter(
+            (l) =>
+              l.clientId === selectedClient.id ||
+              l.details.toLowerCase().includes(selectedClient.company.toLowerCase())
+          )
+        : [],
+    [auditLogs, selectedClient]
+  );
 
   const openCreateModal = () => {
     setEditingClient(null);
@@ -56,6 +169,9 @@ export default function AdminClientsPage() {
     setNewEmail('');
     setNewPhone('');
     setNewIndustry('');
+    setNewWebsite('');
+    setNewAddress('');
+    setNewGstin('');
     setNewTotalValue('₹40,000');
     setNewNotes('');
     setShowAddModal(true);
@@ -68,6 +184,9 @@ export default function AdminClientsPage() {
     setNewEmail(client.email);
     setNewPhone(client.phone);
     setNewIndustry(client.industry || '');
+    setNewWebsite(client.website || '');
+    setNewAddress(client.billingAddress || '');
+    setNewGstin(client.gstin || '');
     setNewTotalValue(client.totalValue);
     setNewNotes(client.notes || '');
     setShowAddModal(true);
@@ -84,85 +203,128 @@ export default function AdminClientsPage() {
         email: newEmail.trim(),
         phone: newPhone.trim(),
         industry: newIndustry.trim(),
+        website: newWebsite.trim(),
+        billingAddress: newAddress.trim(),
+        gstin: newGstin.trim(),
         totalValue: newTotalValue.trim(),
         notes: newNotes.trim(),
       });
-      setSelectedClient((prev) =>
-        prev?.id === editingClient.id
-          ? {
-              ...prev,
-              name: newClientName.trim(),
-              company: newCompanyName.trim(),
-              email: newEmail.trim(),
-              phone: newPhone.trim(),
-              industry: newIndustry.trim(),
-              totalValue: newTotalValue.trim(),
-              notes: newNotes.trim(),
-            }
-          : prev
-      );
     } else {
       const created = addClient({
         name: newClientName.trim(),
         company: newCompanyName.trim(),
         email: newEmail.trim(),
         phone: newPhone.trim(),
-        industry: newIndustry.trim() || 'General Enterprise',
+        industry: newIndustry.trim() || 'Technology & Digital',
+        website: newWebsite.trim(),
+        billingAddress: newAddress.trim(),
+        gstin: newGstin.trim(),
         totalValue: newTotalValue.trim(),
         notes: newNotes.trim(),
         status: 'active',
       });
-      setSelectedClient(created);
+      setSelectedClientId(created.id);
     }
 
     setShowAddModal(false);
   };
 
-  // Associated Projects for selected client
-  const clientProjects = selectedClient
-    ? projects.filter((p) => p.clientId === selectedClient.id)
-    : [];
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedClient || !msgBody.trim()) return;
+    sendClientMessage({
+      clientId: selectedClient.id,
+      senderRole: role === 'team' ? 'team' : 'admin',
+      senderName: 'Optenary Team',
+      subject: msgSubject.trim() || 'Direct Message from Optenary',
+      body: msgBody.trim(),
+    });
+    setMsgSubject('');
+    setMsgBody('');
+  };
+
+  const handleAddInternalNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedClient || !internalNoteInput.trim()) return;
+    addClientInternalNote(selectedClient.id, internalNoteInput);
+    setInternalNoteInput('');
+  };
+
+  const handleQuickReminder = async () => {
+    if (!selectedClient) return;
+    const unpaidInv = clientInvoices.find((i) => {
+      const s = getEffectiveInvoiceStatus(i);
+      return s === 'unpaid' || s === 'overdue' || s === 'partially_paid' || s === 'sent';
+    });
+    const log = await sendClientReminder({
+      clientId: selectedClient.id,
+      invoiceId: unpaidInv?.id,
+      channel: 'both',
+      templateType:
+        unpaidInv && getEffectiveInvoiceStatus(unpaidInv) === 'overdue'
+          ? 'overdue'
+          : unpaidInv
+          ? 'due_soon'
+          : 'maintenance_renewal',
+      launchBrowserFallback: true,
+    });
+    setActionFeedback(
+      log
+        ? `Reminder dispatched (${log.status}) to ${selectedClient.company}.`
+        : 'Unable to dispatch reminder for settled invoice.'
+    );
+  };
+
+  const tabs: Array<{ id: ClientProfileTab; label: string; count?: number }> = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'projects', label: 'Projects', count: clientProjects.length },
+    { id: 'maintenance', label: 'Maintenance', count: clientContracts.length },
+    { id: 'invoices', label: 'Invoices', count: clientInvoices.length },
+    { id: 'payments', label: 'Payments', count: clientPayments.length },
+    { id: 'files', label: 'Files & Documents', count: clientFiles.length },
+    { id: 'communication', label: 'Communication', count: scopedMessages.length },
+    { id: 'internal_notes', label: 'Internal Notes', count: scopedNotes.length },
+    { id: 'activity', label: 'Activity History', count: scopedAudit.length },
+  ];
 
   return (
     <PlatformLayout
-      title="Client Accounts Directory"
-      subtitle="Section 05 Spec: Profiles, company records, associated engineering projects, and portal preview."
+      title="Client Management & 360° Profiles"
+      subtitle="Full client lifecycle: contacts, projects, maintenance contracts, GST/non-GST invoices, payments, notes & client portal preview."
       actions={
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)] transition-all"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold shadow-[0_6px_20px_rgba(139,92,246,0.3)]"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add Client</span>
         </button>
       }
     >
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 1 Column: Client Directory List */}
-        <div className="lg:col-span-1 space-y-4">
-          <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.08] space-y-3 text-xs">
-            {/* Search */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Directory */}
+        <div className="lg:col-span-4 space-y-4">
+          <div className="p-4 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-3 text-xs">
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-white/40" />
               <input
                 type="text"
-                placeholder="Search clients..."
+                placeholder="Search company, contact, email..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#111316] border border-white/[0.1] rounded-lg pl-9 pr-3 py-1.5 text-white placeholder-white/40 focus:outline-none focus:border-[#D4FF3A]"
+                className="w-full bg-black/30 border border-white/[0.1] rounded-xl pl-9 pr-3 py-2 text-white placeholder-white/40 focus:outline-none focus:border-[#8B5CF6]"
               />
             </div>
 
-            {/* Status Filter Tabs */}
-            <div className="flex items-center gap-1 font-mono text-[10px]">
-              {(['all', 'active', 'onboarding', 'completed'] as const).map((st) => (
+            <div className="flex flex-wrap gap-1 font-mono text-[10px]">
+              {(['all', 'active', 'onboarding', 'completed', 'archived'] as const).map((st) => (
                 <button
                   key={st}
                   onClick={() => setStatusFilter(st)}
-                  className={`px-2 py-1 rounded-md uppercase transition-all ${
+                  className={`px-2.5 py-1 rounded-lg uppercase transition-all ${
                     statusFilter === st
-                      ? 'bg-[#D4FF3A] text-[#08090A] font-bold'
-                      : 'text-white/50 hover:text-white bg-white/[0.03]'
+                      ? 'bg-[#8B5CF6] text-white font-bold'
+                      : 'text-white/55 hover:text-white bg-white/[0.03]'
                   }`}
                 >
                   {st}
@@ -171,350 +333,578 @@ export default function AdminClientsPage() {
             </div>
           </div>
 
-          {/* Client List Cards */}
-          <div className="space-y-2.5 max-h-[calc(100vh-280px)] overflow-y-auto pr-1">
+          <div className="space-y-2.5 max-h-[calc(100vh-270px)] overflow-y-auto pr-1">
             {filteredClients.length === 0 ? (
-              <div className="p-8 rounded-xl bg-white/[0.02] border border-white/[0.06] text-center text-white/40 italic font-mono text-xs">
-                No clients matching criteria.
+              <div className="p-8 rounded-2xl bg-[#110F1C] border border-white/[0.06] text-center text-white/45 text-xs">
+                No client accounts found.
               </div>
             ) : (
-              filteredClients.map((client) => {
-                const isSelected = selectedClient?.id === client.id;
-
+              filteredClients.map((c) => {
+                const isSel = selectedClient?.id === c.id;
                 return (
-                  <div
-                    key={client.id}
-                    onClick={() => setSelectedClient(client)}
-                    className={`p-3.5 rounded-xl border transition-all cursor-pointer relative group ${
-                      isSelected
-                        ? 'bg-white/[0.05] border-[#D4FF3A] shadow-[0_0_15px_rgba(212,255,58,0.15)]'
-                        : 'bg-white/[0.02] border-white/[0.06] hover:border-white/[0.15]'
+                  <button
+                    key={c.id}
+                    onClick={() => setSelectedClientId(c.id)}
+                    className={`w-full text-left p-4 rounded-2xl border transition-all ${
+                      isSel
+                        ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/50 shadow-[0_0_24px_rgba(139,92,246,0.12)]'
+                        : 'bg-[#110F1C] border-white/[0.07] hover:border-white/[0.16]'
                     }`}
                   >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h4 className="font-bold text-white text-xs tracking-tight">{client.company}</h4>
-                        <p className="text-[11px] text-white/50 mt-0.5">{client.name}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-white truncate">{c.company}</div>
+                        <div className="text-xs text-white/55 truncate">{c.name}</div>
                       </div>
-                      <span className="text-[10px] font-mono text-[#D4FF3A] font-bold">{client.totalValue}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[9px] font-mono uppercase ${
+                          c.status === 'active'
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : c.status === 'archived'
+                            ? 'bg-white/10 text-white/45'
+                            : 'bg-[#8B5CF6]/20 text-[#C4B5FD]'
+                        }`}
+                      >
+                        {c.status}
+                      </span>
                     </div>
-
-                    <div className="pt-2 mt-2 border-t border-white/[0.04] flex items-center justify-between text-[10px] font-mono text-white/40">
-                      <span>{client.industry || 'Enterprise'}</span>
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openEditModal(client);
-                          }}
-                          className="p-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-white/70"
-                          title="Edit client"
-                        >
-                          <Edit2 className="w-3 h-3" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setClientToDelete(client);
-                          }}
-                          className="p-1 rounded bg-white/[0.05] hover:bg-red-500/20 text-white/70 hover:text-red-400"
-                          title="Delete client"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
+                    <div className="mt-2 flex items-center justify-between text-[11px] font-mono text-white/45">
+                      <span>{c.email}</span>
+                      <span className="text-[#C4B5FD]">{c.totalValue}</span>
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}
           </div>
         </div>
 
-        {/* Right 2 Columns: Selected Client Profile Details */}
-        <div className="lg:col-span-2 space-y-6">
-          {selectedClient ? (
-            <>
-              {/* Profile Header Card */}
-              <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+        {/* Right 360 Detail Panel */}
+        <div className="lg:col-span-8">
+          {!selectedClient ? (
+            <div className="p-12 rounded-2xl bg-[#110F1C] border border-white/[0.08] text-center space-y-3">
+              <Building2 className="w-10 h-10 text-[#C4B5FD] mx-auto opacity-60" />
+              <div className="text-sm font-bold text-white">Select or Add a Client</div>
+              <p className="text-xs text-white/50">
+                Choose a client from the directory to view their projects, maintenance retainers, invoices, payments, and private notes.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {/* Client Header & Quick Actions */}
+              <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div>
-                    <span className="text-[10px] font-mono text-[#D4FF3A] uppercase tracking-wider block">
-                      {selectedClient.industry || 'Client Account'}
-                    </span>
-                    <h2 className="text-xl font-bold text-white tracking-tight mt-0.5">
-                      {selectedClient.company}
-                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-xl font-bold text-white">{selectedClient.company}</h2>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-[#8B5CF6]/20 text-[#C4B5FD]">
+                        {selectedClient.status}
+                      </span>
+                    </div>
+                    <div className="text-xs text-white/60 mt-1">
+                      {selectedClient.name} • {selectedClient.email}
+                      {selectedClient.phone ? ` • ${selectedClient.phone}` : ''}
+                    </div>
+                    {selectedClient.gstin && (
+                      <div className="text-[11px] font-mono text-white/50 mt-1">
+                        GSTIN: {selectedClient.gstin}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => openEditModal(selectedClient)}
-                      className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-white/70 hover:text-white"
-                      title="Edit Profile"
+                      className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-white/80"
+                      title="Edit Client"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
+
+                    {selectedClient.status === 'archived' ? (
+                      <button
+                        onClick={() => restoreClient(selectedClient.id)}
+                        className="p-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300"
+                        title="Restore Client"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => archiveClient(selectedClient.id)}
+                        className="p-2 rounded-xl bg-white/[0.05] hover:bg-amber-500/20 border border-white/[0.08] text-white/75 hover:text-amber-300"
+                        title="Archive Client Safely"
+                      >
+                        <Archive className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
                     <button
                       onClick={() => setClientToDelete(selectedClient)}
-                      className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-red-500/20 text-white/70 hover:text-red-400"
+                      className="p-2 rounded-xl bg-white/[0.05] hover:bg-red-500/20 border border-white/[0.08] text-white/55 hover:text-red-400"
                       title="Delete Client"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
-                    <button
-                      onClick={() => {
-                        setCurrentClientId(selectedClient.id);
-                        window.location.href = '/portal';
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.1] text-xs font-semibold text-white hover:bg-white/[0.1] transition-all"
-                    >
-                      <span>Launch Client Portal</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
+                  </div>
+                </div>
+
+                {/* Quick Actions Bar */}
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/[0.06]">
+                  {role === 'admin' && (
+                    <>
+                      <button
+                        onClick={() => {
+                          setCurrentClientId(selectedClient.id);
+                          navigate('/admin/invoices');
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 border border-[#8B5CF6]/40 text-[#C4B5FD] text-xs font-semibold flex items-center gap-1.5"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>Create Invoice</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setCurrentClientId(selectedClient.id);
+                          navigate('/admin/maintenance');
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-white text-xs font-semibold flex items-center gap-1.5"
+                      >
+                        <CalendarClock className="w-3.5 h-3.5 text-[#C4B5FD]" />
+                        <span>Add Maintenance Plan</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setCurrentClientId(selectedClient.id);
+                          navigate('/admin/payments');
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-white text-xs font-semibold flex items-center gap-1.5"
+                      >
+                        <Wallet className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Record Payment</span>
+                      </button>
+                      <button
+                        onClick={handleQuickReminder}
+                        className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-white text-xs font-semibold flex items-center gap-1.5"
+                      >
+                        <BellRing className="w-3.5 h-3.5 text-amber-300" />
+                        <span>Send Reminder</span>
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={() => navigate('/admin/projects')}
+                    className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-white text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <FolderKanban className="w-3.5 h-3.5" />
+                    <span>Add Project</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/admin/updates')}
+                    className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-white text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Publish Update</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCurrentClientId(selectedClient.id);
+                      navigate('/portal');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 ml-auto"
+                  >
+                    <span>Open Client Portal</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {actionFeedback && (
+                  <div className="p-2.5 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-xs text-[#E9D5FF] flex items-center justify-between">
+                    <span>{actionFeedback}</span>
+                    <button onClick={() => setActionFeedback(null)} className="text-white/60">
+                      <X className="w-3.5 h-3.5" />
                     </button>
-                  </div>
-                </div>
-
-                {/* Contact & Meta Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
-                  <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] space-y-1">
-                    <span className="text-[10px] text-white/40 block">Key Sponsor</span>
-                    <span className="font-bold text-white text-[11px]">{selectedClient.name}</span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] space-y-1">
-                    <span className="text-[10px] text-white/40 block">Email Address</span>
-                    <span className="text-white text-[11px] truncate block">{selectedClient.email}</span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] space-y-1">
-                    <span className="text-[10px] text-white/40 block">Phone</span>
-                    <span className="text-white text-[11px]">{selectedClient.phone}</span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] space-y-1">
-                    <span className="text-[10px] text-white/40 block">Total Engagement</span>
-                    <span className="text-[#D4FF3A] font-bold text-[11px]">{selectedClient.totalValue}</span>
-                  </div>
-                </div>
-
-                {/* Internal Notes */}
-                {selectedClient.notes && (
-                  <div className="pt-2">
-                    <span className="text-[10px] font-mono text-white/40 uppercase block mb-1">Internal Notes</span>
-                    <p className="text-white/70 leading-relaxed bg-white/[0.02] p-3 rounded-xl border border-white/[0.05]">
-                      {selectedClient.notes}
-                    </p>
                   </div>
                 )}
               </div>
 
-              {/* Associated Projects Section */}
-              <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4 text-xs">
-                <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-                  <div className="flex items-center gap-2">
-                    <FolderKanban className="w-4 h-4 text-[#D4FF3A]" />
-                    <h3 className="font-bold text-white text-xs uppercase font-mono tracking-wider">
-                      Associated Engineering Projects ({clientProjects.length})
-                    </h3>
-                  </div>
-                  <a href="/admin/projects" className="text-[#D4FF3A] hover:underline flex items-center gap-1 font-mono text-[11px]">
-                    <span>Manage in Projects</span>
-                    <ArrowUpRight className="w-3 h-3" />
-                  </a>
-                </div>
+              {/* 9-Tab Switcher */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-white/[0.08]">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setProfileTab(tab.id)}
+                    className={`px-3 py-2 rounded-t-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                      profileTab === tab.id
+                        ? 'bg-[#8B5CF6]/20 text-white border-b-2 border-[#8B5CF6]'
+                        : 'text-white/55 hover:text-white'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    {typeof tab.count === 'number' && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-white/[0.06] text-[10px] font-mono">
+                        {tab.count}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
 
-                <div className="space-y-3">
-                  {clientProjects.length === 0 ? (
-                    <div className="py-8 text-center text-white/40 italic font-mono text-xs">
-                      No active projects provisioned for this account yet.
+              {/* Tab Content */}
+              <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08]">
+                {profileTab === 'overview' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-2">
+                      <div className="text-[10px] font-mono uppercase text-white/45">
+                        Account & Tax Profile
+                      </div>
+                      <div><span className="text-white/50">Industry:</span> {selectedClient.industry || 'General'}</div>
+                      <div><span className="text-white/50">Website:</span> {selectedClient.website || 'Not specified'}</div>
+                      <div><span className="text-white/50">Billing Address:</span> {selectedClient.billingAddress || 'Not specified'}</div>
+                      <div><span className="text-white/50">GSTIN:</span> {selectedClient.gstin || 'Not provided'}</div>
+                      <div><span className="text-white/50">Joined:</span> {selectedClient.joinedDate}</div>
                     </div>
-                  ) : (
-                    clientProjects.map((p) => (
-                      <div
-                        key={p.id}
-                        className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between"
-                      >
-                        <div className="space-y-1">
-                          <h4 className="font-bold text-white text-xs">{p.title}</h4>
-                          <div className="text-[11px] text-white/50 font-mono">{p.service} • Target: {p.targetDeliveryDate}</div>
-                          <div className="flex items-center gap-2 pt-1">
-                            <div className="w-24 h-1.5 bg-white/[0.08] rounded-full overflow-hidden">
-                              <div className="h-full bg-[#D4FF3A]" style={{ width: `${p.progress}%` }} />
+
+                    <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-2">
+                      <div className="text-[10px] font-mono uppercase text-white/45">
+                        Financial & Engagement Snapshot
+                      </div>
+                      <div>
+                        <span className="text-white/50">Invoiced Total:</span>{' '}
+                        <strong className="text-white">
+                          {formatMoney(clientInvoices.reduce((s, i) => s + i.totalAmount, 0), 'INR')}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-white/50">Collected Revenue:</span>{' '}
+                        <strong className="text-emerald-300">
+                          {formatMoney(clientPayments.reduce((s, p) => s + p.amount, 0), 'INR')}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-white/50">Outstanding Balance:</span>{' '}
+                        <strong className="text-amber-300">
+                          {formatMoney(clientInvoices.reduce((s, i) => s + i.balanceDue, 0), 'INR')}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-white/50">Active Maintenance Contracts:</span>{' '}
+                        {clientContracts.length}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {profileTab === 'projects' && (
+                  <div className="space-y-3">
+                    {clientProjects.length === 0 ? (
+                      <div className="text-xs text-white/45 text-center py-6">No projects assigned yet.</div>
+                    ) : (
+                      clientProjects.map((p) => (
+                        <div key={p.id} className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold text-white">{p.title}</div>
+                            <div className="text-white/50">{p.service} • Due {p.targetDeliveryDate}</div>
+                          </div>
+                          <span className="font-mono font-bold text-[#C4B5FD]">{p.progress}%</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {profileTab === 'maintenance' && (
+                  <div className="space-y-3">
+                    {clientContracts.length === 0 ? (
+                      <div className="text-xs text-white/45 text-center py-6">No maintenance contracts for this client.</div>
+                    ) : (
+                      clientContracts.map((m) => (
+                        <div key={m.id} className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold text-white">{m.planName}</div>
+                            <div className="text-white/50">
+                              {m.billingCycle} • Next Pay: {m.nextDueDate} • Status: {m.status}
                             </div>
-                            <span className="text-[10px] font-mono text-[#D4FF3A] font-bold">{p.progress}%</span>
+                          </div>
+                          <div className="font-bold text-white">{formatMoney(m.amount, m.currency)}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {profileTab === 'invoices' && (
+                  <div className="space-y-3">
+                    {clientInvoices.length === 0 ? (
+                      <div className="text-xs text-white/45 text-center py-6">No invoices issued yet.</div>
+                    ) : (
+                      clientInvoices.map((inv) => (
+                        <div key={inv.id} className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold text-white">{inv.invoiceNumber} — {inv.title}</div>
+                            <div className="text-white/50">
+                              Status: {getEffectiveInvoiceStatus(inv).toUpperCase()} • Due {inv.dueDate}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-bold text-white">{formatMoney(inv.totalAmount, inv.currency)}</div>
+                            <div className="text-[11px] text-amber-300">Bal: {formatMoney(inv.balanceDue, inv.currency)}</div>
                           </div>
                         </div>
+                      ))
+                    )}
+                  </div>
+                )}
 
-                        <div className="text-right space-y-1">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-white/80 block">
-                            {p.status.replace('_', ' ')}
-                          </span>
-                          <span className="text-[10px] font-mono text-[#D4FF3A] font-bold block">{p.budget}</span>
+                {profileTab === 'payments' && (
+                  <div className="space-y-3">
+                    {clientPayments.length === 0 ? (
+                      <div className="text-xs text-white/45 text-center py-6">No payments recorded yet.</div>
+                    ) : (
+                      clientPayments.map((pay) => (
+                        <div key={pay.id} className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold text-white">
+                              {pay.paymentMethod.toUpperCase()} ({pay.isManual ? 'Admin Manual' : 'Razorpay Verified'})
+                            </div>
+                            <div className="text-white/50">
+                              {new Date(pay.paymentDate).toLocaleString()} · Ref: {pay.transactionReference || '-'}
+                            </div>
+                          </div>
+                          <div className="font-bold text-emerald-300">
+                            {formatMoney(pay.amount, pay.currency)}
+                          </div>
                         </div>
-                      </div>
-                    ))
-                  )}
-                </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {profileTab === 'files' && (
+                  <div className="space-y-3">
+                    {clientFiles.length === 0 ? (
+                      <div className="text-xs text-white/45 text-center py-6">No shared deliverables uploaded yet.</div>
+                    ) : (
+                      clientFiles.map((f) => (
+                        <div key={f.id} className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-[#C4B5FD]" />
+                            <div>
+                              <div className="font-semibold text-white">{f.name}</div>
+                              <div className="text-[11px] text-white/45">{f.projectTitle} • {f.size}</div>
+                            </div>
+                          </div>
+                          <a href={f.url} target="_blank" rel="noopener noreferrer" className="text-[#C4B5FD] hover:underline">
+                            Open
+                          </a>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {profileTab === 'communication' && (
+                  <div className="space-y-4">
+                    <form onSubmit={handleSendMessage} className="space-y-2.5 p-4 rounded-xl bg-black/25 border border-white/[0.07]">
+                      <input
+                        type="text"
+                        value={msgSubject}
+                        onChange={(e) => setMsgSubject(e.target.value)}
+                        placeholder="Message subject..."
+                        className="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/[0.1] text-xs text-white"
+                      />
+                      <textarea
+                        rows={3}
+                        value={msgBody}
+                        onChange={(e) => setMsgBody(e.target.value)}
+                        placeholder="Write a direct message visible in the client's portal..."
+                        required
+                        className="w-full px-3 py-2 rounded-lg bg-black/40 border border-white/[0.1] text-xs text-white"
+                      />
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-xl bg-[#8B5CF6] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Send to Client Portal</span>
+                      </button>
+                    </form>
+
+                    <div className="space-y-2.5">
+                      {scopedMessages.map((m) => (
+                        <div key={m.id} className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-xs space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-white">{m.subject}</span>
+                            <span className="text-[10px] font-mono text-[#C4B5FD]">
+                              {m.senderName} ({m.senderRole})
+                            </span>
+                          </div>
+                          <p className="text-white/70">{m.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {profileTab === 'internal_notes' && (
+                  <div className="space-y-4">
+                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-center gap-2">
+                      <Lock className="w-4 h-4 flex-none" />
+                      <span>Internal Optenary notes are never exposed to the Client Portal.</span>
+                    </div>
+
+                    <form onSubmit={handleAddInternalNote} className="flex gap-2">
+                      <input
+                        type="text"
+                        value={internalNoteInput}
+                        onChange={(e) => setInternalNoteInput(e.target.value)}
+                        placeholder="Add private operational note for internal team..."
+                        className="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-xs text-white"
+                      />
+                      <button type="submit" className="px-4 py-2 rounded-xl bg-[#8B5CF6] text-white text-xs font-bold">
+                        Save Note
+                      </button>
+                    </form>
+
+                    <div className="space-y-2">
+                      {scopedNotes.map((n) => (
+                        <div key={n.id} className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-start justify-between gap-3 text-xs">
+                          <div>
+                            <div className="text-white/90">{n.note}</div>
+                            <div className="text-[10px] font-mono text-white/40 mt-1">
+                              {n.authorName} · {new Date(n.createdAt).toLocaleString()}
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => deleteClientInternalNote(n.id)}
+                            className="text-white/40 hover:text-red-400"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {profileTab === 'activity' && (
+                  <div className="space-y-2.5">
+                    {scopedAudit.length === 0 ? (
+                      <div className="text-xs text-white/45 text-center py-6">No history logged for this client yet.</div>
+                    ) : (
+                      scopedAudit.map((l) => (
+                        <div key={l.id} className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs">
+                          <div className="flex items-start gap-2.5">
+                            <Activity className="w-3.5 h-3.5 text-[#C4B5FD] mt-0.5" />
+                            <div>
+                              <div className="font-semibold text-white">{l.action}</div>
+                              <div className="text-[11px] text-white/55">{l.details}</div>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-mono text-white/40">{l.timestamp}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
               </div>
-            </>
-          ) : (
-            <div className="p-12 rounded-2xl bg-white/[0.02] border border-white/[0.08] text-center text-white/40 italic font-mono text-xs">
-              Select a client account to inspect details and associated projects.
             </div>
           )}
         </div>
       </div>
 
-      {/* Create / Edit Client Modal */}
+      {/* Add / Edit Client Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-[#0E1013] border border-white/[0.15] rounded-2xl p-6 shadow-2xl space-y-4 text-xs max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+          <form
+            onSubmit={handleSaveClient}
+            className="w-full max-w-lg bg-[#110F1C] border border-white/[0.12] rounded-2xl p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white">
-                {editingClient ? 'Edit Client Account' : 'Register New Client'}
+                {editingClient ? 'Edit Client Profile' : 'Add New Client'}
               </h3>
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="p-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-white/60"
-              >
+              <button type="button" onClick={() => setShowAddModal(false)} className="text-white/50 hover:text-white">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveClient} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-white/70 mb-1">Company / Organization *</label>
-                  <input
-                    type="text"
-                    required
-                    value={newCompanyName}
-                    onChange={(e) => setNewCompanyName(e.target.value)}
-                    placeholder="e.g. Shree Enterprise"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-white/70 mb-1">Primary Contact *</label>
-                  <input
-                    type="text"
-                    required
-                    value={newClientName}
-                    onChange={(e) => setNewClientName(e.target.value)}
-                    placeholder="e.g. Ramesh Patel"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-white/70 mb-1">Email Address *</label>
-                  <input
-                    type="email"
-                    required
-                    value={newEmail}
-                    onChange={(e) => setNewEmail(e.target.value)}
-                    placeholder="ramesh@shree-enterprise.com"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-white/70 mb-1">Phone Number</label>
-                  <input
-                    type="tel"
-                    value={newPhone}
-                    onChange={(e) => setNewPhone(e.target.value)}
-                    placeholder="+91 98251 44210"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-white/70 mb-1">Industry Sector</label>
-                  <input
-                    type="text"
-                    value={newIndustry}
-                    onChange={(e) => setNewIndustry(e.target.value)}
-                    placeholder="e.g. Industrial Hardware & Fasteners"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-white/70 mb-1">Engagement Value</label>
-                  <input
-                    type="text"
-                    value={newTotalValue}
-                    onChange={(e) => setNewTotalValue(e.target.value)}
-                    placeholder="₹48,000"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                  />
-                </div>
-              </div>
-
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block text-white/70 mb-1">Internal Notes & Context</label>
-                <textarea
-                  rows={3}
-                  value={newNotes}
-                  onChange={(e) => setNewNotes(e.target.value)}
-                  placeholder="Billing terms, server access credentials notes, communication schedule..."
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                />
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Contact Name</label>
+                <input required value={newClientName} onChange={(e) => setNewClientName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
               </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Company Name</label>
+                <input required value={newCompanyName} onChange={(e) => setNewCompanyName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Email</label>
+                <input required type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">WhatsApp / Phone</label>
+                <input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Industry</label>
+                <input value={newIndustry} onChange={(e) => setNewIndustry(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Client GSTIN (Optional)</label>
+                <input value={newGstin} onChange={(e) => setNewGstin(e.target.value)} placeholder="Leave blank if N/A" className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Billing Address</label>
+                <input value={newAddress} onChange={(e) => setNewAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Website</label>
+                <input value={newWebsite} onChange={(e) => setNewWebsite(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Estimated Account Value</label>
+                <input value={newTotalValue} onChange={(e) => setNewTotalValue(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+            </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.08]">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-white/70"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)]"
-                >
-                  Save Client
-                </button>
-              </div>
-            </form>
-          </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 rounded-xl bg-white/[0.06] text-xs text-white/70">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-xl bg-[#8B5CF6] text-white text-xs font-bold">
+                {editingClient ? 'Save Changes' : 'Create Client'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
-      {/* Delete Client Confirmation Modal */}
+      {/* Safe Delete Confirmation */}
       {clientToDelete && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#0E1013] border border-white/[0.15] rounded-2xl p-6 shadow-2xl space-y-4 text-xs">
-            <div className="flex items-center gap-2 text-red-400 pb-2 border-b border-white/[0.08]">
-              <Trash2 className="w-4 h-4" />
-              <h3 className="text-base font-bold text-white">Delete Client Account</h3>
-            </div>
-            <p className="text-white/70 leading-relaxed">
-              Are you sure you want to delete <strong className="text-white">{clientToDelete.company}</strong>?
-              This will remove associated client directory records.
+          <div className="w-full max-w-md bg-[#110F1C] border border-red-500/30 rounded-2xl p-6 space-y-4">
+            <h3 className="text-base font-bold text-white">Delete Client Account?</h3>
+            <p className="text-xs text-white/65">
+              Deleting <strong>{clientToDelete.company}</strong> removes linked projects permanently. You can archive the client instead to keep full historical financial & audit records.
             </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setClientToDelete(null)} className="px-4 py-2 rounded-xl bg-white/[0.06] text-xs text-white">Cancel</button>
               <button
-                type="button"
-                onClick={() => setClientToDelete(null)}
-                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-white/70"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
                 onClick={() => {
-                  deleteClient(clientToDelete.id);
-                  if (selectedClient?.id === clientToDelete.id) {
-                    setSelectedClient(clients.find((c) => c.id !== clientToDelete.id) || null);
-                  }
+                  archiveClient(clientToDelete.id);
                   setClientToDelete(null);
                 }}
-                className="px-4 py-1.5 rounded-lg bg-red-500 text-white font-bold hover:bg-red-600 shadow-[0_4px_16px_rgba(239,68,68,0.3)]"
+                className="px-4 py-2 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-bold"
               >
-                Delete Client
+                Archive Instead
+              </button>
+              <button
+                onClick={() => {
+                  deleteClient(clientToDelete.id);
+                  setClientToDelete(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold"
+              >
+                Delete Permanently
               </button>
             </div>
           </div>

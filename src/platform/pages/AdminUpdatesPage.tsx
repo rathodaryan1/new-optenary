@@ -1,344 +1,358 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  MessageSquare,
-  Send,
-  Shield,
-  Search,
+  Archive,
   CheckCircle2,
+  Edit2,
+  Eye,
+  Lock,
+  MessageSquare,
+  Paperclip,
+  Send,
+  Trash2,
 } from 'lucide-react';
 import { usePlatform } from '../platformContext';
 import PlatformLayout from '../components/PlatformLayout';
+import type { ProjectUpdate } from '../types';
 
 export default function AdminUpdatesPage() {
-  const { projects, auditLogs, addProjectUpdate, addAuditLog } = usePlatform();
+  const {
+    clients,
+    projects,
+    addProjectUpdate,
+    updateProjectUpdate,
+    deleteProjectUpdate,
+    addAuditLog,
+  } = usePlatform();
 
-  // Active Concept: 'client_updates' vs 'internal_audit'
-  const [activeTab, setActiveTab] = useState<'client_updates' | 'internal_audit'>('client_updates');
+  const [selectedClientId, setSelectedClientId] = useState<string>(clients[0]?.id || 'all');
+  const clientProjects = useMemo(
+    () =>
+      selectedClientId === 'all'
+        ? projects
+        : projects.filter((p) => p.clientId === selectedClientId),
+    [projects, selectedClientId]
+  );
 
-  // Client Update Dispatcher State
   const [selectedProjectId, setSelectedProjectId] = useState<string>(projects[0]?.id || '');
   const [updateTitle, setUpdateTitle] = useState('');
   const [updateContent, setUpdateContent] = useState('');
-  const [updateTag, setUpdateTag] = useState('Engineering');
-  const [isPublic, setIsPublic] = useState(true);
-  const [isPosting, setIsPosting] = useState(false);
-  const [successMsg, setSuccessMsg] = useState(false);
+  const [category, setCategory] = useState('Engineering');
+  const [attachmentUrl, setAttachmentUrl] = useState('');
+  const [visibility, setVisibility] = useState<'client' | 'internal'>('client');
+  const [editingTarget, setEditingTarget] = useState<{
+    projectId: string;
+    update: ProjectUpdate;
+  } | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Internal Audit Filter
-  const [auditCategory, setAuditCategory] = useState<string>('all');
-  const [auditSearch, setAuditSearch] = useState('');
+  const handlePublish = (publishMode: 'published' | 'draft') => {
+    const projectId = selectedProjectId || clientProjects[0]?.id;
+    if (!updateTitle.trim() || !updateContent.trim() || !projectId) return;
 
-  const handlePost = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!updateTitle.trim() || !updateContent.trim() || !selectedProjectId) return;
+    const targetProject = projects.find((p) => p.id === projectId);
+    const attachments = attachmentUrl.trim()
+      ? [{ name: 'Attached Deliverable', url: attachmentUrl.trim() }]
+      : [];
 
-    setIsPosting(true);
-    addProjectUpdate(selectedProjectId, {
-      title: updateTitle.trim(),
-      content: updateContent.trim(),
-      author: 'Tirth Rathod (Lead Architect)',
-      isPublicToClient: isPublic,
-      tag: updateTag,
-    });
+    if (editingTarget) {
+      updateProjectUpdate(editingTarget.projectId, editingTarget.update.id, {
+        title: updateTitle.trim(),
+        content: updateContent.trim(),
+        tag: category,
+        category,
+        visibility,
+        isPublicToClient: visibility === 'client',
+        status: publishMode,
+        attachments,
+      });
+      setEditingTarget(null);
+      setSuccessMsg('Updated communication entry.');
+    } else {
+      addProjectUpdate(projectId, {
+        clientId: targetProject?.clientId,
+        title: updateTitle.trim(),
+        content: updateContent.trim(),
+        author: 'Optenary Engineering Team',
+        isPublicToClient: visibility === 'client',
+        visibility,
+        status: publishMode,
+        category,
+        tag: category,
+        attachments,
+      });
 
-    const targetProject = projects.find((p) => p.id === selectedProjectId);
-
-    addAuditLog({
-      actor: 'Tirth Rathod',
-      action: 'Project Update Published',
-      category: 'project',
-      details: `Published "${updateTitle.trim()}" for ${targetProject?.companyName || 'Project'}. Visibility: ${
-        isPublic ? 'Client Visible' : 'Internal Only'
-      }.`,
-    });
+      addAuditLog({
+        actor: 'Administrator',
+        action: publishMode === 'draft' ? 'Update Saved as Draft' : 'Client Update Published',
+        category: 'project',
+        clientId: targetProject?.clientId,
+        details: `"${updateTitle.trim()}" for ${targetProject?.companyName || 'Project'} (${
+          visibility === 'client' ? 'Visible to Client' : 'Internal Only'
+        }).`,
+      });
+      setSuccessMsg(
+        publishMode === 'draft'
+          ? 'Saved as draft (not visible to client yet).'
+          : 'Published project update successfully.'
+      );
+    }
 
     setUpdateTitle('');
     setUpdateContent('');
-    setIsPosting(false);
-    setSuccessMsg(true);
-    setTimeout(() => setSuccessMsg(false), 3000);
+    setAttachmentUrl('');
+    setTimeout(() => setSuccessMsg(null), 3500);
   };
 
-  // Aggregate all updates across projects
-  const allUpdates = projects.flatMap((p) =>
-    p.updates.map((u) => ({
-      ...u,
-      companyName: p.companyName,
-      projectTitle: p.title,
-    }))
+  const allUpdates = useMemo(
+    () =>
+      projects.flatMap((p) =>
+        p.updates.map((u) => ({
+          ...u,
+          projectId: p.id,
+          companyName: p.companyName,
+          projectTitle: p.title,
+        }))
+      ),
+    [projects]
   );
-
-  // Filtered internal audit logs
-  const filteredAudit = auditLogs.filter((log) => {
-    if (auditCategory !== 'all' && log.category !== auditCategory) return false;
-    if (auditSearch.trim()) {
-      const q = auditSearch.toLowerCase();
-      return (
-        log.action.toLowerCase().includes(q) ||
-        log.details.toLowerCase().includes(q) ||
-        log.actor.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
 
   return (
     <PlatformLayout
-      title="Communications & Operations Activity"
-      subtitle="Section 09 Spec: Clearly separated client-facing sprint progress updates and internal administrative audit logs."
+      title="Client Updates & Communication"
+      subtitle="Publish milestone progress, release notes & client-visible updates or save private internal logs."
     >
-      <div className="space-y-6">
-        {/* Concept Switcher Tabs */}
-        <div className="flex items-center gap-2 border-b border-white/[0.08] pb-1 text-xs font-mono">
-          <button
-            onClick={() => setActiveTab('client_updates')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl transition-all ${
-              activeTab === 'client_updates'
-                ? 'border-b-2 border-[#D4FF3A] text-white font-bold bg-white/[0.03]'
-                : 'text-white/50 hover:text-white'
-            }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5 text-[#D4FF3A]" />
-            <span>A. Client-Visible Project Updates ({allUpdates.length})</span>
-          </button>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Composer */}
+        <div className="lg:col-span-5 p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4 h-fit">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase font-mono text-[#C4B5FD]">
+            <MessageSquare className="w-4 h-4" />
+            <span>{editingTarget ? 'Edit Update' : 'Compose Project / Client Update'}</span>
+          </div>
 
-          <button
-            onClick={() => setActiveTab('internal_audit')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl transition-all ${
-              activeTab === 'internal_audit'
-                ? 'border-b-2 border-[#D4FF3A] text-white font-bold bg-white/[0.03]'
-                : 'text-white/50 hover:text-white'
-            }`}
-          >
-            <Shield className="w-3.5 h-3.5 text-orange-400" />
-            <span>B. Internal Operations Audit Log ({auditLogs.length})</span>
-          </button>
+          {successMsg && (
+            <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs text-emerald-300 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Client</label>
+              <select
+                value={selectedClientId}
+                onChange={(e) => setSelectedClientId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+              >
+                <option value="all">All Clients</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.company}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Project</label>
+              <select
+                value={selectedProjectId || clientProjects[0]?.id || ''}
+                onChange={(e) => setSelectedProjectId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+              >
+                {clientProjects.length === 0 && <option value="">No project found</option>}
+                {clientProjects.map((p) => (
+                  <option key={p.id} value={p.id}>{p.title}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Category</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+              >
+                <option value="Engineering">Engineering</option>
+                <option value="Design">Design</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Deployment">Deployment</option>
+                <option value="Billing">Billing</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Visibility</label>
+              <select
+                value={visibility}
+                onChange={(e) => setVisibility(e.target.value as 'client' | 'internal')}
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+              >
+                <option value="client">Visible to Client</option>
+                <option value="internal">Internal Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Update Title</label>
+              <input
+                type="text"
+                value={updateTitle}
+                onChange={(e) => setUpdateTitle(e.target.value)}
+                placeholder="e.g. Checkout Integration & Security Audit Complete"
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Description</label>
+              <textarea
+                rows={4}
+                value={updateContent}
+                onChange={(e) => setUpdateContent(e.target.value)}
+                placeholder="Detailed progress, changes, staging links..."
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">
+                Attachment URL (Optional)
+              </label>
+              <input
+                type="url"
+                value={attachmentUrl}
+                onChange={(e) => setAttachmentUrl(e.target.value)}
+                placeholder="https://..."
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => handlePublish('published')}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{editingTarget ? 'Save & Publish' : 'Publish Immediately'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePublish('draft')}
+              className="py-2.5 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-xs text-white/80 font-semibold"
+            >
+              Save Draft
+            </button>
+          </div>
         </div>
 
-        {/* Tab A: Client-Visible Project Updates */}
-        {activeTab === 'client_updates' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left: Dispatcher Form */}
-            <div className="lg:col-span-1 space-y-4">
-              <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4 text-xs">
-                <div className="flex items-center gap-2 pb-2 border-b border-white/[0.06]">
-                  <MessageSquare className="w-4 h-4 text-[#D4FF3A]" />
-                  <h3 className="text-sm font-bold text-white">Broadcast Client Update</h3>
-                </div>
-
-                {successMsg && (
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2 text-emerald-400 text-xs">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Update broadcasted to client feed!</span>
-                  </div>
-                )}
-
-                <form onSubmit={handlePost} className="space-y-3.5">
-                  <div>
-                    <label className="block text-white/70 mb-1">Target Project *</label>
-                    <select
-                      value={selectedProjectId}
-                      onChange={(e) => setSelectedProjectId(e.target.value)}
-                      className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none font-mono"
-                    >
-                      {projects.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.companyName} — {p.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-white/70 mb-1">Update Headline *</label>
-                    <input
-                      type="text"
-                      required
-                      value={updateTitle}
-                      onChange={(e) => setUpdateTitle(e.target.value)}
-                      placeholder="e.g. Sub-Second Query Cache Deployed"
-                      className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-white/70 mb-1">Category Tag</label>
-                    <select
-                      value={updateTag}
-                      onChange={(e) => setUpdateTag(e.target.value)}
-                      className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none font-mono"
-                    >
-                      <option value="Engineering">Engineering Sprint</option>
-                      <option value="Milestone">Milestone Achieved</option>
-                      <option value="UI/UX Design">UI/UX Design Handover</option>
-                      <option value="QA Audit">QA Audit & Benchmarks</option>
-                      <option value="Deployment">Staging / Production Go-Live</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-white/70 mb-1">Update Content (Markdown / Text) *</label>
-                    <textarea
-                      rows={4}
-                      required
-                      value={updateContent}
-                      onChange={(e) => setUpdateContent(e.target.value)}
-                      placeholder="Provide transparent sprint progress for the client portal..."
-                      className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-1">
-                    <input
-                      type="checkbox"
-                      id="isPublic"
-                      checked={isPublic}
-                      onChange={(e) => setIsPublic(e.target.checked)}
-                      className="rounded bg-[#111316] border-white/20 text-[#D4FF3A] focus:ring-0"
-                    />
-                    <label htmlFor="isPublic" className="text-white/70 text-[11px] cursor-pointer">
-                      Publish to client's portal feed immediately
-                    </label>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={isPosting}
-                    className="w-full py-2.5 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)] flex items-center justify-center gap-1.5 transition-all"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Publish Update</span>
-                  </button>
-                </form>
-              </div>
+        {/* Feed */}
+        <div className="lg:col-span-7 space-y-3">
+          {allUpdates.length === 0 ? (
+            <div className="p-12 rounded-2xl bg-[#110F1C] border border-white/[0.08] text-center text-xs text-white/45">
+              No updates published yet.
             </div>
-
-            {/* Right: Broadcast Feed */}
-            <div className="lg:col-span-2 space-y-4">
-              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.08] flex items-center justify-between text-xs">
-                <span className="font-bold text-white font-mono uppercase">
-                  Published Client Updates Feed ({allUpdates.length})
-                </span>
-                <span className="text-[10px] font-mono text-white/40">Visible to Authenticated Clients</span>
-              </div>
-
-              <div className="space-y-3">
-                {allUpdates.length === 0 ? (
-                  <div className="p-12 rounded-2xl bg-white/[0.02] border border-white/[0.08] text-center text-white/40 italic font-mono text-xs">
-                    No updates published yet.
-                  </div>
-                ) : (
-                  allUpdates.map((u) => (
-                    <div
-                      key={u.id}
-                      className="p-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] space-y-2 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white/[0.06] text-[#D4FF3A] font-bold">
-                            {u.companyName}
-                          </span>
-                          <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white/[0.04] text-white/60">
-                            {u.tag || 'Update'}
-                          </span>
-                        </div>
-                        <span className="font-mono text-[10px] text-white/40">{u.date}</span>
-                      </div>
-
-                      <h4 className="text-sm font-bold text-white">{u.title}</h4>
-                      <p className="text-white/70 leading-relaxed text-[11px]">{u.content}</p>
-
-                      <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between text-[10px] font-mono text-white/40">
-                        <span>Posted by {u.author}</span>
-                        <span className="text-emerald-400">✓ Verified Live</span>
-                      </div>
+          ) : (
+            allUpdates.map((u) => (
+              <div
+                key={u.id}
+                className="p-5 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-2.5 text-xs"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-sm text-white">{u.title}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-mono uppercase inline-flex items-center gap-1 ${
+                          u.isPublicToClient
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : 'bg-amber-500/15 text-amber-300'
+                        }`}
+                      >
+                        {u.isPublicToClient ? <Eye className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                        {u.isPublicToClient ? 'Client Visible' : 'Internal Only'}
+                      </span>
+                      {u.status === 'draft' && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-white/10 text-white/60">
+                          Draft
+                        </span>
+                      )}
+                      {u.status === 'archived' && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-white/10 text-white/40">
+                          Archived
+                        </span>
+                      )}
                     </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+                    <div className="text-[11px] text-[#C4B5FD] mt-0.5">
+                      {u.companyName} · {u.projectTitle} · {u.tag || u.category}
+                    </div>
+                  </div>
 
-        {/* Tab B: Internal Administrative Activity Audit Log */}
-        {activeTab === 'internal_audit' && (
-          <div className="space-y-4 text-xs">
-            {/* Filter Bar */}
-            <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3 flex-1 min-w-[240px]">
-                <div className="relative flex-1 max-w-sm">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-white/40" />
-                  <input
-                    type="text"
-                    placeholder="Search operations audit log..."
-                    value={auditSearch}
-                    onChange={(e) => setAuditSearch(e.target.value)}
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-lg pl-9 pr-3 py-1.5 text-white placeholder-white/40 focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex items-center gap-1 font-mono text-[10px]">
-                  {['all', 'lead', 'client', 'project', 'task', 'file'].map((cat) => (
+                  <div className="flex items-center gap-1">
                     <button
-                      key={cat}
-                      onClick={() => setAuditCategory(cat)}
-                      className={`px-2.5 py-1 rounded-md uppercase transition-all ${
-                        auditCategory === cat
-                          ? 'bg-[#D4FF3A] text-[#08090A] font-bold'
-                          : 'bg-white/[0.03] text-white/60 hover:text-white'
-                      }`}
+                      onClick={() => {
+                        setEditingTarget({ projectId: u.projectId, update: u });
+                        setSelectedProjectId(u.projectId);
+                        setUpdateTitle(u.title);
+                        setUpdateContent(u.content);
+                        setCategory(u.tag || 'Engineering');
+                        setVisibility(u.isPublicToClient ? 'client' : 'internal');
+                      }}
+                      className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] text-white/70"
+                      title="Edit"
                     >
-                      {cat}
+                      <Edit2 className="w-3.5 h-3.5" />
                     </button>
-                  ))}
+                    <button
+                      onClick={() =>
+                        updateProjectUpdate(u.projectId, u.id, { status: 'archived', isPublicToClient: false })
+                      }
+                      className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-amber-500/20 text-white/70 hover:text-amber-300"
+                      title="Archive Update"
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => deleteProjectUpdate(u.projectId, u.id)}
+                      className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-red-500/20 text-white/55 hover:text-red-400"
+                      title="Delete Update"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-white/75 leading-relaxed">{u.content}</p>
+
+                {u.attachments && u.attachments.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {u.attachments.map((a, idx) => (
+                      <a
+                        key={idx}
+                        href={a.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-[#C4B5FD] hover:underline"
+                      >
+                        <Paperclip className="w-3 h-3" />
+                        <span>{a.name}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+
+                <div className="text-[10px] font-mono text-white/40 pt-1">
+                  By {u.author} · {u.date}
                 </div>
               </div>
-
-              <span className="text-[10px] font-mono text-orange-400 flex items-center gap-1">
-                <Shield className="w-3 h-3" />
-                <span>Internal System Only — Hidden from Clients</span>
-              </span>
-            </div>
-
-            {/* Audit Log Table */}
-            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-white/[0.02] border-b border-white/[0.06] text-white/50 font-mono text-[11px] uppercase">
-                  <tr>
-                    <th className="py-2.5 px-3">Timestamp</th>
-                    <th className="py-2.5 px-3">Actor</th>
-                    <th className="py-2.5 px-3">Category</th>
-                    <th className="py-2.5 px-3">Action</th>
-                    <th className="py-2.5 px-3">Audit Details</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.04]">
-                  {filteredAudit.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-12 text-center text-white/40 italic font-mono">
-                        No operations audit events found.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredAudit.map((log) => (
-                      <tr key={log.id} className="hover:bg-white/[0.02]">
-                        <td className="py-3 px-3 font-mono text-white/40 whitespace-nowrap">{log.timestamp}</td>
-                        <td className="py-3 px-3 font-semibold text-white">{log.actor}</td>
-                        <td className="py-3 px-3">
-                          <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white/[0.06] text-white/70">
-                            {log.category}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 font-bold text-[#D4FF3A]">{log.action}</td>
-                        <td className="py-3 px-3 text-white/70 leading-relaxed">{log.details}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+            ))
+          )}
+        </div>
       </div>
     </PlatformLayout>
   );

@@ -1,534 +1,267 @@
 import { useState } from 'react';
 import {
-  Download,
+  BellRing,
   CheckCircle2,
+  CreditCard,
   Database,
-  Globe,
-  User,
-  Bell,
+  Download,
   Lock,
-  Moon,
-  AlertTriangle,
+  RotateCcw,
+  User,
 } from 'lucide-react';
-import { usePlatform } from '../platformContext';
-import { useAuth } from '../auth/AuthContext';
 import PlatformLayout from '../components/PlatformLayout';
+import { useAuth } from '../auth/AuthContext';
+import { usePlatform } from '../platformContext';
+import type { GstMode } from '../types';
 import { isSupabaseConfigured } from '../../lib/supabase';
 
 export default function AdminSettingsPage() {
-  const { resetToDefaults, exportDatabaseJSON } = usePlatform();
   const { currentUser, role, updateCurrentUser } = useAuth();
+  const { billingSettings, updateBillingSettings, exportDatabaseJSON, resetToDefaults } =
+    usePlatform();
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'company' | 'notifications' | 'theme' | 'security' | 'data'>('profile');
+  const [activeTab, setActiveTab] = useState<'billing' | 'providers' | 'profile' | 'security' | 'data'>(
+    'billing'
+  );
+  const [savedBanner, setSavedBanner] = useState<string | null>(null);
 
-  // Profile Form
+  // User profile draft
   const [name, setName] = useState(currentUser?.name || '');
   const [email, setEmail] = useState(currentUser?.email || '');
-  const [profileSaved, setProfileSaved] = useState(false);
 
-  // Company Form
-  const [companyName, setCompanyName] = useState('Optenary');
-  const [domain, setDomain] = useState('https://optenary.in');
-  const [companyEmail, setCompanyEmail] = useState('hello@optenary.in');
-  const [companyPhone, setCompanyPhone] = useState('+91 93166 88014');
-  const [companySaved, setCompanySaved] = useState(false);
+  // Billing & Tax draft
+  const [draft, setDraft] = useState(billingSettings);
+  const [offsetsInput, setOffsetsInput] = useState(
+    (billingSettings.reminderOffsets || [-7, -3, 0, 3, 7]).join(', ')
+  );
 
-  // Notification Preferences (persisted in local state)
-  const [emailNotifs, setEmailNotifs] = useState(true);
-  const [leadAlerts, setLeadAlerts] = useState(true);
-  const [milestoneReminders, setMilestoneReminders] = useState(true);
+  const notifySaved = (msg: string) => {
+    setSavedBanner(msg);
+    setTimeout(() => setSavedBanner(null), 3500);
+  };
 
-  // Theme
-  const [theme, setTheme] = useState<'dark' | 'midnight'>(() => {
-    try {
-      return (localStorage.getItem('optenary_admin_theme') as any) || 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
+  const handleSaveBilling = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedOffsets = offsetsInput
+      .split(',')
+      .map((s) => Number(s.trim()))
+      .filter((n) => Number.isFinite(n));
 
-  // Security Form
-  const [currPassword, setCurrPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [passwordSuccess, setPasswordSuccess] = useState(false);
-
-  // Destructive Reset State
-  const [confirmResetModal, setConfirmResetModal] = useState(false);
-  const [resetConfirmationCode, setResetConfirmationCode] = useState('');
-  const [resetSuccess, setResetSuccess] = useState(false);
+    updateBillingSettings({
+      ...draft,
+      reminderOffsets: parsedOffsets.length > 0 ? parsedOffsets : [-7, -3, 0, 3, 7],
+    });
+    notifySaved('Company billing, GST, Razorpay & reminder schedule saved.');
+  };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-
-    updateCurrentUser({
-      name: name.trim(),
-      email: email.trim(),
-      avatar: name.trim().slice(0, 2).toUpperCase(),
-    });
-
-    setProfileSaved(true);
-    setTimeout(() => setProfileSaved(false), 3000);
-  };
-
-  const handleSaveCompany = (e: React.FormEvent) => {
-    e.preventDefault();
-    setCompanySaved(true);
-    setTimeout(() => setCompanySaved(false), 3000);
-  };
-
-  const handleSavePassword = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPassword.trim()) return;
-    setCurrPassword('');
-    setNewPassword('');
-    setPasswordSuccess(true);
-    setTimeout(() => setPasswordSuccess(false), 3000);
-  };
-
-  const handleResetExecute = () => {
-    if (resetConfirmationCode.trim() !== 'RESET') return;
-    resetToDefaults();
-    setConfirmResetModal(false);
-    setResetConfirmationCode('');
-    setResetSuccess(true);
-    setTimeout(() => setResetSuccess(false), 4000);
+    updateCurrentUser({ name: name.trim(), email: email.trim() });
+    notifySaved('Administrator profile updated.');
   };
 
   return (
     <PlatformLayout
-      title="Platform Settings & System Configuration"
-      subtitle="Section 12 Spec: Studio identity, administrative credentials, environment status, and JSON data backups."
+      title="Platform & Billing Settings"
+      subtitle="Configure company billing profile, GST tax rules, Razorpay gateway, Email/WhatsApp providers, and reminder schedules."
     >
-      <div className="max-w-4xl space-y-6">
-        {/* Settings Navigation Tabs */}
+      <div className="max-w-5xl space-y-6">
+        {savedBanner && (
+          <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-200 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <span>{savedBanner}</span>
+          </div>
+        )}
+
         <div className="flex items-center gap-1 border-b border-white/[0.08] text-xs font-mono overflow-x-auto pb-1">
           {[
-            { key: 'profile', label: 'User Profile', icon: User },
-            { key: 'company', label: 'Company Info', icon: Globe },
-            { key: 'notifications', label: 'Notifications', icon: Bell },
-            { key: 'theme', label: 'Appearance', icon: Moon },
-            { key: 'security', label: 'Security & Access', icon: Lock },
-            { key: 'data', label: 'Data & Backups', icon: Database },
+            { key: 'billing' as const, label: 'Billing, GST & Razorpay', icon: CreditCard },
+            { key: 'providers' as const, label: 'Reminders & Providers', icon: BellRing },
+            { key: 'profile' as const, label: 'Admin Profile', icon: User },
+            { key: 'security' as const, label: 'Security & RBAC', icon: Lock },
+            { key: 'data' as const, label: 'Backups & Data', icon: Database },
           ].map((tab) => {
             const Icon = tab.icon;
-            const isActive = activeTab === tab.key;
-
+            const active = activeTab === tab.key;
             return (
               <button
                 key={tab.key}
-                onClick={() => setActiveTab(tab.key as any)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl transition-all whitespace-nowrap ${
-                  isActive
-                    ? 'border-b-2 border-[#D4FF3A] text-white font-bold bg-white/[0.03]'
+                onClick={() => setActiveTab(tab.key)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-t-xl whitespace-nowrap transition-all ${
+                  active
+                    ? 'border-b-2 border-[#8B5CF6] text-white font-bold bg-white/[0.03]'
                     : 'text-white/50 hover:text-white'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#D4FF3A]' : ''}`} />
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#C4B5FD]' : ''}`} />
                 <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Tab 1: User Profile */}
-        {activeTab === 'profile' && (
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-5 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-              <div>
-                <h3 className="text-sm font-bold text-white">Administrator Profile</h3>
-                <p className="text-[11px] text-white/50 mt-0.5">Manage your authenticated staff credentials.</p>
-              </div>
-              <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#D4FF3A]/20 text-[#D4FF3A] font-bold">
-                {role}
-              </span>
-            </div>
-
-            {profileSaved && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2 text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Profile details updated successfully!</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-[#D4FF3A] text-[#08090A] font-extrabold flex items-center justify-center text-lg font-mono">
-                  {currentUser?.avatar || 'US'}
-                </div>
-                <div className="space-y-0.5">
-                  <div className="font-bold text-white text-sm">{currentUser?.name}</div>
-                  <div className="text-[11px] font-mono text-white/50">{currentUser?.email}</div>
-                  <div className="text-[10px] text-[#D4FF3A]">{currentUser?.companyName || 'Optenary HQ'}</div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                <div>
-                  <label className="block text-white/70 mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-white/70 mb-1">Email Address</label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-2">
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)]"
-                >
-                  Save Profile Changes
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {/* Tab 2: Company Information */}
-        {activeTab === 'company' && (
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-5 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-              <div>
-                <h3 className="text-sm font-bold text-white">Optenary Verified Identity</h3>
-                <p className="text-[11px] text-white/50 mt-0.5">Production public metadata and canonical contact info.</p>
-              </div>
-              <span className="text-[10px] font-mono text-emerald-400">SSL Verified</span>
-            </div>
-
-            {companySaved && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2 text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Company information verified and saved!</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSaveCompany} className="space-y-4">
+        {/* TAB 1: BILLING, GST & RAZORPAY */}
+        {activeTab === 'billing' && (
+          <form onSubmit={handleSaveBilling} className="space-y-6 text-xs">
+            <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4">
+              <h3 className="text-sm font-bold text-white">Company & Tax Details (Configurable — Zero Invented Data)</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-white/70 mb-1">Studio Brand Name</label>
-                  <input
-                    type="text"
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none"
-                  />
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Legal / Billing Name</label>
+                  <input value={draft.legalName} onChange={(e) => setDraft({ ...draft, legalName: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
                 </div>
                 <div>
-                  <label className="block text-white/70 mb-1">Production Domain</label>
-                  <input
-                    type="url"
-                    value={domain}
-                    onChange={(e) => setDomain(e.target.value)}
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white font-mono focus:outline-none"
-                  />
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Billing Email</label>
+                  <input value={draft.companyEmail} onChange={(e) => setDraft({ ...draft, companyEmail: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
                 </div>
                 <div>
-                  <label className="block text-white/70 mb-1">Official Contact Email</label>
-                  <input
-                    type="email"
-                    value={companyEmail}
-                    onChange={(e) => setCompanyEmail(e.target.value)}
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white font-mono focus:outline-none"
-                  />
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Phone</label>
+                  <input value={draft.companyPhone} onChange={(e) => setDraft({ ...draft, companyPhone: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
                 </div>
                 <div>
-                  <label className="block text-white/70 mb-1">Studio Telephone</label>
-                  <input
-                    type="tel"
-                    value={companyPhone}
-                    onChange={(e) => setCompanyPhone(e.target.value)}
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white font-mono focus:outline-none"
-                  />
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Registered Address</label>
+                  <input value={draft.companyAddress} onChange={(e) => setDraft({ ...draft, companyAddress: e.target.value })} placeholder="Enter registered business address" className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">GSTIN (Leave empty if non-GST)</label>
+                  <input value={draft.gstin} onChange={(e) => setDraft({ ...draft, gstin: e.target.value })} placeholder="Optional GSTIN" className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">PAN (Optional)</label>
+                  <input value={draft.pan} onChange={(e) => setDraft({ ...draft, pan: e.target.value })} placeholder="Optional PAN" className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
                 </div>
               </div>
 
-              <div className="flex justify-end pt-2">
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)]"
-                >
-                  Update Company Info
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {/* Tab 3: Notification Preferences */}
-        {activeTab === 'notifications' && (
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-white pb-3 border-b border-white/[0.06]">
-              Notification Preferences
-            </h3>
-
-            <div className="space-y-3">
-              <label className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] cursor-pointer">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                <label className="flex items-center gap-2 p-3 rounded-xl bg-black/30 border border-white/[0.08] cursor-pointer">
+                  <input type="checkbox" checked={draft.isGstRegistered} onChange={(e) => setDraft({ ...draft, isGstRegistered: e.target.checked })} className="accent-[#8B5CF6]" />
+                  <span>GST Registered Entity</span>
+                </label>
                 <div>
-                  <div className="font-bold text-white">Inbound Lead Alerts</div>
-                  <div className="text-[11px] text-white/50">Receive notifications when a new lead registers.</div>
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Default GST Mode</label>
+                  <select value={draft.defaultGstMode} onChange={(e) => setDraft({ ...draft, defaultGstMode: e.target.value as GstMode })} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white">
+                    <option value="none">No GST (Non-GST)</option>
+                    <option value="cgst_sgst">CGST + SGST</option>
+                    <option value="igst">IGST</option>
+                  </select>
                 </div>
-                <input
-                  type="checkbox"
-                  checked={leadAlerts}
-                  onChange={(e) => setLeadAlerts(e.target.checked)}
-                  className="rounded bg-[#111316] border-white/20 text-[#D4FF3A] focus:ring-0 w-4 h-4"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] cursor-pointer">
                 <div>
-                  <div className="font-bold text-white">Sprint Milestone Deadlines</div>
-                  <div className="text-[11px] text-white/50">Remind team of milestones due within 48 hours.</div>
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Default Tax Rate (%)</label>
+                  <input type="number" min={0} max={28} value={draft.defaultGstRate} onChange={(e) => setDraft({ ...draft, defaultGstRate: Number(e.target.value) || 0 })} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
                 </div>
-                <input
-                  type="checkbox"
-                  checked={milestoneReminders}
-                  onChange={(e) => setMilestoneReminders(e.target.checked)}
-                  className="rounded bg-[#111316] border-white/20 text-[#D4FF3A] focus:ring-0 w-4 h-4"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] cursor-pointer">
-                <div>
-                  <div className="font-bold text-white">Email Digest Reports</div>
-                  <div className="text-[11px] text-white/50">Send weekly operations summary to hello@optenary.in.</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={emailNotifs}
-                  onChange={(e) => setEmailNotifs(e.target.checked)}
-                  className="rounded bg-[#111316] border-white/20 text-[#D4FF3A] focus:ring-0 w-4 h-4"
-                />
-              </label>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 4: Appearance & Themes */}
-        {activeTab === 'theme' && (
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-white pb-3 border-b border-white/[0.06]">
-              Theme & Interface Mode
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div
-                onClick={() => {
-                  setTheme('dark');
-                  localStorage.setItem('optenary_admin_theme', 'dark');
-                }}
-                className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2 ${
-                  theme === 'dark'
-                    ? 'border-[#D4FF3A] bg-white/[0.05] shadow-[0_0_15px_rgba(212,255,58,0.15)]'
-                    : 'border-white/[0.08] bg-white/[0.02]'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">Dark Studio</span>
-                  {theme === 'dark' && <CheckCircle2 className="w-4 h-4 text-[#D4FF3A]" />}
-                </div>
-                <p className="text-[11px] text-white/50 leading-relaxed">
-                  Default Optenary aesthetic with #08090A canvas and subtle micro-borders.
-                </p>
-              </div>
-
-              <div
-                onClick={() => {
-                  setTheme('midnight');
-                  localStorage.setItem('optenary_admin_theme', 'midnight');
-                }}
-                className={`p-4 rounded-xl border transition-all cursor-pointer space-y-2 ${
-                  theme === 'midnight'
-                    ? 'border-[#D4FF3A] bg-white/[0.05] shadow-[0_0_15px_rgba(212,255,58,0.15)]'
-                    : 'border-white/[0.08] bg-white/[0.02]'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">AMOLED Midnight</span>
-                  {theme === 'midnight' && <CheckCircle2 className="w-4 h-4 text-[#D4FF3A]" />}
-                </div>
-                <p className="text-[11px] text-white/50 leading-relaxed">
-                  True pitch black #040405 canvas with high-contrast electric lime accents.
-                </p>
               </div>
             </div>
-          </div>
-        )}
 
-        {/* Tab 5: Security & Team Access */}
-        {activeTab === 'security' && (
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-5 text-xs">
-            <h3 className="text-sm font-bold text-white pb-3 border-b border-white/[0.06]">
-              Security & Credentials
-            </h3>
-
-            {passwordSuccess && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2 text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Password updated for active session!</span>
+            <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-white">Razorpay Payment Gateway & Direct Transfer Info</h3>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase ${draft.razorpayMode === 'live' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>
+                  {draft.razorpayMode.toUpperCase()} MODE
+                </span>
               </div>
-            )}
-
-            <form onSubmit={handleSavePassword} className="space-y-3.5 max-w-md">
-              <div>
-                <label className="block text-white/70 mb-1">Current Password</label>
-                <input
-                  type="password"
-                  required
-                  value={currPassword}
-                  onChange={(e) => setCurrPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-white/70 mb-1">New Password</label>
-                <input
-                  type="password"
-                  required
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-white font-bold transition-colors"
-              >
-                Update Password
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* Tab 6: Data Management & Backups */}
-        {activeTab === 'data' && (
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-5 text-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-              <div>
-                <h3 className="text-sm font-bold text-white">Database Engine & Backups</h3>
-                <p className="text-[11px] text-white/50 mt-0.5">Full JSON export, database engine status, and safety controls.</p>
-              </div>
-              <span
-                className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
-                  isSupabaseConfigured
-                    ? 'bg-emerald-500/20 text-emerald-400'
-                    : 'bg-[#D4FF3A]/20 text-[#D4FF3A]'
-                }`}
-              >
-                {isSupabaseConfigured ? 'Supabase Connected' : 'Persistent Storage Engine'}
-              </span>
-            </div>
-
-            {resetSuccess && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2 text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Default development seed data restored!</span>
-              </div>
-            )}
-
-            {/* Backup Export */}
-            <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between">
-              <div>
-                <div className="font-bold text-white text-xs">Export Platform Backup (JSON)</div>
-                <div className="text-[11px] text-white/50">
-                  Export complete records of clients, projects, tasks, leads, and audit logs.
-                </div>
-              </div>
-              <button
-                onClick={exportDatabaseJSON}
-                className="px-4 py-2 rounded-xl bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 flex items-center gap-1.5 font-mono shadow-[0_4px_16px_rgba(212,255,58,0.2)]"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export JSON Backup</span>
-              </button>
-            </div>
-
-            {/* Development-Only Reset Protected by Double Confirmation */}
-            <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/5 space-y-2">
-              <div className="flex items-center gap-2 text-red-400 font-bold">
-                <AlertTriangle className="w-4 h-4" />
-                <span>Development Reset Zone</span>
-              </div>
-              <p className="text-[11px] text-white/60 leading-relaxed">
-                Resetting restores seed demo accounts (Shree Enterprise & Mehta Dairy). This is explicitly restricted to local development evaluations and protected with double-confirmation.
+              <p className="text-white/55">
+                Razorpay Key Secret & Webhook Secret are stored exclusively as Vercel server environment variables (`RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) and are never exposed in frontend code.
               </p>
-              <div className="pt-2">
-                <button
-                  onClick={() => setConfirmResetModal(true)}
-                  className="px-3.5 py-1.5 rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 font-bold hover:bg-red-500/25 transition-colors font-mono"
-                >
-                  Reset to Seed Data
-                </button>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Razorpay Public Key ID (Test or Live)</label>
+                  <input value={draft.razorpayKeyId} onChange={(e) => setDraft({ ...draft, razorpayKeyId: e.target.value, razorpayMode: e.target.value.startsWith('rzp_live_') ? 'live' : 'test' })} placeholder="rzp_test_xxxxxxxxx" className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">UPI VPA ID (Manual Collection Display)</label>
+                  <input value={draft.upiId} onChange={(e) => setDraft({ ...draft, upiId: e.target.value })} placeholder="yourbusiness@upi" className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Bank Transfer Details (Printed on Invoices)</label>
+                  <textarea rows={2} value={draft.bankDetails} onChange={(e) => setDraft({ ...draft, bankDetails: e.target.value })} placeholder="Account Name, Bank, A/C No, IFSC" className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+                </div>
               </div>
+
+              <button type="submit" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold">
+                Save Billing & Tax Configuration
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* TAB 2: REMINDERS & PROVIDERS */}
+        {activeTab === 'providers' && (
+          <form onSubmit={handleSaveBilling} className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4 text-xs">
+            <h3 className="text-sm font-bold text-white">Automated Payment Reminder Schedule & Providers</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">
+                  Reminder Day Offsets (Comma-separated relative to due date)
+                </label>
+                <input value={offsetsInput} onChange={(e) => setOffsetsInput(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono" />
+                <span className="text-[10px] text-white/45">Default: -7, -3, 0, 3, 7 (7d before, 3d before, due day, +3d, +7d)</span>
+              </div>
+              <div className="flex items-center gap-4 pt-3">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={draft.autoEmailEnabled} onChange={(e) => setDraft({ ...draft, autoEmailEnabled: e.target.checked })} className="accent-[#8B5CF6]" />
+                  <span>Enable Automated Email Reminders</span>
+                </label>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Optional Email Webhook URL (or configure RESEND_API_KEY on Vercel)</label>
+                <input type="url" value={draft.emailWebhookUrl} onChange={(e) => setDraft({ ...draft, emailWebhookUrl: e.target.value })} placeholder="https://..." className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+            </div>
+            <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#8B5CF6] text-white font-bold">
+              Save Reminder Configuration
+            </button>
+          </form>
+        )}
+
+        {/* TAB 3: PROFILE */}
+        {activeTab === 'profile' && (
+          <form onSubmit={handleSaveProfile} className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4 text-xs">
+            <h3 className="text-sm font-bold text-white">Administrator Profile ({role.toUpperCase()})</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Name</label>
+                <input required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Email</label>
+                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              </div>
+            </div>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-[#8B5CF6] text-white font-bold">Update Profile</button>
+          </form>
+        )}
+
+        {/* TAB 4: SECURITY */}
+        {activeTab === 'security' && (
+          <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-3 text-xs">
+            <h3 className="text-sm font-bold text-white">Role-Based Access Control & Database Engine</h3>
+            <div className="p-4 rounded-xl bg-black/30 border border-white/[0.07] space-y-2 text-white/75">
+              <div><strong>Supabase Connection:</strong> {isSupabaseConfigured ? 'Connected' : 'Local Offline Mode (configure VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY)'}</div>
+              <div><strong>Admin Role:</strong> Full access to Clients, Finance, Razorpay/Manual Payments, Expenses, Reports & Settings.</div>
+              <div><strong>Team Role:</strong> Assigned Projects, Tasks, Updates & Files only (blocked from Finance & Billing).</div>
+              <div><strong>Client Role:</strong> Strictly isolated to own Projects, Public Updates, Contracts, Invoices, Receipts & Messages via Supabase RLS + Client Portal guards.</div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: DATA & BACKUPS */}
+        {activeTab === 'data' && (
+          <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4 text-xs">
+            <h3 className="text-sm font-bold text-white">Database Backup & Cache Reset</h3>
+            <div className="flex flex-wrap gap-3">
+              <button onClick={exportDatabaseJSON} className="px-4 py-2.5 rounded-xl bg-[#8B5CF6] text-white font-bold flex items-center gap-2">
+                <Download className="w-4 h-4" />
+                <span>Download Full JSON Backup</span>
+              </button>
+              <button onClick={resetToDefaults} className="px-4 py-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 font-bold flex items-center gap-2">
+                <RotateCcw className="w-4 h-4" />
+                <span>Clear Local Browser Cache</span>
+              </button>
             </div>
           </div>
         )}
       </div>
-
-      {/* Double Confirmation Modal for Reset */}
-      {confirmResetModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#0E1013] border border-red-500/30 rounded-2xl p-6 shadow-2xl space-y-4 text-xs">
-            <div className="flex items-center gap-2 text-red-400 pb-2 border-b border-white/[0.08]">
-              <AlertTriangle className="w-5 h-5" />
-              <h3 className="text-base font-bold text-white">Confirm Destructive Reset</h3>
-            </div>
-            <p className="text-white/70 leading-relaxed">
-              This action will reset all active clients, leads, tasks, and project milestones back to the initial seed state.
-            </p>
-            <div className="space-y-1.5">
-              <label className="block text-white/70 text-[11px]">
-                Type <strong className="text-red-400 font-mono">RESET</strong> to confirm:
-              </label>
-              <input
-                type="text"
-                value={resetConfirmationCode}
-                onChange={(e) => setResetConfirmationCode(e.target.value)}
-                placeholder="RESET"
-                className="w-full bg-[#111316] border border-red-500/30 rounded-xl px-3 py-2 text-white font-mono uppercase focus:outline-none focus:border-red-500"
-              />
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmResetModal(false);
-                  setResetConfirmationCode('');
-                }}
-                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-white/70"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={resetConfirmationCode.trim() !== 'RESET'}
-                onClick={handleResetExecute}
-                className="px-4 py-1.5 rounded-lg bg-red-500 text-white font-bold hover:bg-red-600 disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_4px_16px_rgba(239,68,68,0.3)] font-mono"
-              >
-                Confirm Reset
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </PlatformLayout>
   );
 }

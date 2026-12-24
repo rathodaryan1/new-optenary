@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -26,12 +26,22 @@ import {
   ChevronRight,
   Sun,
   Moon,
+  CreditCard,
+  Wallet,
+  CalendarClock,
+  BellRing,
+  Receipt,
+  FileSpreadsheet,
+  Activity,
+  BadgeIndianRupee,
 } from 'lucide-react';
 import { usePlatform } from '../platformContext';
 import { useAuth, DEMO_USERS } from '../auth/AuthContext';
 import AIAssistantModal from './AIAssistantModal';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { getMainSiteUrl } from '../../utils/domain';
+import { OptenaryLogo } from '../../components/optenary/SectionPrimitives';
+import { formatMoney, getEffectiveInvoiceStatus } from '../utils/billingHelpers';
 
 interface PlatformLayoutProps {
   children: ReactNode;
@@ -54,6 +64,9 @@ export default function PlatformLayout({
     leads,
     tasks,
     teamMembers,
+    invoices,
+    maintenancePlans,
+    quotations,
     notifications,
     markNotificationRead,
     markAllNotificationsRead,
@@ -62,11 +75,10 @@ export default function PlatformLayout({
     exportDatabaseJSON,
   } = usePlatform();
 
-  const { currentUser, role, logout, loginAsDemo } = useAuth();
+  const { currentUser, role, logout, loginAsRole, loginAsDemo } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Collapsible sidebar state (persisted)
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem('optenary_sidebar_collapsed') === 'true';
@@ -110,123 +122,143 @@ export default function PlatformLayout({
     });
   };
 
-  // Auto-close mobile drawer on route change
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location.pathname]);
-
-  // Lock body scroll when mobile drawer is open
-  useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [mobileMenuOpen]);
-
-  // Close mobile drawer on desktop resize
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener('resize', handleResize, { passive: true });
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Keyboard shortcut for search (Ctrl+K / Cmd+K)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchModalOpen((prev) => !prev);
-      } else if (e.key === 'Escape') {
-        if (searchModalOpen) setSearchModalOpen(false);
-        if (mobileMenuOpen) setMobileMenuOpen(false);
+      }
+      if (e.key === 'Escape') {
+        setSearchModalOpen(false);
+        setNotificationsOpen(false);
+        setDemoDropdownOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [searchModalOpen, mobileMenuOpen]);
+  }, []);
 
+  // Role-isolated notifications
+  const scopedNotifications = useMemo(() => {
+    if (role === 'client') {
+      return notifications.filter(
+        (n) => n.targetRole === 'client' && (!n.clientId || n.clientId === currentClientId)
+      );
+    }
+    return notifications.filter((n) => n.targetRole !== 'client');
+  }, [notifications, role, currentClientId]);
+
+  const unreadNotifications = scopedNotifications.filter((n) => !n.isRead);
   const currentClient = clients.find((c) => c.id === currentClientId) || clients[0];
-  const unreadNotifications = notifications.filter((n) => !n.isRead);
 
-  // Dynamic Breadcrumb generation
   const getBreadcrumbs = () => {
     const path = location.pathname;
-    const parts = [{ label: 'Admin', href: '/admin' }];
-
-    if (path === '/admin') return parts;
-
-    if (path.startsWith('/admin/leads') || path.startsWith('/admin/crm')) {
-      parts.push({ label: 'CRM', href: '/admin/leads' });
-      parts.push({ label: 'Leads & Pipeline', href: '/admin/leads' });
-    } else if (path.startsWith('/admin/clients')) {
-      parts.push({ label: 'Accounts', href: '/admin/clients' });
-      parts.push({ label: 'Client Directory', href: '/admin/clients' });
-    } else if (path.startsWith('/admin/projects')) {
-      parts.push({ label: 'Delivery', href: '/admin/projects' });
-      parts.push({ label: 'Projects & Sprints', href: '/admin/projects' });
-    } else if (path.startsWith('/admin/tasks')) {
-      parts.push({ label: 'Delivery', href: '/admin/tasks' });
-      parts.push({ label: 'Tasks & Sprints', href: '/admin/tasks' });
-    } else if (path.startsWith('/admin/team')) {
-      parts.push({ label: 'Operations', href: '/admin/team' });
-      parts.push({ label: 'Team & Capacity', href: '/admin/team' });
-    } else if (path.startsWith('/admin/updates')) {
-      parts.push({ label: 'Communication', href: '/admin/updates' });
-      parts.push({ label: 'Project Updates', href: '/admin/updates' });
-    } else if (path.startsWith('/admin/files')) {
-      parts.push({ label: 'Assets', href: '/admin/files' });
-      parts.push({ label: 'Files & Handover', href: '/admin/files' });
-    } else if (path.startsWith('/admin/analytics')) {
-      parts.push({ label: 'Executive', href: '/admin/analytics' });
-      parts.push({ label: 'Operations Analytics', href: '/admin/analytics' });
-    } else if (path.startsWith('/admin/settings')) {
-      parts.push({ label: 'System', href: '/admin/settings' });
-      parts.push({ label: 'Settings', href: '/admin/settings' });
+    if (path.startsWith('/portal')) {
+      return [{ label: 'Client Portal', href: '/portal' }];
     }
+    const parts: Array<{ label: string; href: string }> = [{ label: 'Optenary OS', href: '/admin' }];
+    const map: Array<[string, string, string]> = [
+      ['/admin/clients', 'Overview', 'Clients'],
+      ['/admin/projects', 'Overview', 'Projects'],
+      ['/admin/tasks', 'Overview', 'Tasks'],
+      ['/admin/team', 'Overview', 'Team'],
+      ['/admin/updates', 'Overview', 'Client Updates'],
+      ['/admin/files', 'Overview', 'Files'],
+      ['/admin/finance', 'Finance & Billing', 'Financial Overview'],
+      ['/admin/invoices', 'Finance & Billing', 'Invoices'],
+      ['/admin/payments', 'Finance & Billing', 'Payments'],
+      ['/admin/maintenance', 'Finance & Billing', 'Maintenance Contracts'],
+      ['/admin/reminders', 'Finance & Billing', 'Payment Reminders'],
+      ['/admin/expenses', 'Finance & Billing', 'Expenses'],
+      ['/admin/reports', 'Finance & Billing', 'Financial Reports'],
+      ['/admin/billing', 'Finance & Billing', 'Billing Console'],
+      ['/admin/leads', 'Business Management', 'Leads & CRM'],
+      ['/admin/crm', 'Business Management', 'Leads & CRM'],
+      ['/admin/quotations', 'Business Management', 'Quotations'],
+      ['/admin/notifications', 'Business Management', 'Notifications'],
+      ['/admin/activity-logs', 'Business Management', 'Activity Logs'],
+      ['/admin/analytics', 'Business Management', 'Analytics'],
+      ['/admin/settings', 'Business Management', 'Settings'],
+    ];
+    for (const [prefix, grp, lbl] of map) {
+      if (path.startsWith(prefix)) {
+        parts.push({ label: grp, href: prefix });
+        parts.push({ label: lbl, href: prefix });
+        return parts;
+      }
+    }
+    parts.push({ label: 'Dashboard', href: '/admin' });
     return parts;
   };
 
-  // 10 Requested Admin Navigation Modules
+  const dueInvoiceCount = invoices.filter((inv) => {
+    const eff = getEffectiveInvoiceStatus(inv);
+    return eff === 'unpaid' || eff === 'sent' || eff === 'partially_paid' || eff === 'overdue';
+  }).length;
+
   const adminNavGroups = [
     {
-      title: 'Command',
-      items: [{ label: 'Overview', href: '/admin', icon: LayoutDashboard }],
+      title: 'Overview',
+      items: [
+        { label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+        { label: 'Clients', href: '/admin/clients', icon: Building2, badge: clients.length },
+        { label: 'Projects', href: '/admin/projects', icon: FolderKanban, badge: projects.length },
+        {
+          label: 'Tasks',
+          href: '/admin/tasks',
+          icon: CheckSquare,
+          badge: tasks.filter((t) => !t.isCompleted).length,
+        },
+        { label: 'Team', href: '/admin/team', icon: Users2 },
+        { label: 'Client Updates', href: '/admin/updates', icon: MessageSquare },
+        { label: 'Files', href: '/admin/files', icon: FileText },
+      ],
     },
+    ...(role === 'admin'
+      ? [
+          {
+            title: 'Finance & Billing',
+            items: [
+              { label: 'Financial Overview', href: '/admin/finance', icon: BadgeIndianRupee },
+              { label: 'Invoices', href: '/admin/invoices', icon: CreditCard, badge: dueInvoiceCount },
+              { label: 'Payments', href: '/admin/payments', icon: Wallet },
+              {
+                label: 'Maintenance Contracts',
+                href: '/admin/maintenance',
+                icon: CalendarClock,
+                badge: maintenancePlans.filter((m) => m.status !== 'cancelled').length,
+              },
+              { label: 'Payment Reminders', href: '/admin/reminders', icon: BellRing },
+              { label: 'Expenses', href: '/admin/expenses', icon: Receipt },
+              { label: 'Financial Reports', href: '/admin/reports', icon: BarChart3 },
+            ],
+          },
+        ]
+      : []),
     {
-      title: 'CRM & Accounts',
+      title: 'Business Management',
       items: [
         { label: 'Leads & CRM', href: '/admin/leads', icon: TrendingUp, badge: leads.length },
-        { label: 'Clients', href: '/admin/clients', icon: Building2, badge: clients.length },
-      ],
-    },
-    {
-      title: 'Delivery & Sprints',
-      items: [
-        { label: 'Projects', href: '/admin/projects', icon: FolderKanban, badge: projects.length },
-        { label: 'Tasks', href: '/admin/tasks', icon: CheckSquare, badge: tasks.filter((t) => !t.isCompleted).length },
-        { label: 'Team', href: '/admin/team', icon: Users2 },
-      ],
-    },
-    {
-      title: 'Communications',
-      items: [
-        { label: 'Updates Feed', href: '/admin/updates', icon: MessageSquare },
-        { label: 'Files & Deliverables', href: '/admin/files', icon: FileText },
-      ],
-    },
-    {
-      title: 'Executive',
-      items: [
-        { label: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
-        { label: 'Settings', href: '/admin/settings', icon: Settings },
+        ...(role === 'admin'
+          ? [
+              {
+                label: 'Quotations',
+                href: '/admin/quotations',
+                icon: FileSpreadsheet,
+                badge: quotations.length,
+              },
+            ]
+          : []),
+        {
+          label: 'Notifications',
+          href: '/admin/notifications',
+          icon: Bell,
+          badge: unreadNotifications.length,
+        },
+        { label: 'Activity Logs', href: '/admin/activity-logs', icon: Activity },
+        ...(role === 'admin'
+          ? [{ label: 'Settings', href: '/admin/settings', icon: Settings }]
+          : []),
       ],
     },
   ];
@@ -236,7 +268,6 @@ export default function PlatformLayout({
     navigate('/login');
   };
 
-  // Search Results filtering
   const searchResults = searchQuery.trim()
     ? {
         projects: projects.filter(
@@ -268,18 +299,23 @@ export default function PlatformLayout({
             m.roleTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
             m.department.toLowerCase().includes(searchQuery.toLowerCase())
         ),
+        invoices: invoices.filter(
+          (inv) =>
+            inv.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            inv.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            inv.title.toLowerCase().includes(searchQuery.toLowerCase())
+        ),
       }
     : null;
 
   return (
     <div
-      className={`min-h-screen text-white flex flex-col selection:bg-[#D4FF3A] selection:text-[#08090A] antialiased ${
-        themeMode === 'midnight' ? 'bg-[#040405]' : 'bg-[#08090A]'
+      className={`min-h-screen text-white flex flex-col selection:bg-[#8B5CF6] selection:text-white antialiased ${
+        themeMode === 'midnight' ? 'bg-[#040406]' : 'bg-[#080810]'
       }`}
     >
-      {/* Top Bar for Desktop and Mobile */}
-      <header className="sticky top-0 z-40 h-16 border-b border-white/[0.08] bg-[#08090A]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between">
-        {/* Left: Brand & Mobile Trigger & Breadcrumbs */}
+      {/* Top Bar */}
+      <header className="sticky top-0 z-40 h-16 border-b border-white/[0.08] bg-[#080810]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between">
         <div className="flex items-center gap-3 sm:gap-4">
           {role !== 'client' && (
             <button
@@ -292,13 +328,9 @@ export default function PlatformLayout({
           )}
 
           <Link to={role === 'client' ? '/portal' : '/admin'} className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[#D4FF3A] flex items-center justify-center font-extrabold text-[#08090A] text-sm shadow-[0_0_12px_rgba(212,255,58,0.3)]">
-              O
-            </div>
-            <span className="font-bold text-sm tracking-tight text-white hidden sm:inline">Optenary</span>
+            <OptenaryLogo size="sm" tone="light" />
           </Link>
 
-          {/* Breadcrumbs for desktop */}
           <nav className="hidden md:flex items-center gap-1.5 text-xs text-white/40 pl-3 border-l border-white/[0.08] font-mono">
             {getBreadcrumbs().map((b, idx, arr) => (
               <span key={b.href + idx} className="flex items-center gap-1.5">
@@ -316,7 +348,7 @@ export default function PlatformLayout({
           </nav>
         </div>
 
-        {/* Center: Global Search Trigger */}
+        {/* Center Search Trigger */}
         <div className="hidden sm:flex items-center flex-1 max-w-xs mx-4">
           <button
             onClick={() => setSearchModalOpen(true)}
@@ -324,7 +356,7 @@ export default function PlatformLayout({
           >
             <div className="flex items-center gap-2">
               <Search className="w-3.5 h-3.5 text-white/40" />
-              <span>Search platform...</span>
+              <span>Search workspace...</span>
             </div>
             <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[10px] text-white/40 border border-white/[0.08]">
               Ctrl K
@@ -334,7 +366,6 @@ export default function PlatformLayout({
 
         {/* Right Header Actions */}
         <div className="flex items-center gap-2 sm:gap-2.5">
-          {/* Mobile Search Button */}
           <button
             onClick={() => setSearchModalOpen(true)}
             className="sm:hidden p-2 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white/70 hover:text-white"
@@ -343,15 +374,16 @@ export default function PlatformLayout({
             <Search className="w-3.5 h-3.5" />
           </button>
 
-          {/* AI Operations Copilot Trigger */}
-          <button
-            onClick={() => setAiModalOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-500/15 to-[#D4FF3A]/15 border border-[#D4FF3A]/30 text-white text-xs font-semibold hover:border-[#D4FF3A] transition-all shadow-[0_0_10px_rgba(212,255,58,0.1)]"
-            title="Open AI Operations Copilot"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#D4FF3A]" />
-            <span className="hidden sm:inline">AI Copilot</span>
-          </button>
+          {role !== 'client' && (
+            <button
+              onClick={() => setAiModalOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6]/20 to-[#A855F7]/20 border border-[#8B5CF6]/35 text-white text-xs font-semibold hover:border-[#8B5CF6] transition-all"
+              title="Open AI Operations Copilot"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#C4B5FD]" />
+              <span className="hidden sm:inline">AI Copilot</span>
+            </button>
+          )}
 
           {/* Notifications Popover */}
           <div className="relative">
@@ -362,17 +394,17 @@ export default function PlatformLayout({
             >
               <Bell className="w-4 h-4" />
               {unreadNotifications.length > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D4FF3A] ring-2 ring-[#08090A]" />
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#8B5CF6] ring-2 ring-[#080810]" />
               )}
             </button>
 
             {notificationsOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#0E1013] border border-white/[0.12] rounded-2xl shadow-2xl p-3 z-50 space-y-2 text-xs">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#110F1C] border border-white/[0.12] rounded-2xl shadow-2xl p-3 z-50 space-y-2 text-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.08] px-1">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-white text-xs">Notifications</span>
                     {unreadNotifications.length > 0 && (
-                      <span className="px-1.5 py-0.2 rounded-full bg-[#D4FF3A] text-[#08090A] text-[10px] font-bold font-mono">
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#8B5CF6] text-white text-[10px] font-bold font-mono">
                         {unreadNotifications.length} new
                       </span>
                     )}
@@ -383,7 +415,7 @@ export default function PlatformLayout({
                       className="text-white/50 hover:text-white flex items-center gap-1"
                     >
                       <Check className="w-3 h-3" />
-                      <span>Mark all read</span>
+                      <span>Read all</span>
                     </button>
                     <span>•</span>
                     <button
@@ -396,12 +428,12 @@ export default function PlatformLayout({
                 </div>
 
                 <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
-                  {notifications.length === 0 ? (
+                  {scopedNotifications.length === 0 ? (
                     <div className="py-8 text-center text-white/40 italic font-mono text-[11px]">
                       No notifications at this time
                     </div>
                   ) : (
-                    notifications.map((n) => (
+                    scopedNotifications.slice(0, 15).map((n) => (
                       <div
                         key={n.id}
                         onClick={() => {
@@ -414,7 +446,7 @@ export default function PlatformLayout({
                         className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
                           n.isRead
                             ? 'bg-white/[0.01] border-white/[0.04] text-white/60'
-                            : 'bg-white/[0.04] border-[#D4FF3A]/30 text-white shadow-sm'
+                            : 'bg-white/[0.04] border-[#8B5CF6]/40 text-white shadow-sm'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
@@ -430,13 +462,16 @@ export default function PlatformLayout({
             )}
           </div>
 
-          {/* Theme Mode Toggle */}
           <button
             onClick={toggleTheme}
             className="p-2 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white/70 hover:text-white hover:bg-white/[0.08] transition-colors"
-            title={`Switch to ${themeMode === 'dark' ? 'AMOLED Midnight' : 'Studio Dark'} mode`}
+            title={`Switch to ${themeMode === 'dark' ? 'AMOLED Midnight' : 'Obsidian Dark'} mode`}
           >
-            {themeMode === 'dark' ? <Moon className="w-4 h-4 text-white/70" /> : <Sun className="w-4 h-4 text-[#D4FF3A]" />}
+            {themeMode === 'dark' ? (
+              <Moon className="w-4 h-4 text-white/70" />
+            ) : (
+              <Sun className="w-4 h-4 text-[#C4B5FD]" />
+            )}
           </button>
 
           {/* Role & Account Dropdown */}
@@ -445,30 +480,34 @@ export default function PlatformLayout({
               onClick={() => setDemoDropdownOpen(!demoDropdownOpen)}
               className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] text-xs font-medium text-white transition-all"
             >
-              <div className="w-5 h-5 rounded-md bg-[#D4FF3A] text-[#08090A] flex items-center justify-center font-bold text-[10px]">
+              <div className="w-5 h-5 rounded-md bg-[#8B5CF6] text-white flex items-center justify-center font-bold text-[10px]">
                 {currentUser?.avatar || 'US'}
               </div>
-              <span className="hidden md:inline font-mono text-[11px]">{currentUser?.name?.split(' ')[0]}</span>
-              <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-white/10 text-[#D4FF3A] font-bold">
+              <span className="hidden md:inline font-mono text-[11px]">
+                {currentUser?.name?.split(' ')[0]}
+              </span>
+              <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#8B5CF6]/20 text-[#C4B5FD] font-bold">
                 {role}
               </span>
               <ChevronDown className="w-3 h-3 text-white/50" />
             </button>
 
             {demoDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-[#0E1013] border border-white/[0.12] rounded-2xl shadow-2xl p-2.5 z-50 space-y-2 text-xs">
-                {/* User Session Info */}
+              <div className="absolute right-0 mt-2 w-72 bg-[#110F1C] border border-white/[0.12] rounded-2xl shadow-2xl p-2.5 z-50 space-y-2 text-xs">
                 <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-white text-xs">{currentUser?.name}</span>
-                    <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#D4FF3A]/20 text-[#D4FF3A] font-bold">
+                    <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#8B5CF6]/25 text-[#C4B5FD] font-bold">
                       {role}
                     </span>
                   </div>
-                  <div className="text-[11px] text-white/40 font-mono truncate">{currentUser?.email}</div>
-                  <div className="text-[10px] text-white/50">{currentUser?.companyName || 'Optenary Operations'}</div>
+                  <div className="text-[11px] text-white/40 font-mono truncate">
+                    {currentUser?.email}
+                  </div>
+                  <div className="text-[10px] text-white/50">
+                    {currentUser?.companyName || 'Optenary Operations'}
+                  </div>
 
-                  {/* Engine Indicator */}
                   <div className="pt-2 mt-1 border-t border-white/[0.04] flex items-center justify-between text-[10px] font-mono">
                     <span className="text-white/40">Persistence Engine</span>
                     <span className="text-emerald-400 font-semibold flex items-center gap-1">
@@ -481,7 +520,7 @@ export default function PlatformLayout({
                 {/* Role Switcher */}
                 <div className="space-y-1">
                   <div className="px-2 py-1 text-[10px] font-mono text-white/40 uppercase tracking-wider">
-                    Switch Test Account / Role
+                    Switch Role Workspace
                   </div>
                   <button
                     onClick={() => {
@@ -490,7 +529,9 @@ export default function PlatformLayout({
                       navigate('/admin');
                     }}
                     className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between ${
-                      role === 'admin' ? 'bg-[#D4FF3A]/10 text-[#D4FF3A]' : 'text-white/80 hover:bg-white/[0.05]'
+                      role === 'admin'
+                        ? 'bg-[#8B5CF6]/15 text-[#C4B5FD]'
+                        : 'text-white/80 hover:bg-white/[0.05]'
                     }`}
                   >
                     <span>{DEMO_USERS.admin.name}</span>
@@ -504,56 +545,71 @@ export default function PlatformLayout({
                       navigate('/admin');
                     }}
                     className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between ${
-                      role === 'team' ? 'bg-[#D4FF3A]/10 text-[#D4FF3A]' : 'text-white/80 hover:bg-white/[0.05]'
-                    }`}
-                  >
-                    <span>{DEMO_USERS.team.name}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10">Team</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      loginAsDemo('client');
-                      setDemoDropdownOpen(false);
-                      navigate('/portal');
-                    }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between ${
-                      role === 'client'
-                        ? 'bg-[#D4FF3A]/10 text-[#D4FF3A]'
+                      role === 'team'
+                        ? 'bg-[#8B5CF6]/15 text-[#C4B5FD]'
                         : 'text-white/80 hover:bg-white/[0.05]'
                     }`}
                   >
-                    <span>Client Portal</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Client</span>
-                  </button>
-                </div>
-
-                {/* Utilities */}
-                <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between px-2 text-[10px] font-mono">
-                  <button
-                    onClick={() => {
-                      resetToDefaults();
-                      setDemoDropdownOpen(false);
-                    }}
-                    className="text-white/40 hover:text-white flex items-center gap-1"
-                    title="Reset to default seed accounts"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>Reset Data</span>
+                    <span>{DEMO_USERS.team.name}</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10">Staff</span>
                   </button>
 
-                  <button
-                    onClick={() => {
-                      exportDatabaseJSON();
-                      setDemoDropdownOpen(false);
-                    }}
-                    className="text-[#D4FF3A] hover:underline flex items-center gap-1"
-                    title="Export JSON backup"
-                  >
-                    <Download className="w-3 h-3" />
-                    <span>Backup JSON</span>
-                  </button>
+                  {clients.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => {
+                        loginAsRole({
+                          id: `usr-${c.id}`,
+                          email: c.email,
+                          name: c.company,
+                          role: 'client',
+                          clientId: c.id,
+                          companyName: c.company,
+                          avatar: c.company.slice(0, 2).toUpperCase(),
+                        });
+                        setCurrentClientId(c.id);
+                        setDemoDropdownOpen(false);
+                        navigate('/portal');
+                      }}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between ${
+                        role === 'client' && currentUser?.clientId === c.id
+                          ? 'bg-[#8B5CF6]/15 text-[#C4B5FD]'
+                          : 'text-white/80 hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      <span className="truncate">{c.company}</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                        Client
+                      </span>
+                    </button>
+                  ))}
                 </div>
+
+                {role === 'admin' && (
+                  <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between px-2 text-[10px] font-mono">
+                    <button
+                      onClick={() => {
+                        resetToDefaults();
+                        setDemoDropdownOpen(false);
+                      }}
+                      className="text-white/40 hover:text-white flex items-center gap-1"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Reset Local Cache</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        exportDatabaseJSON();
+                        setDemoDropdownOpen(false);
+                      }}
+                      className="text-[#C4B5FD] hover:underline flex items-center gap-1"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>Backup JSON</span>
+                    </button>
+                  </div>
+                )}
 
                 <div className="pt-2 border-t border-white/[0.06] space-y-1">
                   <a
@@ -580,9 +636,8 @@ export default function PlatformLayout({
         </div>
       </header>
 
-      {/* Main Container with Sidebar + Content */}
+      {/* Main Body */}
       <div className="flex-1 flex overflow-hidden relative">
-        {/* Mobile Navigation Drawer Backdrop */}
         {role !== 'client' && mobileMenuOpen && (
           <div
             onClick={() => setMobileMenuOpen(false)}
@@ -591,19 +646,18 @@ export default function PlatformLayout({
           />
         )}
 
-        {/* Admin Sidebar Navigation */}
+        {/* Admin Sidebar */}
         {role !== 'client' && (
           <aside
-            className={`fixed inset-y-0 left-0 z-30 bg-[#0A0B0D] border-r border-white/[0.08] flex flex-col justify-between pt-16 lg:static lg:pt-0 transition-all duration-300 ${
+            className={`fixed inset-y-0 left-0 z-30 bg-[#0B0A14] border-r border-white/[0.08] flex flex-col justify-between pt-16 lg:static lg:pt-0 transition-all duration-300 ${
               mobileMenuOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'
             } ${isCollapsed ? 'lg:w-[72px]' : 'lg:w-64'}`}
           >
-            {/* Nav Group List */}
             <div className="p-3 space-y-4 overflow-y-auto flex-1">
               {adminNavGroups.map((group) => (
                 <div key={group.title} className="space-y-1">
                   {!isCollapsed && (
-                    <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-white/30">
+                    <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-white/35">
                       {group.title}
                     </div>
                   )}
@@ -620,7 +674,7 @@ export default function PlatformLayout({
                         title={isCollapsed ? item.label : undefined}
                         className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all group relative ${
                           isActive
-                            ? 'bg-[#D4FF3A] text-[#08090A] shadow-[0_4px_16px_rgba(212,255,58,0.2)] font-bold'
+                            ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white shadow-[0_6px_20px_rgba(139,92,246,0.3)] font-bold'
                             : 'text-white/70 hover:text-white hover:bg-white/[0.04]'
                         } ${isCollapsed ? 'justify-center px-0' : ''}`}
                       >
@@ -628,8 +682,8 @@ export default function PlatformLayout({
                         {!isCollapsed && <span className="flex-1 truncate">{item.label}</span>}
                         {!isCollapsed && typeof item.badge === 'number' && item.badge > 0 && (
                           <span
-                            className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                              isActive ? 'bg-[#08090A] text-[#D4FF3A]' : 'bg-white/[0.08] text-white/60'
+                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                              isActive ? 'bg-black/25 text-white' : 'bg-white/[0.08] text-white/60'
                             }`}
                           >
                             {item.badge}
@@ -642,12 +696,12 @@ export default function PlatformLayout({
               ))}
             </div>
 
-            {/* Sidebar Bottom Controls */}
+            {/* Sidebar Footer: Admin Client Preview */}
             <div className="p-3 border-t border-white/[0.08] bg-black/20 space-y-2">
               {!isCollapsed ? (
                 <>
                   <div className="text-[10px] font-mono uppercase tracking-wider text-white/30 px-1">
-                    Client Portal
+                    Preview Client Portal
                   </div>
                   <div className="relative">
                     <button
@@ -655,14 +709,18 @@ export default function PlatformLayout({
                       className="w-full flex items-center justify-between p-2 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs font-medium text-white hover:bg-white/[0.06]"
                     >
                       <div className="truncate text-left">
-                        <span className="block truncate font-bold text-[11px]">{currentClient?.company}</span>
-                        <span className="text-[9px] text-white/40 block truncate">{currentClient?.name}</span>
+                        <span className="block truncate font-bold text-[11px]">
+                          {currentClient?.company || 'No client'}
+                        </span>
+                        <span className="text-[9px] text-white/40 block truncate">
+                          {currentClient?.name || 'Select account'}
+                        </span>
                       </div>
                       <ChevronDown className="w-3 h-3 text-white/40 flex-none" />
                     </button>
 
                     {clientDropdownOpen && (
-                      <div className="absolute bottom-full left-0 right-0 mb-1 bg-[#111316] border border-white/[0.12] rounded-xl p-1 shadow-2xl z-50 max-h-48 overflow-y-auto">
+                      <div className="absolute bottom-full left-0 right-0 mb-1 bg-[#141122] border border-white/[0.12] rounded-xl p-1 shadow-2xl z-50 max-h-48 overflow-y-auto">
                         {clients.map((c) => (
                           <button
                             key={c.id}
@@ -672,7 +730,7 @@ export default function PlatformLayout({
                             }}
                             className={`w-full text-left p-2 rounded-lg text-xs truncate ${
                               c.id === currentClientId
-                                ? 'bg-[#D4FF3A] text-[#08090A] font-bold'
+                                ? 'bg-[#8B5CF6] text-white font-bold'
                                 : 'text-white/80 hover:bg-white/[0.05]'
                             }`}
                           >
@@ -687,7 +745,7 @@ export default function PlatformLayout({
                     to="/portal"
                     className="w-full py-1.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
-                    <span>Launch Portal</span>
+                    <span>Open Client Portal</span>
                     <ExternalLink className="w-3 h-3" />
                   </Link>
                 </>
@@ -695,13 +753,12 @@ export default function PlatformLayout({
                 <Link
                   to="/portal"
                   className="w-full py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-white flex items-center justify-center transition-colors"
-                  title="Launch Client Portal"
+                  title="Open Client Portal"
                 >
-                  <ExternalLink className="w-4 h-4 text-[#D4FF3A]" />
+                  <ExternalLink className="w-4 h-4 text-[#C4B5FD]" />
                 </Link>
               )}
 
-              {/* Desktop Collapse / Expand Toggle */}
               <button
                 onClick={toggleSidebar}
                 className="hidden lg:flex w-full items-center justify-center py-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/[0.04] transition-colors text-xs font-mono"
@@ -715,7 +772,6 @@ export default function PlatformLayout({
 
         {/* Content Pane */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
-          {/* Header Title & Actions */}
           {(title || actions) && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
               <div>
@@ -726,24 +782,22 @@ export default function PlatformLayout({
             </div>
           )}
 
-          {/* Page Body */}
           {children}
         </main>
       </div>
 
-      {/* Global Search Modal (Ctrl+K) */}
+      {/* Global Search Modal */}
       {searchModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-24 px-4">
-          <div className="w-full max-w-2xl bg-[#0E1013] border border-white/[0.15] rounded-2xl shadow-2xl overflow-hidden flex flex-col text-xs">
-            {/* Search Input Bar */}
+          <div className="w-full max-w-2xl bg-[#110F1C] border border-white/[0.15] rounded-2xl shadow-2xl overflow-hidden flex flex-col text-xs">
             <div className="p-4 border-b border-white/[0.08] flex items-center gap-3">
-              <Search className="w-4 h-4 text-[#D4FF3A]" />
+              <Search className="w-4 h-4 text-[#C4B5FD]" />
               <input
                 type="text"
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search projects, clients, leads, tasks, team..."
+                placeholder="Search projects, clients, leads, invoices, tasks..."
                 className="w-full bg-transparent text-white placeholder-white/40 text-sm focus:outline-none"
               />
               <button
@@ -754,151 +808,106 @@ export default function PlatformLayout({
               </button>
             </div>
 
-            {/* Results or Helper */}
             <div className="p-4 max-h-96 overflow-y-auto space-y-4">
               {!searchQuery.trim() ? (
                 <div className="text-center py-8 space-y-2 text-white/40 font-mono text-[11px]">
-                  <div>Type any keyword to search across the entire Optenary platform.</div>
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.08]">Projects</span>
-                    <span className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.08]">Clients</span>
-                    <span className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.08]">Leads</span>
-                    <span className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.08]">Tasks</span>
-                  </div>
+                  <div>Search across every module in Optenary Operations.</div>
                 </div>
-              ) : searchResults && (
-                <>
-                  {/* Projects */}
-                  {searchResults.projects.length > 0 && (
-                    <div className="space-y-1">
-                      <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider flex items-center gap-1.5">
-                        <FolderKanban className="w-3 h-3 text-[#D4FF3A]" />
-                        <span>Projects ({searchResults.projects.length})</span>
-                      </div>
-                      {searchResults.projects.map((p) => (
-                        <div
-                          key={p.id}
-                          onClick={() => {
-                            navigate('/admin/projects');
-                            setSearchModalOpen(false);
-                          }}
-                          className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-[#D4FF3A]/40 hover:bg-white/[0.04] transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div>
-                            <div className="font-semibold text-white">{p.title}</div>
-                            <div className="text-[10px] text-white/40">{p.companyName} • {p.service}</div>
-                          </div>
-                          <span className="text-[10px] font-mono text-[#D4FF3A]">{p.progress}%</span>
+              ) : (
+                searchResults && (
+                  <>
+                    {searchResults.clients.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+                          <Building2 className="w-3 h-3 text-[#C4B5FD]" />
+                          <span>Clients ({searchResults.clients.length})</span>
                         </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Leads */}
-                  {searchResults.leads.length > 0 && (
-                    <div className="space-y-1">
-                      <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider flex items-center gap-1.5">
-                        <TrendingUp className="w-3 h-3 text-[#D4FF3A]" />
-                        <span>Leads CRM ({searchResults.leads.length})</span>
-                      </div>
-                      {searchResults.leads.map((l) => (
-                        <div
-                          key={l.id}
-                          onClick={() => {
-                            navigate('/admin/leads');
-                            setSearchModalOpen(false);
-                          }}
-                          className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-[#D4FF3A]/40 hover:bg-white/[0.04] transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div>
-                            <div className="font-semibold text-white">{l.company} ({l.name})</div>
-                            <div className="text-[10px] text-white/40">{l.service} • {l.email}</div>
+                        {searchResults.clients.map((c) => (
+                          <div
+                            key={c.id}
+                            onClick={() => {
+                              navigate('/admin/clients');
+                              setSearchModalOpen(false);
+                            }}
+                            className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-[#8B5CF6]/40 cursor-pointer flex items-center justify-between"
+                          >
+                            <div>
+                              <div className="font-semibold text-white">{c.company}</div>
+                              <div className="text-[10px] text-white/40">
+                                {c.name} • {c.email}
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-mono text-emerald-400">{c.totalValue}</span>
                           </div>
-                          <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-white/10 text-[#D4FF3A]">
-                            {l.status}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Clients */}
-                  {searchResults.clients.length > 0 && (
-                    <div className="space-y-1">
-                      <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider flex items-center gap-1.5">
-                        <Building2 className="w-3 h-3 text-[#D4FF3A]" />
-                        <span>Clients ({searchResults.clients.length})</span>
-                      </div>
-                      {searchResults.clients.map((c) => (
-                        <div
-                          key={c.id}
-                          onClick={() => {
-                            navigate('/admin/clients');
-                            setSearchModalOpen(false);
-                          }}
-                          className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-[#D4FF3A]/40 hover:bg-white/[0.04] transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div>
-                            <div className="font-semibold text-white">{c.company}</div>
-                            <div className="text-[10px] text-white/40">{c.name} • {c.email}</div>
-                          </div>
-                          <span className="text-[10px] font-mono text-emerald-400">{c.totalValue}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Tasks */}
-                  {searchResults.tasks.length > 0 && (
-                    <div className="space-y-1">
-                      <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider flex items-center gap-1.5">
-                        <CheckSquare className="w-3 h-3 text-[#D4FF3A]" />
-                        <span>Tasks ({searchResults.tasks.length})</span>
-                      </div>
-                      {searchResults.tasks.map((t) => (
-                        <div
-                          key={t.id}
-                          onClick={() => {
-                            navigate('/admin/tasks');
-                            setSearchModalOpen(false);
-                          }}
-                          className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-[#D4FF3A]/40 hover:bg-white/[0.04] transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div>
-                            <div className="font-semibold text-white">{t.title}</div>
-                            <div className="text-[10px] text-white/40">Assignee: {t.assignedToName || 'Unassigned'}</div>
-                          </div>
-                          <span className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
-                            t.isCompleted ? 'bg-emerald-500/20 text-emerald-300' : 'bg-orange-500/20 text-orange-300'
-                          }`}>
-                            {t.status}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {searchResults.projects.length === 0 &&
-                    searchResults.clients.length === 0 &&
-                    searchResults.leads.length === 0 &&
-                    searchResults.tasks.length === 0 && (
-                      <div className="text-center py-8 text-white/40 italic font-mono text-[11px]">
-                        No matching results found for "{searchQuery}".
+                        ))}
                       </div>
                     )}
-                </>
-              )}
-            </div>
 
-            <div className="p-3 border-t border-white/[0.08] bg-black/40 flex items-center justify-between text-[10px] font-mono text-white/40">
-              <span>Press ESC to exit</span>
-              <span>Global Platform Index</span>
+                    {role === 'admin' && searchResults.invoices.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+                          <CreditCard className="w-3 h-3 text-[#C4B5FD]" />
+                          <span>Invoices ({searchResults.invoices.length})</span>
+                        </div>
+                        {searchResults.invoices.map((inv) => (
+                          <div
+                            key={inv.id}
+                            onClick={() => {
+                              navigate('/admin/invoices');
+                              setSearchModalOpen(false);
+                            }}
+                            className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-[#8B5CF6]/40 cursor-pointer flex items-center justify-between"
+                          >
+                            <div>
+                              <div className="font-semibold text-white">
+                                {inv.invoiceNumber} — {inv.title}
+                              </div>
+                              <div className="text-[10px] text-white/40">
+                                {inv.companyName} • Due {inv.dueDate}
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-mono text-[#C4B5FD]">
+                              {formatMoney(inv.totalAmount, inv.currency)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {searchResults.projects.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+                          <FolderKanban className="w-3 h-3 text-[#C4B5FD]" />
+                          <span>Projects ({searchResults.projects.length})</span>
+                        </div>
+                        {searchResults.projects.map((p) => (
+                          <div
+                            key={p.id}
+                            onClick={() => {
+                              navigate('/admin/projects');
+                              setSearchModalOpen(false);
+                            }}
+                            className="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-[#8B5CF6]/40 cursor-pointer flex items-center justify-between"
+                          >
+                            <div>
+                              <div className="font-semibold text-white">{p.title}</div>
+                              <div className="text-[10px] text-white/40">
+                                {p.companyName} • {p.service}
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-mono text-[#C4B5FD]">{p.progress}%</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* AI Assistant Modal */}
       <AIAssistantModal isOpen={aiModalOpen} onClose={() => setAiModalOpen(false)} />
     </div>
   );

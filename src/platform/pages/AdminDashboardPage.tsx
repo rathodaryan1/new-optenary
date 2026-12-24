@@ -1,561 +1,510 @@
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  FolderKanban,
-  Clock,
-  TrendingUp,
-  ExternalLink,
-  ChevronRight,
-  Users2,
-  Calendar,
   Building2,
-  CheckSquare,
-  AlertCircle,
-  FileCheck2,
+  FolderKanban,
+  Wallet,
+  Clock,
+  AlertTriangle,
+  CalendarClock,
+  TrendingUp,
+  Receipt,
+  RefreshCw,
   ArrowUpRight,
+  CheckCircle2,
+  Activity,
+  MessageSquare,
 } from 'lucide-react';
 import { usePlatform } from '../platformContext';
 import PlatformLayout from '../components/PlatformLayout';
+import {
+  daysUntilDate,
+  formatMoney,
+  getEffectiveContractStatus,
+  getEffectiveInvoiceStatus,
+} from '../utils/billingHelpers';
+
+function parseNumericBudget(raw: string | undefined): number {
+  if (!raw) return 0;
+  const cleaned = raw.replace(/[^\d.]/g, '');
+  const val = Number(cleaned);
+  return Number.isFinite(val) ? val : 0;
+}
 
 export default function AdminDashboardPage() {
-  const { projects, clients, leads, tasks, teamMembers, auditLogs, setCurrentClientId } = usePlatform();
+  const {
+    role,
+    clients,
+    projects,
+    maintenancePlans,
+    invoices,
+    payments,
+    expenses,
+    auditLogs,
+    runAutoRemindersScan,
+  } = usePlatform();
 
-  // Strict Data-Derived Statistics (Zero Fake/Fabricated Metrics)
-  const activeProjects = projects.filter((p) => p.status === 'in_progress');
-  const completedProjects = projects.filter((p) => p.status === 'completed');
-  const pendingTasks = tasks.filter((t) => !t.isCompleted);
-  const activeClients = clients.filter((c) => c.status === 'active');
-  const urgentTasks = tasks.filter((t) => !t.isCompleted && (t.priority === 'urgent' || t.priority === 'high'));
+  const [scanMsg, setScanMsg] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
 
-  // Project Status Distribution
-  const statusCounts = {
-    planning: projects.filter((p) => p.status === 'planning').length,
-    in_progress: projects.filter((p) => p.status === 'in_progress').length,
-    review: projects.filter((p) => p.status === 'review').length,
-    completed: projects.filter((p) => p.status === 'completed').length,
-    on_hold: projects.filter((p) => p.status === 'on_hold').length,
+  const stats = useMemo(() => {
+    const nonArchivedClients = clients.filter((c) => c.status !== 'archived');
+    const activeClients = nonArchivedClients.filter((c) => c.status === 'active');
+    const activeProjects = projects.filter(
+      (p) => p.status === 'in_progress' || p.status === 'review' || p.status === 'planning'
+    );
+    const totalProjectValue = projects.reduce((sum, p) => sum + parseNumericBudget(p.budget), 0);
+
+    const validPayments = payments.filter((p) => p.status === 'captured' || p.status === 'verified');
+    const totalRevenueCollected = validPayments.reduce((sum, p) => sum + p.amount, 0);
+
+    const pendingInvs = invoices.filter((i) => {
+      const s = getEffectiveInvoiceStatus(i);
+      return s === 'unpaid' || s === 'sent' || s === 'partially_paid';
+    });
+    const overdueInvs = invoices.filter((i) => getEffectiveInvoiceStatus(i) === 'overdue');
+
+    const pendingPaymentsTotal = pendingInvs.reduce((s, i) => s + (i.balanceDue ?? i.totalAmount), 0);
+    const overduePaymentsTotal = overdueInvs.reduce((s, i) => s + (i.balanceDue ?? i.totalAmount), 0);
+
+    const activeContracts = maintenancePlans.filter((m) => {
+      const eff = getEffectiveContractStatus(m);
+      return eff === 'active' || eff === 'payment_due' || eff === 'overdue' || eff === 'expiring_soon';
+    });
+
+    const monthlyMaintenanceRevenue = activeContracts.reduce((sum, m) => {
+      if (m.billingCycle === 'monthly') return sum + m.amount;
+      if (m.billingCycle === 'quarterly') return sum + Math.round(m.amount / 3);
+      if (m.billingCycle === 'half_yearly') return sum + Math.round(m.amount / 6);
+      if (m.billingCycle === 'yearly') return sum + Math.round(m.amount / 12);
+      return sum + m.amount;
+    }, 0);
+
+    const upcomingRenewals = activeContracts.filter((m) => {
+      const d = daysUntilDate(m.renewalDate || m.nextDueDate);
+      return d <= 14;
+    });
+
+    const now = new Date();
+    const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const monthlyExpenses = expenses
+      .filter((e) => e.expenseDate?.startsWith(monthPrefix))
+      .reduce((sum, e) => sum + e.amount, 0);
+    const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+    const netRevenue = totalRevenueCollected - totalExpenses;
+
+    return {
+      totalClients: nonArchivedClients.length,
+      activeClients: activeClients.length,
+      totalProjects: projects.length,
+      activeProjects: activeProjects.length,
+      totalProjectValue,
+      totalRevenueCollected,
+      pendingPaymentsTotal,
+      pendingCount: pendingInvs.length,
+      overduePaymentsTotal,
+      overdueCount: overdueInvs.length,
+      monthlyMaintenanceRevenue,
+      upcomingRenewals,
+      overdueInvs,
+      monthlyExpenses,
+      netRevenue,
+    };
+  }, [clients, projects, maintenancePlans, invoices, payments, expenses]);
+
+  // Real last-6-months Revenue vs Expense chart data
+  const monthlySeries = useMemo(() => {
+    const months: Array<{ key: string; label: string; revenue: number; expenses: number }> = [];
+    const now = new Date();
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleString('en-US', { month: 'short' });
+      const rev = payments
+        .filter((p) => (p.status === 'captured' || p.status === 'verified') && p.paymentDate.startsWith(key))
+        .reduce((s, p) => s + p.amount, 0);
+      const exp = expenses
+        .filter((e) => e.expenseDate.startsWith(key))
+        .reduce((s, e) => s + e.amount, 0);
+      months.push({ key, label, revenue: rev, expenses: exp });
+    }
+    return months;
+  }, [payments, expenses]);
+
+  const maxChartVal = Math.max(
+    1,
+    ...monthlySeries.map((m) => Math.max(m.revenue, m.expenses))
+  );
+
+  const recentUpdates = useMemo(
+    () =>
+      projects
+        .flatMap((p) =>
+          p.updates.map((u) => ({ ...u, projectTitle: p.title, companyName: p.companyName }))
+        )
+        .slice(0, 5),
+    [projects]
+  );
+
+  const handleRunReminders = async () => {
+    setScanning(true);
+    const res = await runAutoRemindersScan(false);
+    setScanning(false);
+    setScanMsg(
+      res.processedCount === 0
+        ? 'No due invoices eligible for reminder dispatch right now.'
+        : `Processed ${res.processedCount} reminder dispatch(es). Check Payment Reminders for provider status.`
+    );
   };
-
-  // Recent Leads & Clients
-  const recentLeads = [...leads].slice(0, 4);
-  const recentClients = [...clients].slice(0, 4);
-
-  // Recent Activity Feed
-  const recentAudit = auditLogs && auditLogs.length > 0 ? auditLogs.slice(0, 6) : [];
 
   return (
     <PlatformLayout
-      title="Optenary Operations Command Center"
-      subtitle="Comprehensive internal agency overview: live sprint deliveries, client accounts, and pipeline metrics."
+      title="Optenary Executive Command Center"
+      subtitle="Live financial metrics, client engagements, maintenance renewals & delivery operations."
       actions={
-        <div className="flex items-center gap-2">
-          <Link
-            to="/admin/projects"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.1] text-xs font-medium text-white hover:bg-white/[0.1] transition-colors"
-          >
-            <FolderKanban className="w-3.5 h-3.5" />
-            <span>Projects</span>
-          </Link>
-          <Link
-            to="/admin/leads"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)] transition-all"
-          >
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>Leads CRM</span>
-          </Link>
-        </div>
+        role === 'admin' ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handleRunReminders}
+              disabled={scanning}
+              className="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-xs font-semibold text-white flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[#C4B5FD] ${scanning ? 'animate-spin' : ''}`} />
+              <span>Scan Due Reminders</span>
+            </button>
+            <Link
+              to="/admin/invoices"
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold flex items-center gap-1.5 shadow-[0_6px_20px_rgba(139,92,246,0.3)]"
+            >
+              <span>Create Invoice</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        ) : undefined
       }
     >
-      <div className="space-y-8">
-        {/* 6 Click-Through KPI Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          {/* Total Leads */}
-          <Link
-            to="/admin/leads"
-            className="p-4 sm:p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-[#D4FF3A]/40 hover:bg-white/[0.04] transition-all space-y-2 group block"
-          >
-            <div className="flex items-center justify-between text-white/40 group-hover:text-[#D4FF3A] transition-colors">
-              <span className="text-[10px] font-mono uppercase tracking-wider">Total Leads</span>
-              <TrendingUp className="w-4 h-4" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono group-hover:text-[#D4FF3A] transition-colors">
-                {leads.length}
-              </span>
-              <span className="text-[11px] text-white/40 font-mono">Inbound</span>
-            </div>
-          </Link>
-
-          {/* Active Clients */}
-          <Link
-            to="/admin/clients"
-            className="p-4 sm:p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-[#D4FF3A]/40 hover:bg-white/[0.04] transition-all space-y-2 group block"
-          >
-            <div className="flex items-center justify-between text-white/40 group-hover:text-[#D4FF3A] transition-colors">
-              <span className="text-[10px] font-mono uppercase tracking-wider">Active Clients</span>
-              <Building2 className="w-4 h-4" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono group-hover:text-[#D4FF3A] transition-colors">
-                {activeClients.length}
-              </span>
-              <span className="text-[11px] text-white/40 font-mono">Retained</span>
-            </div>
-          </Link>
-
-          {/* Active Projects */}
-          <Link
-            to="/admin/projects"
-            className="p-4 sm:p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-[#D4FF3A]/40 hover:bg-white/[0.04] transition-all space-y-2 group block"
-          >
-            <div className="flex items-center justify-between text-white/40 group-hover:text-[#D4FF3A] transition-colors">
-              <span className="text-[10px] font-mono uppercase tracking-wider">Active Projects</span>
-              <FolderKanban className="w-4 h-4 text-[#D4FF3A]" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-extrabold text-[#D4FF3A] font-mono">
-                {activeProjects.length}
-              </span>
-              <span className="text-[11px] text-[#D4FF3A]/70 font-mono">In Sprints</span>
-            </div>
-          </Link>
-
-          {/* Pending Tasks */}
-          <Link
-            to="/admin/tasks"
-            className="p-4 sm:p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-orange-400/40 hover:bg-white/[0.04] transition-all space-y-2 group block"
-          >
-            <div className="flex items-center justify-between text-white/40 group-hover:text-orange-400 transition-colors">
-              <span className="text-[10px] font-mono uppercase tracking-wider">Pending Tasks</span>
-              <CheckSquare className="w-4 h-4 text-orange-400" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-extrabold text-orange-400 font-mono">
-                {pendingTasks.length}
-              </span>
-              <span className="text-[11px] text-white/40 font-mono">Open</span>
-            </div>
-          </Link>
-
-          {/* Upcoming Deadlines */}
-          <Link
-            to="/admin/projects"
-            className="p-4 sm:p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-[#D4FF3A]/40 hover:bg-white/[0.04] transition-all space-y-2 group block"
-          >
-            <div className="flex items-center justify-between text-white/40 group-hover:text-white transition-colors">
-              <span className="text-[10px] font-mono uppercase tracking-wider">Deadlines</span>
-              <Calendar className="w-4 h-4" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono">
-                {projects.length}
-              </span>
-              <span className="text-[11px] text-white/40 font-mono">Milestones</span>
-            </div>
-          </Link>
-
-          {/* Completed Projects */}
-          <Link
-            to="/admin/projects"
-            className="p-4 sm:p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-emerald-400/40 hover:bg-white/[0.04] transition-all space-y-2 group block"
-          >
-            <div className="flex items-center justify-between text-white/40 group-hover:text-emerald-400 transition-colors">
-              <span className="text-[10px] font-mono uppercase tracking-wider">Delivered</span>
-              <FileCheck2 className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-extrabold text-emerald-400 font-mono">
-                {completedProjects.length}
-              </span>
-              <span className="text-[11px] text-emerald-400/70 font-mono">Done</span>
-            </div>
-          </Link>
-        </div>
-
-        {/* Section 1: Project Status Distribution */}
-        <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
-          <div className="flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-white uppercase font-mono tracking-wider">
-                1. Project Status Distribution
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10px] font-mono text-white/60">
-                {projects.length} Registered
-              </span>
-            </div>
-            <Link to="/admin/projects" className="text-[11px] text-[#D4FF3A] hover:underline flex items-center gap-1 font-mono">
-              <span>View All</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </Link>
+      <div className="space-y-6">
+        {scanMsg && (
+          <div className="p-3.5 rounded-2xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/35 text-xs text-[#E9D5FF] flex items-center justify-between">
+            <span>{scanMsg}</span>
+            <button onClick={() => setScanMsg(null)} className="text-white/60 hover:text-white">
+              Dismiss
+            </button>
           </div>
+        )}
 
-          <div className="w-full h-3 bg-white/[0.06] rounded-full overflow-hidden flex">
-            {statusCounts.in_progress > 0 && (
-              <div
-                className="h-full bg-[#D4FF3A]"
-                style={{ width: `${(statusCounts.in_progress / projects.length) * 100}%` }}
-                title={`In Progress: ${statusCounts.in_progress}`}
-              />
-            )}
-            {statusCounts.completed > 0 && (
-              <div
-                className="h-full bg-emerald-500"
-                style={{ width: `${(statusCounts.completed / projects.length) * 100}%` }}
-                title={`Completed: ${statusCounts.completed}`}
-              />
-            )}
-            {statusCounts.planning > 0 && (
-              <div
-                className="h-full bg-blue-500"
-                style={{ width: `${(statusCounts.planning / projects.length) * 100}%` }}
-                title={`Planning: ${statusCounts.planning}`}
-              />
-            )}
-            {statusCounts.review > 0 && (
-              <div
-                className="h-full bg-purple-500"
-                style={{ width: `${(statusCounts.review / projects.length) * 100}%` }}
-                title={`Review: ${statusCounts.review}`}
-              />
-            )}
-            {statusCounts.on_hold > 0 && (
-              <div
-                className="h-full bg-yellow-500"
-                style={{ width: `${(statusCounts.on_hold / projects.length) * 100}%` }}
-                title={`On Hold: ${statusCounts.on_hold}`}
-              />
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-white/60 pt-1">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#D4FF3A]" />
-              <span>In Progress ({statusCounts.in_progress})</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <span>Completed ({statusCounts.completed})</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
-              <span>Planning ({statusCounts.planning})</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-purple-500" />
-              <span>Review ({statusCounts.review})</span>
-            </span>
-            {statusCounts.on_hold > 0 && (
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-yellow-500" />
-                <span>On Hold ({statusCounts.on_hold})</span>
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Section 2 & 3: Activity Timeline & Upcoming Deadlines */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Section 2: Recent Activity Timeline */}
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-              <span className="font-bold text-white text-xs uppercase font-mono tracking-wider">
-                2. Operations Activity Timeline
-              </span>
-              <span className="text-[10px] font-mono text-white/40">Real Audit Log</span>
+        {/* 12 Database-Derived Real-Time KPIs */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
+          <Link to="/admin/clients" className="p-4 rounded-2xl bg-[#110F1C] border border-white/[0.08] hover:border-[#8B5CF6]/40 transition-all space-y-1">
+            <div className="flex items-center justify-between text-[11px] font-mono text-white/45 uppercase">
+              <span>Total / Active Clients</span>
+              <Building2 className="w-3.5 h-3.5 text-[#C4B5FD]" />
             </div>
+            <div className="text-2xl font-extrabold text-white">
+              {stats.totalClients} <span className="text-sm font-normal text-emerald-400">/ {stats.activeClients} active</span>
+            </div>
+          </Link>
 
-            <div className="space-y-3">
-              {recentAudit.length === 0 ? (
-                <div className="py-8 text-center text-white/40 italic font-mono text-xs">
-                  No operations logs recorded yet.
+          <Link to="/admin/projects" className="p-4 rounded-2xl bg-[#110F1C] border border-white/[0.08] hover:border-[#8B5CF6]/40 transition-all space-y-1">
+            <div className="flex items-center justify-between text-[11px] font-mono text-white/45 uppercase">
+              <span>Total / Active Projects</span>
+              <FolderKanban className="w-3.5 h-3.5 text-[#C4B5FD]" />
+            </div>
+            <div className="text-2xl font-extrabold text-white">
+              {stats.totalProjects} <span className="text-sm font-normal text-[#C4B5FD]">/ {stats.activeProjects} active</span>
+            </div>
+          </Link>
+
+          {role === 'admin' && (
+            <>
+              <div className="p-4 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-mono text-white/45 uppercase">
+                  <span>Total Project Value</span>
+                  <TrendingUp className="w-3.5 h-3.5 text-[#C4B5FD]" />
                 </div>
-              ) : (
-                recentAudit.map((log) => (
-                  <div key={log.id} className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-start justify-between gap-3 text-xs">
-                    <div className="space-y-0.5">
-                      <div className="font-semibold text-white">{log.action}</div>
-                      <p className="text-[11px] text-white/60 leading-relaxed">{log.details}</p>
-                      <div className="text-[10px] font-mono text-white/40">By {log.actor}</div>
+                <div className="text-2xl font-extrabold text-white">
+                  {formatMoney(stats.totalProjectValue, 'INR')}
+                </div>
+              </div>
+
+              <Link to="/admin/payments" className="p-4 rounded-2xl bg-[#110F1C] border border-emerald-500/20 hover:border-emerald-500/40 transition-all space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-mono text-emerald-300/80 uppercase">
+                  <span>Total Revenue Collected</span>
+                  <Wallet className="w-3.5 h-3.5 text-emerald-400" />
+                </div>
+                <div className="text-2xl font-extrabold text-emerald-300">
+                  {formatMoney(stats.totalRevenueCollected, 'INR')}
+                </div>
+              </Link>
+
+              <Link to="/admin/invoices" className="p-4 rounded-2xl bg-[#110F1C] border border-amber-500/20 hover:border-amber-500/40 transition-all space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-mono text-amber-300/80 uppercase">
+                  <span>Pending Payments ({stats.pendingCount})</span>
+                  <Clock className="w-3.5 h-3.5 text-amber-400" />
+                </div>
+                <div className="text-2xl font-extrabold text-amber-300">
+                  {formatMoney(stats.pendingPaymentsTotal, 'INR')}
+                </div>
+              </Link>
+
+              <Link to="/admin/invoices" className="p-4 rounded-2xl bg-[#110F1C] border border-red-500/20 hover:border-red-500/40 transition-all space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-mono text-red-300/80 uppercase">
+                  <span>Overdue Payments ({stats.overdueCount})</span>
+                  <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
+                </div>
+                <div className="text-2xl font-extrabold text-red-300">
+                  {formatMoney(stats.overduePaymentsTotal, 'INR')}
+                </div>
+              </Link>
+
+              <Link to="/admin/maintenance" className="p-4 rounded-2xl bg-[#110F1C] border border-[#8B5CF6]/25 hover:border-[#8B5CF6]/50 transition-all space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-mono text-[#C4B5FD] uppercase">
+                  <span>Monthly Maintenance Rev</span>
+                  <CalendarClock className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                </div>
+                <div className="text-2xl font-extrabold text-white">
+                  {formatMoney(stats.monthlyMaintenanceRevenue, 'INR')}
+                </div>
+                <div className="text-[11px] text-white/45">
+                  {stats.upcomingRenewals.length} upcoming renewal(s)
+                </div>
+              </Link>
+
+              <Link to="/admin/expenses" className="p-4 rounded-2xl bg-[#110F1C] border border-white/[0.08] hover:border-[#8B5CF6]/40 transition-all space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-mono text-white/45 uppercase">
+                  <span>Monthly Expenses / Net Rev</span>
+                  <Receipt className="w-3.5 h-3.5 text-rose-400" />
+                </div>
+                <div className="text-xl font-extrabold text-white">
+                  {formatMoney(stats.monthlyExpenses, 'INR')}
+                </div>
+                <div className="text-[11px] font-mono text-emerald-400">
+                  Net: {formatMoney(stats.netRevenue, 'INR')}
+                </div>
+              </Link>
+            </>
+          )}
+        </div>
+
+        {/* Revenue vs Expense & Monthly Payment Charts (Admin Only) */}
+        {role === 'admin' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-white">Revenue vs Expenses (Last 6 Months)</h3>
+                  <p className="text-xs text-white/45">Derived directly from verified payments & expense entries</p>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] font-mono">
+                  <span className="flex items-center gap-1.5 text-[#C4B5FD]">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-[#8B5CF6]" /> Revenue
+                  </span>
+                  <span className="flex items-center gap-1.5 text-rose-300">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-rose-500/80" /> Expenses
+                  </span>
+                </div>
+              </div>
+
+              <div className="h-44 flex items-end justify-between gap-3 pt-4">
+                {monthlySeries.map((m) => {
+                  const revH = Math.round((m.revenue / maxChartVal) * 100);
+                  const expH = Math.round((m.expenses / maxChartVal) * 100);
+                  return (
+                    <div key={m.key} className="flex-1 flex flex-col items-center gap-2">
+                      <div className="w-full h-32 flex items-end justify-center gap-1.5">
+                        <div
+                          className="w-4 sm:w-5 rounded-t-md bg-gradient-to-t from-[#7C3AED] to-[#C4B5FD] transition-all"
+                          style={{ height: `${Math.max(4, revH)}%` }}
+                          title={`Revenue: ${formatMoney(m.revenue, 'INR')}`}
+                        />
+                        <div
+                          className="w-4 sm:w-5 rounded-t-md bg-rose-500/75 transition-all"
+                          style={{ height: `${Math.max(4, expH)}%` }}
+                          title={`Expenses: ${formatMoney(m.expenses, 'INR')}`}
+                        />
+                      </div>
+                      <span className="text-[11px] font-mono text-white/55">{m.label}</span>
                     </div>
-                    <span className="text-[10px] font-mono text-white/40 whitespace-nowrap">{log.timestamp}</span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Section 3: Upcoming Deadlines & Target Milestones */}
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-              <span className="font-bold text-white text-xs uppercase font-mono tracking-wider">
-                3. Upcoming Project Deadlines
-              </span>
-              <Clock className="w-4 h-4 text-[#D4FF3A]" />
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="space-y-3">
-              {projects.length === 0 ? (
-                <div className="py-8 text-center text-white/40 italic font-mono text-xs">
-                  No active project deadlines scheduled yet.
+            <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-white">Recent Transactions</h3>
+                  <p className="text-xs text-white/45">Latest Razorpay & admin-recorded payments</p>
+                </div>
+                <Link to="/admin/payments" className="text-xs text-[#C4B5FD] hover:underline font-mono">
+                  All Payments
+                </Link>
+              </div>
+
+              {payments.length === 0 ? (
+                <div className="py-10 text-center text-xs text-white/45">
+                  No payments recorded yet.
                 </div>
               ) : (
-                projects.slice(0, 4).map((p) => (
-                  <div key={p.id} className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs">
-                    <div>
-                      <h4 className="font-semibold text-white">{p.companyName}</h4>
-                      <p className="text-[11px] text-white/50">{p.title}</p>
-                      <div className="mt-1 flex items-center gap-2">
-                        <div className="w-24 h-1.5 bg-white/[0.08] rounded-full overflow-hidden">
-                          <div className="h-full bg-[#D4FF3A]" style={{ width: `${p.progress}%` }} />
+                <div className="space-y-2.5">
+                  {payments.slice(0, 5).map((p) => (
+                    <div
+                      key={p.id}
+                      className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <div className="font-semibold text-white">{p.companyName || p.clientName}</div>
+                        <div className="text-[11px] font-mono text-white/45">
+                          {p.paymentMethod.toUpperCase()} • {p.isManual ? 'Manual' : 'Razorpay Verified'}
                         </div>
-                        <span className="text-[10px] font-mono text-[#D4FF3A]">{p.progress}%</span>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-emerald-300">{formatMoney(p.amount, p.currency)}</div>
+                        <div className="text-[10px] font-mono text-white/40">
+                          {new Date(p.paymentDate).toLocaleDateString()}
+                        </div>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-[10px] font-mono uppercase text-white/40 block">Target Deadline</span>
-                      <span className="font-mono text-xs font-bold text-white">{p.targetDeliveryDate}</span>
-                    </div>
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </div>
           </div>
-        </div>
+        )}
 
-        {/* Section 4 & 5: Recent Leads & Recent Clients */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Section 4: Recent Leads */}
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[#D4FF3A]" />
-                <span className="font-bold text-white text-xs uppercase font-mono tracking-wider">
-                  4. Recent Inbound Leads
+        {/* Overdue Invoices + Upcoming Renewals */}
+        {role === 'admin' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                <span className="text-xs font-bold uppercase font-mono text-red-300">
+                  Overdue Invoices ({stats.overdueInvs.length})
                 </span>
+                <Link to="/admin/invoices" className="text-xs text-[#C4B5FD] hover:underline font-mono">
+                  Manage
+                </Link>
               </div>
-              <Link to="/admin/leads" className="text-[11px] text-[#D4FF3A] hover:underline flex items-center gap-1 font-mono">
-                <span>CRM Pipeline</span>
-                <ChevronRight className="w-3 h-3" />
-              </Link>
-            </div>
-
-            <div className="space-y-2.5">
-              {recentLeads.length === 0 ? (
-                <div className="py-8 text-center text-white/40 italic font-mono text-xs">No active leads.</div>
+              {stats.overdueInvs.length === 0 ? (
+                <div className="py-6 text-center text-xs text-white/45 flex items-center justify-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>Zero overdue invoices</span>
+                </div>
               ) : (
-                recentLeads.map((l) => (
+                stats.overdueInvs.slice(0, 5).map((inv) => (
                   <div
-                    key={l.id}
-                    className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-center justify-between text-xs"
+                    key={inv.id}
+                    className="p-3 rounded-xl bg-red-500/5 border border-red-500/20 flex items-center justify-between text-xs"
                   >
                     <div>
-                      <div className="font-bold text-white">{l.company}</div>
-                      <div className="text-[11px] text-white/50">{l.name} • {l.service}</div>
+                      <div className="font-bold text-white">{inv.invoiceNumber} — {inv.companyName}</div>
+                      <div className="text-[11px] text-white/50">Due {inv.dueDate}</div>
                     </div>
-                    <div className="text-right space-y-1">
-                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white/[0.06] text-[#D4FF3A]">
-                        {l.status}
-                      </span>
-                      <div className="text-[10px] font-mono text-white/40">{l.budget}</div>
+                    <div className="font-mono font-bold text-red-300">
+                      {formatMoney(inv.balanceDue, inv.currency)}
                     </div>
                   </div>
                 ))
               )}
             </div>
-          </div>
 
-          {/* Section 5: Recent Clients */}
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-              <div className="flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#D4FF3A]" />
-                <span className="font-bold text-white text-xs uppercase font-mono tracking-wider">
-                  5. Retained Client Accounts
+            <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                <span className="text-xs font-bold uppercase font-mono text-[#C4B5FD]">
+                  Upcoming Maintenance Renewals ({stats.upcomingRenewals.length})
                 </span>
+                <Link to="/admin/maintenance" className="text-xs text-[#C4B5FD] hover:underline font-mono">
+                  Contracts
+                </Link>
               </div>
-              <Link to="/admin/clients" className="text-[11px] text-[#D4FF3A] hover:underline flex items-center gap-1 font-mono">
-                <span>All Accounts</span>
-                <ChevronRight className="w-3 h-3" />
-              </Link>
-            </div>
-
-            <div className="space-y-2.5">
-              {recentClients.length === 0 ? (
-                <div className="py-8 text-center text-white/40 italic font-mono text-xs">No client accounts.</div>
+              {stats.upcomingRenewals.length === 0 ? (
+                <div className="py-6 text-center text-xs text-white/45">
+                  No contracts due or renewing within the next 14 days.
+                </div>
               ) : (
-                recentClients.map((c) => (
+                stats.upcomingRenewals.slice(0, 5).map((c) => (
                   <div
                     key={c.id}
-                    className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-center justify-between text-xs"
+                    className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs"
                   >
                     <div>
-                      <div className="font-bold text-white">{c.company}</div>
-                      <div className="text-[11px] text-white/50">{c.name} • {c.email}</div>
+                      <div className="font-bold text-white">{c.planName}</div>
+                      <div className="text-[11px] text-white/50">
+                        {c.companyName} • Next pay: {c.nextDueDate}
+                      </div>
                     </div>
-                    <div className="text-right space-y-1">
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">
-                        {c.totalValue}
-                      </span>
-                      <div className="text-[10px] font-mono text-white/40">{c.activeProjectsCount} Project(s)</div>
+                    <div className="font-mono font-bold text-[#C4B5FD]">
+                      {formatMoney(c.amount, c.currency)}
                     </div>
                   </div>
                 ))
               )}
             </div>
           </div>
-        </div>
+        )}
 
-        {/* Section 6: Active Project Table */}
-        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-            <div className="flex items-center gap-2">
-              <FolderKanban className="w-4 h-4 text-[#D4FF3A]" />
-              <span className="font-bold text-white text-xs uppercase font-mono tracking-wider">
-                6. Active Engineering Projects
-              </span>
-            </div>
-            <Link to="/admin/projects" className="text-[11px] text-[#D4FF3A] hover:underline flex items-center gap-1 font-mono">
-              <span>Manage Projects</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </Link>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-white/[0.02] border-b border-white/[0.06] text-white/50 font-mono text-[11px] uppercase tracking-wider">
-                <tr>
-                  <th className="py-2.5 px-3">Company / Project</th>
-                  <th className="py-2.5 px-3">Service Category</th>
-                  <th className="py-2.5 px-3">Milestone Progress</th>
-                  <th className="py-2.5 px-3">Target Due</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3 text-right">Portal</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.04]">
-                {projects.map((p) => (
-                  <tr key={p.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="py-3 px-3">
-                      <div className="font-bold text-white">{p.companyName}</div>
-                      <div className="text-[11px] text-white/50">{p.title}</div>
-                    </td>
-                    <td className="py-3 px-3 font-mono text-white/70">{p.service}</td>
-                    <td className="py-3 px-3">
-                      <div className="flex items-center gap-2">
-                        <div className="w-20 h-1.5 bg-white/[0.08] rounded-full overflow-hidden">
-                          <div className="h-full bg-[#D4FF3A]" style={{ width: `${p.progress}%` }} />
-                        </div>
-                        <span className="font-mono text-white font-bold">{p.progress}%</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 font-mono text-[#D4FF3A]">{p.targetDeliveryDate}</td>
-                    <td className="py-3 px-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-white/[0.06] text-white/80">
-                        {p.status.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-right">
-                      <button
-                        onClick={() => setCurrentClientId(p.clientId)}
-                        className="p-1 rounded hover:bg-white/[0.08] text-white/60 hover:text-white"
-                        title="Preview client view"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Section 7 & 8: Team Workload & Tasks Requiring Attention */}
+        {/* Recent Client Activity & Latest Client Updates */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Section 7: Team Workload */}
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-              <div className="flex items-center gap-2">
-                <Users2 className="w-4 h-4 text-[#D4FF3A]" />
-                <span className="font-bold text-white text-xs uppercase font-mono tracking-wider">
-                  7. Studio Team Workload & Capacity
-                </span>
-              </div>
-              <Link to="/admin/team" className="text-[11px] text-[#D4FF3A] hover:underline flex items-center gap-1 font-mono">
-                <span>Team Board</span>
-                <ChevronRight className="w-3 h-3" />
+          <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+              <span className="text-xs font-bold uppercase font-mono text-white flex items-center gap-2">
+                <Activity className="w-3.5 h-3.5 text-[#C4B5FD]" />
+                Recent Operations Activity
+              </span>
+              <Link to="/admin/activity-logs" className="text-xs text-[#C4B5FD] hover:underline font-mono">
+                Audit Log
               </Link>
             </div>
-
-            <div className="space-y-3">
-              {teamMembers.map((m) => {
-                const memberTasks = tasks.filter((t) => t.assignedTo === m.id && !t.isCompleted);
-                const capacityPct = Math.min(Math.round((memberTasks.length / 4) * 100), 100);
-
-                return (
-                  <div key={m.id} className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="font-bold text-white">{m.name}</span>
-                        <span className="text-[11px] text-white/40 ml-2 font-mono">{m.roleTitle}</span>
-                      </div>
-                      <span className="text-[10px] font-mono text-[#D4FF3A]">
-                        {memberTasks.length} active task(s)
-                      </span>
-                    </div>
-
-                    <div className="w-full h-1.5 bg-white/[0.08] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full ${
-                          capacityPct >= 75 ? 'bg-orange-400' : 'bg-[#D4FF3A]'
-                        }`}
-                        style={{ width: `${capacityPct}%` }}
-                      />
-                    </div>
+            {auditLogs.length === 0 ? (
+              <div className="py-6 text-center text-xs text-white/45">No activity recorded yet.</div>
+            ) : (
+              auditLogs.slice(0, 6).map((log) => (
+                <div
+                  key={log.id}
+                  className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-start justify-between gap-2 text-xs"
+                >
+                  <div>
+                    <div className="font-semibold text-white">{log.action}</div>
+                    <div className="text-[11px] text-white/55">{log.details}</div>
                   </div>
-                );
-              })}
-            </div>
+                  <span className="text-[10px] font-mono text-white/40 whitespace-nowrap">
+                    {log.timestamp}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
 
-          {/* Section 8: Tasks Requiring Attention */}
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-orange-400" />
-                <span className="font-bold text-white text-xs uppercase font-mono tracking-wider">
-                  8. Sprints & Tasks Requiring Attention
-                </span>
-              </div>
-              <Link to="/admin/tasks" className="text-[11px] text-orange-400 hover:underline flex items-center gap-1 font-mono">
-                <span>Sprint Board</span>
-                <ChevronRight className="w-3 h-3" />
+          <div className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+              <span className="text-xs font-bold uppercase font-mono text-white flex items-center gap-2">
+                <MessageSquare className="w-3.5 h-3.5 text-[#C4B5FD]" />
+                Latest Client Updates
+              </span>
+              <Link to="/admin/updates" className="text-xs text-[#C4B5FD] hover:underline font-mono">
+                Publish Update
               </Link>
             </div>
-
-            <div className="space-y-2.5">
-              {urgentTasks.length === 0 ? (
-                <div className="py-8 text-center text-white/40 italic font-mono text-xs">
-                  Zero critical blockers or overdue sprint items.
-                </div>
-              ) : (
-                urgentTasks.map((t) => (
-                  <div
-                    key={t.id}
-                    className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <div className="font-semibold text-white">{t.title}</div>
-                      <div className="text-[10px] text-white/40 font-mono">
-                        Assignee: {t.assignedToName || 'Unassigned'} • Due: {t.dueDate || 'Sprint End'}
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 font-bold">
-                      {t.priority}
+            {recentUpdates.length === 0 ? (
+              <div className="py-6 text-center text-xs text-white/45">No project updates published yet.</div>
+            ) : (
+              recentUpdates.map((u) => (
+                <div
+                  key={u.id}
+                  className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] space-y-1 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-white">{u.title}</span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/[0.06] text-white/60">
+                      {u.isPublicToClient ? 'Client Visible' : 'Internal'}
                     </span>
                   </div>
-                ))
-              )}
-            </div>
+                  <div className="text-[11px] text-white/55 line-clamp-2">{u.content}</div>
+                  <div className="text-[10px] font-mono text-white/40">
+                    {u.companyName} • {u.date}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>

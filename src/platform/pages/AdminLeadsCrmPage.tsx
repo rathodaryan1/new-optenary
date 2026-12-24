@@ -262,7 +262,7 @@ export default function AdminLeadsCrmPage() {
               onClick={() => setViewMode('kanban')}
               className={`p-1.5 rounded-md text-xs flex items-center gap-1.5 transition-all ${
                 viewMode === 'kanban'
-                  ? 'bg-[#D4FF3A] text-[#08090A] font-bold shadow'
+                  ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold shadow'
                   : 'text-white/60 hover:text-white'
               }`}
               title="Kanban Board View"
@@ -274,7 +274,7 @@ export default function AdminLeadsCrmPage() {
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded-md text-xs flex items-center gap-1.5 transition-all ${
                 viewMode === 'table'
-                  ? 'bg-[#D4FF3A] text-[#08090A] font-bold shadow'
+                  ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold shadow'
                   : 'text-white/60 hover:text-white'
               }`}
               title="Table Directory View"
@@ -286,7 +286,7 @@ export default function AdminLeadsCrmPage() {
 
           <button
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)] transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold tracking-tight hover:brightness-110 shadow-[0_4px_16px_rgba(139,92,246,0.25)] transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Lead</span>
@@ -308,7 +308,7 @@ export default function AdminLeadsCrmPage() {
                   setSearch(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full bg-[#111316] border border-white/[0.1] rounded-lg pl-9 pr-3 py-1.5 text-white placeholder-white/40 focus:outline-none focus:border-[#D4FF3A]"
+                className="w-full bg-[#111316] border border-white/[0.1] rounded-lg pl-9 pr-3 py-1.5 text-white placeholder-white/40 focus:outline-none focus:border-[#8B5CF6]"
               />
             </div>
 
@@ -341,7 +341,7 @@ export default function AdminLeadsCrmPage() {
                   }
                 }}
                 className={`px-2 py-1 rounded bg-white/[0.04] border border-white/[0.06] flex items-center gap-1 ${
-                  sortBy === 'company' ? 'text-[#D4FF3A] border-[#D4FF3A]/30' : ''
+                  sortBy === 'company' ? 'text-[#C4B5FD] border-[#8B5CF6]/30' : ''
                 }`}
               >
                 <span>Company</span>
@@ -356,7 +356,7 @@ export default function AdminLeadsCrmPage() {
                   }
                 }}
                 className={`px-2 py-1 rounded bg-white/[0.04] border border-white/[0.06] flex items-center gap-1 ${
-                  sortBy === 'createdAt' ? 'text-[#D4FF3A] border-[#D4FF3A]/30' : ''
+                  sortBy === 'createdAt' ? 'text-[#C4B5FD] border-[#8B5CF6]/30' : ''
                 }`}
               >
                 <span>Date</span>
@@ -395,10 +395,10 @@ export default function AdminLeadsCrmPage() {
                           onClick={() => setSelectedLeadDrawer(lead)}
                         >
                           <div className="flex items-start justify-between">
-                            <h4 className="font-bold text-white tracking-tight group-hover:text-[#D4FF3A] transition-colors">
+                            <h4 className="font-bold text-white tracking-tight group-hover:text-[#C4B5FD] transition-colors">
                               {lead.company}
                             </h4>
-                            <span className="text-[10px] font-mono text-[#D4FF3A]">{lead.budget}</span>
+                            <span className="text-[10px] font-mono text-[#C4B5FD]">{lead.budget}</span>
                           </div>
 
                           <div className="text-[11px] text-white/50">{lead.name}</div>
@@ -509,7 +509,7 @@ export default function AdminLeadsCrmPage() {
                           onClick={() => setSelectedLeadDrawer(lead)}
                         >
                           <td className="py-3 px-3">
-                            <div className="font-bold text-white hover:text-[#D4FF3A] transition-colors">
+                            <div className="font-bold text-white hover:text-[#C4B5FD] transition-colors">
                               {lead.company}
                             </div>
                             <div className="text-[11px] text-white/50">
@@ -517,7 +517,7 @@ export default function AdminLeadsCrmPage() {
                             </div>
                           </td>
                           <td className="py-3 px-3 font-mono text-white/70">{lead.service}</td>
-                          <td className="py-3 px-3 font-mono text-[#D4FF3A] font-bold">{lead.budget}</td>
+                          <td className="py-3 px-3 font-mono text-[#C4B5FD] font-bold">{lead.budget}</td>
                           <td className="py-3 px-3">
                             <select
                               value={lead.status}
@@ -606,7 +606,7 @@ export default function AdminLeadsCrmPage() {
           <div className="w-full max-w-lg bg-[#0E1013] border-l border-white/[0.12] p-6 overflow-y-auto space-y-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
               <div>
-                <span className="text-[10px] font-mono text-[#D4FF3A] uppercase">Lead Record</span>
+                <span className="text-[10px] font-mono text-[#C4B5FD] uppercase">Lead Record</span>
                 <h2 className="text-xl font-bold text-white tracking-tight">{selectedLeadDrawer.company}</h2>
               </div>
               <button
@@ -621,7 +621,7 @@ export default function AdminLeadsCrmPage() {
             <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-mono text-white/40 block">Current Stage</span>
-                <span className="text-xs font-mono uppercase font-bold text-[#D4FF3A]">
+                <span className="text-xs font-mono uppercase font-bold text-[#C4B5FD]">
                   {selectedLeadDrawer.status.replace('_', ' ')}
                 </span>
               </div>
@@ -636,7 +636,7 @@ export default function AdminLeadsCrmPage() {
                 {selectedLeadDrawer.status !== 'won' && (
                   <button
                     onClick={() => initiateConvert(selectedLeadDrawer)}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-500 text-[#08090A] font-bold flex items-center gap-1 hover:brightness-110"
+                    className="px-3 py-1.5 rounded-lg bg-emerald-500 text-white font-bold flex items-center gap-1 hover:brightness-110"
                   >
                     <span>Convert to Client</span>
                   </button>
@@ -654,7 +654,7 @@ export default function AdminLeadsCrmPage() {
                 </div>
                 <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-1">
                   <span className="text-[10px] font-mono text-white/40 block">Budget Scope</span>
-                  <div className="font-semibold text-[#D4FF3A] font-mono">{selectedLeadDrawer.budget}</div>
+                  <div className="font-semibold text-[#C4B5FD] font-mono">{selectedLeadDrawer.budget}</div>
                 </div>
                 <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-1">
                   <span className="text-[10px] font-mono text-white/40 block">Email Address</span>
@@ -733,7 +733,7 @@ export default function AdminLeadsCrmPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-white/40">Scope Value:</span>
-                <span className="text-[#D4FF3A] font-bold">{leadToConvert.budget}</span>
+                <span className="text-[#C4B5FD] font-bold">{leadToConvert.budget}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-white/40">Target Service:</span>
@@ -755,7 +755,7 @@ export default function AdminLeadsCrmPage() {
               <button
                 type="button"
                 onClick={confirmConvert}
-                className="px-4 py-1.5 rounded-lg bg-emerald-500 text-[#08090A] font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(16,185,129,0.3)]"
+                className="px-4 py-1.5 rounded-lg bg-emerald-500 text-white font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(16,185,129,0.3)]"
               >
                 Confirm Conversion
               </button>
@@ -790,7 +790,7 @@ export default function AdminLeadsCrmPage() {
                     value={leadCompany}
                     onChange={(e) => setLeadCompany(e.target.value)}
                     placeholder="e.g. Radhika Export"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
                 <div>
@@ -801,7 +801,7 @@ export default function AdminLeadsCrmPage() {
                     value={leadName}
                     onChange={(e) => setLeadName(e.target.value)}
                     placeholder="e.g. Kirit Patel"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
               </div>
@@ -814,7 +814,7 @@ export default function AdminLeadsCrmPage() {
                     value={leadEmail}
                     onChange={(e) => setLeadEmail(e.target.value)}
                     placeholder="kirit@radhikaexport.com"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
                 <div>
@@ -824,7 +824,7 @@ export default function AdminLeadsCrmPage() {
                     value={leadPhone}
                     onChange={(e) => setLeadPhone(e.target.value)}
                     placeholder="+91 98251 00000"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
               </div>
@@ -851,7 +851,7 @@ export default function AdminLeadsCrmPage() {
                     value={leadBudget}
                     onChange={(e) => setLeadBudget(e.target.value)}
                     placeholder="₹50,000"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
               </div>
@@ -877,7 +877,7 @@ export default function AdminLeadsCrmPage() {
                     value={leadFollowUp}
                     onChange={(e) => setLeadFollowUp(e.target.value)}
                     placeholder="e.g. In 2 days"
-                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                    className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                   />
                 </div>
               </div>
@@ -889,7 +889,7 @@ export default function AdminLeadsCrmPage() {
                   value={leadNotes}
                   onChange={(e) => setLeadNotes(e.target.value)}
                   placeholder="Key features discussed, customer pain points, technical requirements..."
-                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#D4FF3A]"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
                 />
               </div>
 
@@ -903,7 +903,7 @@ export default function AdminLeadsCrmPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-[#D4FF3A] text-[#08090A] font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(212,255,58,0.25)]"
+                  className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold hover:brightness-110 shadow-[0_4px_16px_rgba(139,92,246,0.25)]"
                 >
                   Save Lead
                 </button>

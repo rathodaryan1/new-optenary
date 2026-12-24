@@ -233,7 +233,7 @@ export const OPTENARY_PROJECTS: ProjectItem[] = [
       'Automated order notification pipeline',
     ],
     image: '/images/work/mehta_dairy_studio.webp',
-    secondaryImage: '/images/work/mehta_dairy_grid.webp',
+    secondaryImage: '/mehtacatlog.png',
     route: '/work/mehta-dairy',
     liveUrl: 'https://mehtadairy.com',
   },

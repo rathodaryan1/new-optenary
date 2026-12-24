@@ -11,7 +11,7 @@ import RwPageTrans from './components/reachwise/RwPageTrans';
 import OptenaryCursor from './components/reachwise/OptenaryCursor';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { AuthProvider, useAuth } from './platform/auth/AuthContext';
-import { RequireAdminOrTeam, RequireClient } from './platform/auth/RouteGuards';
+import { RequireAdminOrTeam, RequireAdminOnly, RequireClient } from './platform/auth/RouteGuards';
 import { PlatformProvider } from './platform/platformContext';
 import { isAppSubdomain, isMainProductionDomain } from './utils/domain';
 
@@ -42,6 +42,17 @@ const ClientOnboardingPage     = lazyWithRetry(() => import('./platform/pages/Cl
 const AdminDashboardPage       = lazyWithRetry(() => import('./platform/pages/AdminDashboardPage'));
 const AdminProjectsPage        = lazyWithRetry(() => import('./platform/pages/AdminProjectsPage'));
 const AdminClientsPage         = lazyWithRetry(() => import('./platform/pages/AdminClientsPage'));
+const AdminBillingPage         = lazyWithRetry(() => import('./platform/pages/AdminBillingPage'));
+const AdminFinanceOverviewPage = lazyWithRetry(() => import('./platform/pages/AdminFinanceOverviewPage'));
+const AdminInvoicesPage        = lazyWithRetry(() => import('./platform/pages/AdminInvoicesPage'));
+const AdminPaymentsPage        = lazyWithRetry(() => import('./platform/pages/AdminPaymentsPage'));
+const AdminMaintenancePage     = lazyWithRetry(() => import('./platform/pages/AdminMaintenancePage'));
+const AdminRemindersPage       = lazyWithRetry(() => import('./platform/pages/AdminRemindersPage'));
+const AdminExpensesPage        = lazyWithRetry(() => import('./platform/pages/AdminExpensesPage'));
+const AdminReportsPage         = lazyWithRetry(() => import('./platform/pages/AdminReportsPage'));
+const AdminQuotationsPage      = lazyWithRetry(() => import('./platform/pages/AdminQuotationsPage'));
+const AdminNotificationsPage   = lazyWithRetry(() => import('./platform/pages/AdminNotificationsPage'));
+const AdminActivityLogsPage    = lazyWithRetry(() => import('./platform/pages/AdminActivityLogsPage'));
 const AdminLeadsCrmPage        = lazyWithRetry(() => import('./platform/pages/AdminLeadsCrmPage'));
 const AdminTasksPage           = lazyWithRetry(() => import('./platform/pages/AdminTasksPage'));
 const AdminTeamPage            = lazyWithRetry(() => import('./platform/pages/AdminTeamPage'));
@@ -217,14 +228,25 @@ function AnimatedRoutes() {
           <Route path="/admin"             element={<RequireAdminOrTeam><PageTransition><AdminDashboardPage /></PageTransition></RequireAdminOrTeam>} />
           <Route path="/admin/leads"       element={<RequireAdminOrTeam><PageTransition><AdminLeadsCrmPage /></PageTransition></RequireAdminOrTeam>} />
           <Route path="/admin/crm"         element={<RequireAdminOrTeam><PageTransition><AdminLeadsCrmPage /></PageTransition></RequireAdminOrTeam>} />
-          <Route path="/admin/clients"     element={<RequireAdminOrTeam><PageTransition><AdminClientsPage /></PageTransition></RequireAdminOrTeam>} />
-          <Route path="/admin/projects"    element={<RequireAdminOrTeam><PageTransition><AdminProjectsPage /></PageTransition></RequireAdminOrTeam>} />
-          <Route path="/admin/tasks"       element={<RequireAdminOrTeam><PageTransition><AdminTasksPage /></PageTransition></RequireAdminOrTeam>} />
-          <Route path="/admin/team"        element={<RequireAdminOrTeam><PageTransition><AdminTeamPage /></PageTransition></RequireAdminOrTeam>} />
-          <Route path="/admin/updates"     element={<RequireAdminOrTeam><PageTransition><AdminUpdatesPage /></PageTransition></RequireAdminOrTeam>} />
-          <Route path="/admin/files"       element={<RequireAdminOrTeam><PageTransition><AdminFilesPage /></PageTransition></RequireAdminOrTeam>} />
-          <Route path="/admin/analytics"   element={<RequireAdminOrTeam><PageTransition><AdminAnalyticsPage /></PageTransition></RequireAdminOrTeam>} />
-          <Route path="/admin/settings"    element={<RequireAdminOrTeam><PageTransition><AdminSettingsPage /></PageTransition></RequireAdminOrTeam>} />
+          <Route path="/admin/clients"       element={<RequireAdminOrTeam><PageTransition><AdminClientsPage /></PageTransition></RequireAdminOrTeam>} />
+          <Route path="/admin/billing"       element={<RequireAdminOnly><PageTransition><AdminBillingPage /></PageTransition></RequireAdminOnly>} />
+          <Route path="/admin/finance"       element={<RequireAdminOnly><PageTransition><AdminFinanceOverviewPage /></PageTransition></RequireAdminOnly>} />
+          <Route path="/admin/invoices"      element={<RequireAdminOnly><PageTransition><AdminInvoicesPage /></PageTransition></RequireAdminOnly>} />
+          <Route path="/admin/payments"      element={<RequireAdminOnly><PageTransition><AdminPaymentsPage /></PageTransition></RequireAdminOnly>} />
+          <Route path="/admin/maintenance"   element={<RequireAdminOnly><PageTransition><AdminMaintenancePage /></PageTransition></RequireAdminOnly>} />
+          <Route path="/admin/reminders"     element={<RequireAdminOnly><PageTransition><AdminRemindersPage /></PageTransition></RequireAdminOnly>} />
+          <Route path="/admin/expenses"      element={<RequireAdminOnly><PageTransition><AdminExpensesPage /></PageTransition></RequireAdminOnly>} />
+          <Route path="/admin/reports"       element={<RequireAdminOnly><PageTransition><AdminReportsPage /></PageTransition></RequireAdminOnly>} />
+          <Route path="/admin/quotations"    element={<RequireAdminOnly><PageTransition><AdminQuotationsPage /></PageTransition></RequireAdminOnly>} />
+          <Route path="/admin/notifications" element={<RequireAdminOrTeam><PageTransition><AdminNotificationsPage /></PageTransition></RequireAdminOrTeam>} />
+          <Route path="/admin/activity-logs" element={<RequireAdminOrTeam><PageTransition><AdminActivityLogsPage /></PageTransition></RequireAdminOrTeam>} />
+          <Route path="/admin/projects"      element={<RequireAdminOrTeam><PageTransition><AdminProjectsPage /></PageTransition></RequireAdminOrTeam>} />
+          <Route path="/admin/tasks"         element={<RequireAdminOrTeam><PageTransition><AdminTasksPage /></PageTransition></RequireAdminOrTeam>} />
+          <Route path="/admin/team"          element={<RequireAdminOrTeam><PageTransition><AdminTeamPage /></PageTransition></RequireAdminOrTeam>} />
+          <Route path="/admin/updates"       element={<RequireAdminOrTeam><PageTransition><AdminUpdatesPage /></PageTransition></RequireAdminOrTeam>} />
+          <Route path="/admin/files"         element={<RequireAdminOrTeam><PageTransition><AdminFilesPage /></PageTransition></RequireAdminOrTeam>} />
+          <Route path="/admin/analytics"     element={<RequireAdminOrTeam><PageTransition><AdminAnalyticsPage /></PageTransition></RequireAdminOrTeam>} />
+          <Route path="/admin/settings"      element={<RequireAdminOnly><PageTransition><AdminSettingsPage /></PageTransition></RequireAdminOnly>} />
 
           {/* 404 */}
           <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
