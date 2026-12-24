@@ -36,7 +36,7 @@ import {
   BadgeIndianRupee,
 } from 'lucide-react';
 import { usePlatform } from '../platformContext';
-import { useAuth, DEMO_USERS } from '../auth/AuthContext';
+import { useAuth } from '../auth/AuthContext';
 import AIAssistantModal from './AIAssistantModal';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { getMainSiteUrl } from '../../utils/domain';
@@ -75,7 +75,7 @@ export default function PlatformLayout({
     exportDatabaseJSON,
   } = usePlatform();
 
-  const { currentUser, role, logout, loginAsRole, loginAsDemo } = useAuth();
+  const { currentUser, role, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -517,72 +517,24 @@ export default function PlatformLayout({
                   </div>
                 </div>
 
-                {/* Role Switcher */}
-                <div className="space-y-1">
+                {/* Authenticated Session Summary */}
+                <div className="space-y-1.5">
                   <div className="px-2 py-1 text-[10px] font-mono text-white/40 uppercase tracking-wider">
-                    Switch Role Workspace
+                    Authenticated Session
                   </div>
-                  <button
-                    onClick={() => {
-                      loginAsDemo('admin');
-                      setDemoDropdownOpen(false);
-                      navigate('/admin');
-                    }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between ${
-                      role === 'admin'
-                        ? 'bg-[#8B5CF6]/15 text-[#C4B5FD]'
-                        : 'text-white/80 hover:bg-white/[0.05]'
-                    }`}
-                  >
-                    <span>{DEMO_USERS.admin.name}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10">Admin</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      loginAsDemo('team');
-                      setDemoDropdownOpen(false);
-                      navigate('/admin');
-                    }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between ${
-                      role === 'team'
-                        ? 'bg-[#8B5CF6]/15 text-[#C4B5FD]'
-                        : 'text-white/80 hover:bg-white/[0.05]'
-                    }`}
-                  >
-                    <span>{DEMO_USERS.team.name}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10">Staff</span>
-                  </button>
-
-                  {clients.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => {
-                        loginAsRole({
-                          id: `usr-${c.id}`,
-                          email: c.email,
-                          name: c.company,
-                          role: 'client',
-                          clientId: c.id,
-                          companyName: c.company,
-                          avatar: c.company.slice(0, 2).toUpperCase(),
-                        });
-                        setCurrentClientId(c.id);
-                        setDemoDropdownOpen(false);
-                        navigate('/portal');
-                      }}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between ${
-                        role === 'client' && currentUser?.clientId === c.id
-                          ? 'bg-[#8B5CF6]/15 text-[#C4B5FD]'
-                          : 'text-white/80 hover:bg-white/[0.05]'
-                      }`}
-                    >
-                      <span className="truncate">{c.company}</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
-                        Client
-                      </span>
-                    </button>
-                  ))}
+                  <div className="px-2.5 py-2 rounded-lg bg-[#8B5CF6]/10 border border-[#8B5CF6]/20 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-white truncate">
+                        {currentUser?.name}
+                      </div>
+                      <div className="text-[10px] text-white/50 truncate">
+                        {currentUser?.email}
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#8B5CF6]/20 text-[#C4B5FD] shrink-0 uppercase">
+                      {role === 'admin' ? 'Founder' : role === 'team' ? 'Staff' : 'Client'}
+                    </span>
+                  </div>
                 </div>
 
                 {role === 'admin' && (

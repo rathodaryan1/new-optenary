@@ -1,5 +1,9 @@
 import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin';
 import { getSupabaseAdmin, parseJsonBody } from '../_lib/supabaseAdmin';
+import {
+  renderBillingNoticeEmailHtml,
+  type BillingNoticeMeta,
+} from '../_lib/emailTemplate';
 
 interface SendReminderRequest {
   invoiceId?: string;
@@ -7,6 +11,10 @@ interface SendReminderRequest {
   reminderId?: string;
   clientId: string;
   recipientEmail?: string;
+  recipientName?: string;
+  companyName?: string;
+  portalUrl?: string;
+  meta?: BillingNoticeMeta;
   channel: 'email' | 'both' | 'in_app';
   subject: string;
   message: string;
@@ -29,7 +37,12 @@ export async function dispatchChannelMessages(params: SendReminderRequest): Prom
   // 1. EMAIL PROVIDER (Resend API first, else configured Email Webhook)
   if (wantsEmail) {
     const resendKey = process.env.RESEND_API_KEY;
-    const fromAddr = process.env.EMAIL_FROM_ADDRESS || 'Optenary Billing <billing@optenary.in>';
+    const rawFrom = (process.env.EMAIL_FROM_ADDRESS || 'billing@optenary.in').trim();
+    const fromAddr = rawFrom.includes('<') ? rawFrom : `Optenary Billing <${rawFrom}>`;
+    const replyToAddr = rawFrom.includes('<')
+      ? rawFrom.match(/<([^>]+)>/)?.[1] || 'billing@optenary.in'
+      : rawFrom;
+
     if (!params.recipientEmail) {
       results.push({
         channel: 'email',
@@ -48,8 +61,17 @@ export async function dispatchChannelMessages(params: SendReminderRequest): Prom
           body: JSON.stringify({
             from: fromAddr,
             to: [params.recipientEmail],
+            reply_to: replyToAddr,
             subject: params.subject,
             text: params.message,
+            html: renderBillingNoticeEmailHtml({
+              subject: params.subject,
+              message: params.message,
+              recipientName: params.recipientName,
+              companyName: params.companyName,
+              portalUrl: params.portalUrl,
+              meta: params.meta,
+            }),
           }),
         });
         const data = (await resp.json()) as { id?: string; message?: string };

@@ -43,7 +43,7 @@ export default function AdminRemindersPage() {
   const [manualChannel, setManualChannel] = useState<ReminderChannel>('both');
   const [manualTemplate, setManualTemplate] = useState<ReminderTemplateType>('due_soon');
   const [manualCustom, setManualCustom] = useState('');
-  const [launchBrowserDraft, setLaunchBrowserDraft] = useState(true);
+  const [launchBrowserDraft, setLaunchBrowserDraft] = useState(false);
 
   const clientInvoices = useMemo(
     () =>
@@ -205,9 +205,11 @@ export default function AdminRemindersPage() {
                               clientId: rem.clientId,
                               channel: 'both',
                               templateType: rem.scheduleOffsetDays > 0 ? 'overdue' : 'due_soon',
-                              launchBrowserFallback: true,
+                              launchBrowserFallback: false,
                             });
-                            if (log) setFeedback(`Dispatched ${log.channel} → ${log.status}`);
+                            if (log) {
+                              setFeedback(`${log.status.toUpperCase()}: ${log.providerNote || ''}`);
+                            }
                           }}
                           className="px-2.5 py-1.5 rounded-lg bg-[#8B5CF6] text-white font-semibold flex items-center gap-1"
                         >

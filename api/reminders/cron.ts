@@ -145,8 +145,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         continue;
       }
 
-      const subject = `Payment Reminder: ${inv.invoice_number} (${rem.rule_label})`;
-      const message = `Hello ${client?.name || 'Client'}, reminder regarding invoice ${inv.invoice_number} (${inv.title}) for ${inv.currency} ${inv.balance_due} due on ${inv.due_date}. Pay online securely inside your Optenary Client Portal: https://app.optenary.in/portal`;
+      const isOverdue = Number(rem.schedule_offset_days || 0) > 0 || inv.status === 'overdue';
+      const subject = isOverdue
+        ? `Overdue Payment Notice — ${inv.invoice_number}`
+        : `Payment Due Notice — ${inv.invoice_number} (Due ${inv.due_date})`;
+      const amountFormatted = `${inv.currency === 'USD' ? '$' : '₹'}${Number(inv.balance_due || 0).toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+      const message = isOverdue
+        ? `This is a formal notice that invoice ${inv.invoice_number} (${inv.title}) with an outstanding balance of ${amountFormatted} was due on ${inv.due_date}. Please complete payment at your earliest convenience via the Optenary Client Portal.`
+        : `This is a courtesy billing notice that invoice ${inv.invoice_number} (${inv.title}) for ${amountFormatted} is due on ${inv.due_date}. You can inspect the invoice breakdown and pay online via your Optenary Client Portal.`;
 
       const dispatchResults = await dispatchChannelMessages({
         invoiceId: inv.id,
@@ -154,6 +163,21 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         reminderId: rem.id,
         clientId: rem.client_id,
         recipientEmail: client?.email,
+        recipientName: client?.name,
+        companyName: client?.company,
+        portalUrl: 'https://optenary.in/portal',
+        meta: {
+          badgeLabel: isOverdue ? 'OVERDUE NOTICE' : 'PAYMENT DUE',
+          badgeTone: isOverdue ? 'red' : 'amber',
+          referenceLabel: 'Invoice Number',
+          referenceValue: `${inv.invoice_number} — ${inv.title}`,
+          amountFormatted,
+          dueDate: inv.due_date,
+          billingCycle: String(inv.category || 'INVOICE').toUpperCase(),
+          upiId: settings?.upi_id || undefined,
+          upiPayeeName: settings?.upi_payee_name || undefined,
+          supportPhone: settings?.company_phone || undefined,
+        },
         channel: 'both',
         subject,
         message,

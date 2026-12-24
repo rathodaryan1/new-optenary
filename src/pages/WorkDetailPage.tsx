@@ -27,52 +27,6 @@ interface CaseStudyDetail {
 }
 
 const CASE_STUDIES: Record<string, CaseStudyDetail> = {
-  'urban-nest': {
-    slug: 'urban-nest',
-    title: 'Urban Nest',
-    subtitle: 'Full-Stack Multi-Property PG & Hostel Management SaaS Platform',
-    industry: 'Property & Real Estate Operations',
-    category: 'SaaS Platform & Operational Dashboard',
-    liveUrl: 'https://urbannest1.vercel.app',
-    image: '/images/work/urban_nest_studio.webp',
-    secondaryImage: '/images/pg_management.webp',
-    background:
-      'Urban Nest required an integrated digital platform to replace fragmented manual spreadsheets used for room inventory, tenant onboarding, and monthly rent management across properties.',
-    challenge:
-      'Managing room-by-room bed availability, resident KYC records, and recurring monthly billing manually led to delays and visibility gaps for property operators.',
-    solution:
-      'Optenary designed and developed a structured web application powered by React, TypeScript, Supabase, and PostgreSQL, unifying room occupancy tracking, resident management, and admin workflows.',
-    stack: ['React', 'TypeScript', 'Supabase', 'PostgreSQL', 'Tailwind CSS'],
-    capabilities: [
-      'Property, room, and bed inventory management',
-      'Tenant profile onboarding and occupancy status tracking',
-      'Role-based administrative dashboard with real-time sync',
-      'Responsive mobile and desktop operational interface',
-    ],
-  },
-  'vishal-masala': {
-    slug: 'vishal-masala',
-    title: 'Vishal Masala',
-    subtitle: 'Direct-to-Consumer Spices & FMCG Storefront',
-    industry: 'FMCG & Spices Retail',
-    category: 'D2C E-Commerce Storefront',
-    liveUrl: 'https://vishalmasala.vercel.app',
-    image: '/images/work/vishal_masala_studio.webp',
-    secondaryImage: '/images/vishal_masala.webp',
-    background:
-      'Vishal Masala set out to bring its regional spice blends and authentic masala packs directly to retail buyers through a clean, accessible online storefront.',
-    challenge:
-      'Customers browsing on mobile phones needed an intuitive way to compare pack sizes, understand product categories, and initiate purchases without unnecessary checkout friction.',
-    solution:
-      'Optenary engineered a mobile-first React commerce interface with clear category navigation, clean pack presentation, and straightforward order initiation.',
-    stack: ['React', 'TypeScript', 'Tailwind CSS'],
-    capabilities: [
-      'Mobile-first product discovery and category filtering',
-      'Variant and pack-weight product cards',
-      'Clean responsive layout across smartphones and desktops',
-      'Fast static delivery with structured SEO tags',
-    ],
-  },
   'shree-enterprise': {
     slug: 'shree-enterprise',
     title: 'Shree Enterprise',
@@ -80,8 +34,8 @@ const CASE_STUDIES: Record<string, CaseStudyDetail> = {
     industry: 'Industrial Manufacturing & Engineering',
     category: 'B2B Industrial Web Platform',
     liveUrl: 'https://shreeenterprisebhavnagar.com',
-    image: '/images/work/shree_enterprise_studio.webp',
-    secondaryImage: '/images/shree_enterprise.webp',
+    image: '/shree-enterprise-image.jpeg',
+    secondaryImage: '/shree-enterprise-image.jpeg',
     background:
       'Shree Enterprise, an industrial machinery manufacturer in Bhavnagar, Gujarat, needed an authoritative digital catalog to present technical machinery specifications cleanly to B2B buyers.',
     challenge:
@@ -94,29 +48,6 @@ const CASE_STUDIES: Record<string, CaseStudyDetail> = {
       'Detailed technical specifications layout',
       'Direct B2B inquiry and quote request flow',
       'Clean semantic structure for industrial search visibility',
-    ],
-  },
-  laalo: {
-    slug: 'laalo',
-    title: 'Laalo',
-    subtitle: 'Interactive Web Showcase & Audience Information Platform',
-    industry: 'Entertainment & Digital Showcase',
-    category: 'Custom Web Platform',
-    liveUrl: 'https://laalo-movie.vercel.app',
-    image: '/images/work/laalo_studio.webp',
-    secondaryImage: '/images/laalo.webp',
-    background:
-      'Laalo required a dedicated, responsive website to present cast profiles, release details, media announcements, and visitor information ahead of audience campaigns.',
-    challenge:
-      'Promotional spikes drive simultaneous mobile visitors who expect immediate page loads, legible cast credits, and smooth navigation on cellular connections.',
-    solution:
-      'Optenary engineered a clean React and TypeScript web platform featuring responsive editorial sections, lightweight transitions, and structured release details.',
-    stack: ['React', 'TypeScript', 'Tailwind CSS', 'Framer Motion'],
-    capabilities: [
-      'Responsive cast, synopsis, and release showcase sections',
-      'Fast asset delivery tuned for mobile visitors',
-      'Clean interface transitions respecting reduced motion settings',
-      'Structured social preview and SEO metadata',
     ],
   },
 };

@@ -20,7 +20,14 @@ import {
   X,
   BellRing,
   Activity,
+  KeyRound,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  Copy,
+  Check,
 } from 'lucide-react';
+import { useAuth, generateStrongPassword } from '../auth/AuthContext';
 import { usePlatform } from '../platformContext';
 import PlatformLayout from '../components/PlatformLayout';
 import type { Client } from '../types';
@@ -61,6 +68,7 @@ export default function AdminClientsPage() {
   } = usePlatform();
 
   const navigate = useNavigate();
+  const { provisionUserCredentials, getProvisionedEmails } = useAuth();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<
@@ -84,6 +92,17 @@ export default function AdminClientsPage() {
   const [newGstin, setNewGstin] = useState('');
   const [newTotalValue, setNewTotalValue] = useState('₹40,000');
   const [newNotes, setNewNotes] = useState('');
+  const [newPortalPassword, setNewPortalPassword] = useState('');
+  const [showNewPortalPassword, setShowNewPortalPassword] = useState(false);
+
+  // Portal Credentials Provisioning Modal (Admin Only)
+  const [passwordModalClient, setPasswordModalClient] = useState<Client | null>(null);
+  const [portalEmailInput, setPortalEmailInput] = useState('');
+  const [portalPasswordInput, setPortalPasswordInput] = useState('');
+  const [showPortalPassword, setShowPortalPassword] = useState(false);
+  const [savingCredentials, setSavingCredentials] = useState(false);
+  const [credentialError, setCredentialError] = useState<string | null>(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
 
   // Quick Communication & Internal Note inputs
   const [msgSubject, setMsgSubject] = useState('');
@@ -174,6 +193,8 @@ export default function AdminClientsPage() {
     setNewGstin('');
     setNewTotalValue('₹40,000');
     setNewNotes('');
+    setNewPortalPassword('');
+    setShowNewPortalPassword(false);
     setShowAddModal(true);
   };
 
@@ -192,7 +213,61 @@ export default function AdminClientsPage() {
     setShowAddModal(true);
   };
 
-  const handleSaveClient = (e: React.FormEvent) => {
+  const openPasswordModal = (client: Client) => {
+    setPasswordModalClient(client);
+    setPortalEmailInput(client.email || '');
+    setPortalPasswordInput('');
+    setShowPortalPassword(false);
+    setCredentialError(null);
+    setCopiedCreds(false);
+  };
+
+  const handleSavePortalCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordModalClient) return;
+    setCredentialError(null);
+    const trimmedEmail = portalEmailInput.trim().toLowerCase();
+    if (!trimmedEmail || portalPasswordInput.trim().length < 6) {
+      setCredentialError('Provide a valid email and a password of at least 6 characters.');
+      return;
+    }
+
+    setSavingCredentials(true);
+    try {
+      if (trimmedEmail !== (passwordModalClient.email || '').trim().toLowerCase()) {
+        updateClient(passwordModalClient.id, { email: trimmedEmail });
+      }
+      const res = await provisionUserCredentials({
+        email: trimmedEmail,
+        password: portalPasswordInput.trim(),
+        fullName: passwordModalClient.company || passwordModalClient.name,
+        role: 'client',
+        clientId: passwordModalClient.id,
+      });
+      if (!res.ok) {
+        setCredentialError(res.message);
+        return;
+      }
+      setActionFeedback(res.message);
+      setPasswordModalClient(null);
+    } finally {
+      setSavingCredentials(false);
+    }
+  };
+
+  const handleCopyCredentials = async () => {
+    if (!portalEmailInput.trim() || !portalPasswordInput.trim()) return;
+    const text = `Optenary Client Portal Login\nEmail: ${portalEmailInput.trim()}\nPassword: ${portalPasswordInput.trim()}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCreds(true);
+      setTimeout(() => setCopiedCreds(false), 2500);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  const handleSaveClient = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newClientName.trim() || !newCompanyName.trim()) return;
 
@@ -224,6 +299,17 @@ export default function AdminClientsPage() {
         status: 'active',
       });
       setSelectedClientId(created.id);
+
+      if (role === 'admin' && newEmail.trim() && newPortalPassword.trim().length >= 6) {
+        const res = await provisionUserCredentials({
+          email: newEmail.trim(),
+          password: newPortalPassword.trim(),
+          fullName: newCompanyName.trim() || newClientName.trim(),
+          role: 'client',
+          clientId: created.id,
+        });
+        setActionFeedback(res.message);
+      }
     }
 
     setShowAddModal(false);
@@ -266,11 +352,11 @@ export default function AdminClientsPage() {
           : unpaidInv
           ? 'due_soon'
           : 'maintenance_renewal',
-      launchBrowserFallback: true,
+      launchBrowserFallback: false,
     });
     setActionFeedback(
       log
-        ? `Reminder dispatched (${log.status}) to ${selectedClient.company}.`
+        ? `${log.status.toUpperCase()}: ${log.providerNote || `Reminder sent to ${selectedClient.email}`}`
         : 'Unable to dispatch reminder for settled invoice.'
     );
   };
@@ -489,6 +575,19 @@ export default function AdminClientsPage() {
                       >
                         <BellRing className="w-3.5 h-3.5 text-amber-300" />
                         <span>Send Reminder</span>
+                      </button>
+                      <button
+                        onClick={() => openPasswordModal(selectedClient)}
+                        className="px-3 py-1.5 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/35 text-[#E9D5FF] text-xs font-semibold flex items-center gap-1.5"
+                      >
+                        <KeyRound className="w-3.5 h-3.5 text-[#C4B5FD]" />
+                        <span>
+                          {getProvisionedEmails().includes(
+                            (selectedClient.email || '').trim().toLowerCase()
+                          )
+                            ? 'Reset Portal Password'
+                            : 'Create Portal Password'}
+                        </span>
                       </button>
                     </>
                   )}
@@ -866,6 +965,42 @@ export default function AdminClientsPage() {
                 <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Estimated Account Value</label>
                 <input value={newTotalValue} onChange={(e) => setNewTotalValue(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
               </div>
+              {!editingClient && role === 'admin' && (
+                <div className="sm:col-span-2 pt-2 border-t border-white/[0.08] space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-mono uppercase text-[#C4B5FD]">
+                      Initial Client Portal Password (Optional)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewPortalPassword(generateStrongPassword());
+                        setShowNewPortalPassword(true);
+                      }}
+                      className="text-[10px] font-mono text-[#C4B5FD] hover:underline flex items-center gap-1"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      Generate Password
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type={showNewPortalPassword ? 'text' : 'password'}
+                      value={newPortalPassword}
+                      onChange={(e) => setNewPortalPassword(e.target.value)}
+                      placeholder="Min 6 characters (can also be set later)"
+                      className="w-full px-3 py-2 pr-9 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPortalPassword(!showNewPortalPassword)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-white"
+                    >
+                      {showNewPortalPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
@@ -873,6 +1008,120 @@ export default function AdminClientsPage() {
               <button type="submit" className="px-5 py-2 rounded-xl bg-[#8B5CF6] text-white text-xs font-bold">
                 {editingClient ? 'Save Changes' : 'Create Client'}
               </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Client Portal Password Provisioning Modal */}
+      {passwordModalClient && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSavePortalCredentials}
+            className="w-full max-w-md bg-[#110F1C] border border-[#8B5CF6]/35 rounded-2xl p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[#C4B5FD]" />
+                <h3 className="text-base font-bold text-white">Client Portal Credentials</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPasswordModalClient(null)}
+                className="text-white/50 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-white/60">
+              Set or reset the login email and password for <strong>{passwordModalClient.company}</strong>. Only administrators can issue or change client portal passwords.
+            </p>
+
+            {credentialError && (
+              <div className="p-2.5 rounded-xl bg-red-500/15 border border-red-500/35 text-xs text-red-200">
+                {credentialError}
+              </div>
+            )}
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">
+                  Client Login Email
+                </label>
+                <input
+                  required
+                  type="email"
+                  value={portalEmailInput}
+                  onChange={(e) => setPortalEmailInput(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[10px] font-mono uppercase text-white/50">
+                    New Portal Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPortalPasswordInput(generateStrongPassword());
+                      setShowPortalPassword(true);
+                    }}
+                    className="text-[10px] font-mono text-[#C4B5FD] hover:underline flex items-center gap-1"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    Generate Strong
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    required
+                    type={showPortalPassword ? 'text' : 'password'}
+                    value={portalPasswordInput}
+                    onChange={(e) => setPortalPasswordInput(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full px-3 py-2 pr-9 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPortalPassword(!showPortalPassword)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-white"
+                  >
+                    {showPortalPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2">
+              <button
+                type="button"
+                onClick={handleCopyCredentials}
+                disabled={!portalEmailInput.trim() || portalPasswordInput.trim().length < 6}
+                className="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.09] disabled:opacity-40 text-xs text-white/80 flex items-center gap-1.5"
+              >
+                {copiedCreds ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedCreds ? 'Copied' : 'Copy Login'}</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPasswordModalClient(null)}
+                  className="px-4 py-2 rounded-xl bg-white/[0.06] text-xs text-white/70"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCredentials}
+                  className="px-5 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-50 text-white text-xs font-bold"
+                >
+                  {savingCredentials ? 'Saving...' : 'Save Password'}
+                </button>
+              </div>
             </div>
           </form>
         </div>

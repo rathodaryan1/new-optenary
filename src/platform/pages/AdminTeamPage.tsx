@@ -7,7 +7,14 @@ import {
   Trash2,
   Edit2,
   X,
+  KeyRound,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  Copy,
+  Check,
 } from 'lucide-react';
+import { useAuth, generateStrongPassword } from '../auth/AuthContext';
 import { usePlatform } from '../platformContext';
 import PlatformLayout from '../components/PlatformLayout';
 import type { TeamMember } from '../types';
@@ -15,6 +22,7 @@ import type { TeamMember } from '../types';
 export default function AdminTeamPage() {
   const { teamMembers, tasks, projects, addTeamMember, updateTeamMember, deleteTeamMember } =
     usePlatform();
+  const { role, provisionUserCredentials, getProvisionedEmails } = useAuth();
 
   const [showModal, setShowModal] = useState(false);
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
@@ -25,6 +33,18 @@ export default function AdminTeamPage() {
   const [email, setEmail] = useState('');
   const [roleTitle, setRoleTitle] = useState('');
   const [department, setDepartment] = useState('Engineering');
+  const [memberPassword, setMemberPassword] = useState('');
+  const [showMemberPassword, setShowMemberPassword] = useState(false);
+  const [teamFeedback, setTeamFeedback] = useState<string | null>(null);
+
+  // Dedicated Staff Password Modal
+  const [passwordModalMember, setPasswordModalMember] = useState<TeamMember | null>(null);
+  const [staffEmailInput, setStaffEmailInput] = useState('');
+  const [staffPasswordInput, setStaffPasswordInput] = useState('');
+  const [showStaffPassword, setShowStaffPassword] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [copiedStaffCreds, setCopiedStaffCreds] = useState(false);
 
   const openCreateModal = () => {
     setEditingMember(null);
@@ -32,6 +52,8 @@ export default function AdminTeamPage() {
     setEmail('');
     setRoleTitle('');
     setDepartment('Engineering');
+    setMemberPassword('');
+    setShowMemberPassword(false);
     setShowModal(true);
   };
 
@@ -41,12 +63,25 @@ export default function AdminTeamPage() {
     setEmail(member.email);
     setRoleTitle(member.roleTitle);
     setDepartment(member.department);
+    setMemberPassword('');
+    setShowMemberPassword(false);
     setShowModal(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const openPasswordModal = (member: TeamMember) => {
+    setPasswordModalMember(member);
+    setStaffEmailInput(member.email);
+    setStaffPasswordInput('');
+    setShowStaffPassword(false);
+    setPasswordError(null);
+    setCopiedStaffCreds(false);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) return;
+
+    let targetMemberId = editingMember?.id;
 
     if (editingMember) {
       updateTeamMember(editingMember.id, {
@@ -56,16 +91,73 @@ export default function AdminTeamPage() {
         department,
       });
     } else {
-      addTeamMember({
+      const created = addTeamMember({
         name: name.trim(),
         email: email.trim(),
         roleTitle: roleTitle.trim() || 'Software Engineer',
         department,
         avatarUrl: name.trim().slice(0, 2).toUpperCase(),
       });
+      targetMemberId = created.id;
+    }
+
+    if (role === 'admin' && memberPassword.trim().length >= 6) {
+      const res = await provisionUserCredentials({
+        email: email.trim(),
+        password: memberPassword.trim(),
+        fullName: name.trim(),
+        role: 'team',
+        teamMemberId: targetMemberId,
+      });
+      setTeamFeedback(res.message);
     }
 
     setShowModal(false);
+  };
+
+  const handleSaveStaffCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordModalMember) return;
+    setPasswordError(null);
+    const trimmedEmail = staffEmailInput.trim().toLowerCase();
+    if (!trimmedEmail || staffPasswordInput.trim().length < 6) {
+      setPasswordError('Enter a valid email and password of at least 6 characters.');
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      if (trimmedEmail !== passwordModalMember.email.trim().toLowerCase()) {
+        updateTeamMember(passwordModalMember.id, { email: trimmedEmail });
+      }
+      const res = await provisionUserCredentials({
+        email: trimmedEmail,
+        password: staffPasswordInput.trim(),
+        fullName: passwordModalMember.name,
+        role: 'team',
+        teamMemberId: passwordModalMember.id,
+      });
+      if (!res.ok) {
+        setPasswordError(res.message);
+        return;
+      }
+      setTeamFeedback(res.message);
+      setPasswordModalMember(null);
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const handleCopyStaffCreds = async () => {
+    if (!staffEmailInput.trim() || !staffPasswordInput.trim()) return;
+    const text = `Optenary Staff Login\nEmail: ${staffEmailInput.trim()}\nPassword: ${staffPasswordInput.trim()}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedStaffCreds(true);
+      setTimeout(() => setCopiedStaffCreds(false), 2500);
+    } catch {
+      // Clipboard blocked
+    }
   };
 
   return (
@@ -83,6 +175,15 @@ export default function AdminTeamPage() {
       }
     >
       <div className="space-y-6">
+        {teamFeedback && (
+          <div className="p-3 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/35 text-xs text-[#E9D5FF] flex items-center justify-between">
+            <span>{teamFeedback}</span>
+            <button onClick={() => setTeamFeedback(null)} className="text-white/60 hover:text-white">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Team Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {teamMembers.map((member) => {
@@ -110,6 +211,15 @@ export default function AdminTeamPage() {
                     </div>
 
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {role === 'admin' && (
+                        <button
+                          onClick={() => openPasswordModal(member)}
+                          className="p-1 rounded bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/30 text-[#C4B5FD]"
+                          title="Set / Reset Login Password"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       <button
                         onClick={() => openEditModal(member)}
                         className="p-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-white/70"
@@ -170,6 +280,19 @@ export default function AdminTeamPage() {
                       style={{ width: `${workloadPct}%` }}
                     />
                   </div>
+                  {role === 'admin' && (
+                    <button
+                      onClick={() => openPasswordModal(member)}
+                      className="w-full mt-2 py-1.5 px-2.5 rounded-lg bg-[#8B5CF6]/12 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#E9D5FF] text-[10px] font-mono flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <KeyRound className="w-3 h-3" />
+                      <span>
+                        {getProvisionedEmails().includes(member.email.trim().toLowerCase())
+                          ? 'Reset Staff Password'
+                          : 'Set Staff Password'}
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -245,6 +368,43 @@ export default function AdminTeamPage() {
                 </select>
               </div>
 
+              {role === 'admin' && (
+                <div className="pt-2 border-t border-white/[0.08]">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-white/70">
+                      {editingMember ? 'Reset Staff Login Password (Optional)' : 'Staff Login Password (Optional)'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMemberPassword(generateStrongPassword());
+                        setShowMemberPassword(true);
+                      }}
+                      className="text-[10px] font-mono text-[#C4B5FD] hover:underline flex items-center gap-1"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      Generate Password
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type={showMemberPassword ? 'text' : 'password'}
+                      value={memberPassword}
+                      onChange={(e) => setMemberPassword(e.target.value)}
+                      placeholder="Min 6 characters (Admin-only)"
+                      className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 pr-9 text-white font-mono focus:outline-none focus:border-[#8B5CF6]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowMemberPassword(!showMemberPassword)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-white"
+                    >
+                      {showMemberPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.08]">
                 <button
                   type="button"
@@ -262,6 +422,114 @@ export default function AdminTeamPage() {
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* Dedicated Staff Password Modal */}
+      {passwordModalMember && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveStaffCredentials}
+            className="w-full max-w-md bg-[#0E1013] border border-[#8B5CF6]/35 rounded-2xl p-6 shadow-2xl space-y-4 text-xs"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[#C4B5FD]" />
+                <h3 className="text-base font-bold text-white">Staff Login Credentials</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPasswordModalMember(null)}
+                className="p-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-white/60"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-white/65 leading-relaxed">
+              Set or update portal login email and password for <strong className="text-white">{passwordModalMember.name}</strong>.
+            </p>
+
+            {passwordError && (
+              <div className="p-2.5 rounded-xl bg-red-500/15 border border-red-500/35 text-red-200">
+                {passwordError}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-white/70 mb-1">Staff Email *</label>
+              <input
+                type="email"
+                required
+                value={staffEmailInput}
+                onChange={(e) => setStaffEmailInput(e.target.value)}
+                className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#8B5CF6]"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-white/70">New Password *</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStaffPasswordInput(generateStrongPassword());
+                    setShowStaffPassword(true);
+                  }}
+                  className="text-[10px] font-mono text-[#C4B5FD] hover:underline flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  Generate Strong
+                </button>
+              </div>
+              <div className="relative">
+                <input
+                  type={showStaffPassword ? 'text' : 'password'}
+                  required
+                  value={staffPasswordInput}
+                  onChange={(e) => setStaffPasswordInput(e.target.value)}
+                  placeholder="Min 6 characters"
+                  className="w-full bg-[#111316] border border-white/[0.1] rounded-xl px-3 py-2 pr-9 text-white font-mono focus:outline-none focus:border-[#8B5CF6]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowStaffPassword(!showStaffPassword)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-white"
+                >
+                  {showStaffPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-white/[0.08]">
+              <button
+                type="button"
+                onClick={handleCopyStaffCreds}
+                disabled={!staffEmailInput.trim() || staffPasswordInput.trim().length < 6}
+                className="px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-40 text-white/80 flex items-center gap-1.5"
+              >
+                {copiedStaffCreds ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedStaffCreds ? 'Copied' : 'Copy Login'}</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPasswordModalMember(null)}
+                  className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-white/70"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className="px-4 py-1.5 rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-50 text-white font-bold"
+                >
+                  {savingPassword ? 'Saving...' : 'Save Password'}
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
 

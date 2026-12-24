@@ -33,10 +33,7 @@ const routes = [
   // Portfolio & Case Studies (canonical primary URLs)
   { path: '/work', priority: '0.9', changefreq: 'weekly', lastmod: today },
   { path: '/work/mehta-dairy', priority: '0.8', changefreq: 'monthly', lastmod: today },
-  { path: '/work/urban-nest', priority: '0.8', changefreq: 'monthly', lastmod: today },
-  { path: '/work/vishal-masala', priority: '0.8', changefreq: 'monthly', lastmod: today },
   { path: '/work/shree-enterprise', priority: '0.8', changefreq: 'monthly', lastmod: today },
-  { path: '/work/laalo', priority: '0.8', changefreq: 'monthly', lastmod: today },
 
   // Information, Insights & Conversion Pages
   { path: '/pricing', priority: '0.7', changefreq: 'monthly', lastmod: today },

@@ -232,52 +232,10 @@ export const OPTENARY_PROJECTS: ProjectItem[] = [
       'Mobile-responsive catalog and quick checkout UX',
       'Automated order notification pipeline',
     ],
-    image: '/images/work/mehta_dairy_studio.webp',
+    image: '/mehtadairy-image.jpeg',
     secondaryImage: '/mehtacatlog.png',
     route: '/work/mehta-dairy',
     liveUrl: 'https://mehtadairy.com',
-  },
-  {
-    id: 'urban-nest',
-    slug: 'urban-nest',
-    title: 'Urban Nest',
-    industry: 'Property & PG Management SaaS',
-    category: 'SaaS Platform',
-    summary:
-      'Multi-property PG and hostel management platform centralizing room occupancy, tenant records, and billing.',
-    description:
-      'Engineered an operational SaaS dashboard and resident portal replacing manual spreadsheets with structured bed inventory, digital onboarding, and automated rent tracking.',
-    technologies: ['React', 'TypeScript', 'Supabase', 'PostgreSQL', 'Tailwind CSS'],
-    highlights: [
-      'Room, bed, and tenant allocation management',
-      'Role-based admin dashboard with real-time database sync',
-      'Streamlined rent status and inquiry tracking',
-    ],
-    image: '/images/work/urban_nest_studio.webp',
-    secondaryImage: '/images/work/urban_nest_grid.webp',
-    route: '/work/urban-nest',
-    liveUrl: 'https://urbannest1.vercel.app',
-  },
-  {
-    id: 'vishal-masala',
-    slug: 'vishal-masala',
-    title: 'Vishal Masala',
-    industry: 'FMCG & Spices Brand',
-    category: 'D2C Storefront',
-    summary:
-      'Direct-to-consumer digital storefront designed for spice packaging discovery and effortless mobile ordering.',
-    description:
-      'Built a fast, mobile-first commerce platform highlighting regional spice blends, pack sizes, and frictionless direct inquiry and cart ordering.',
-    technologies: ['React', 'TypeScript', 'Tailwind CSS'],
-    highlights: [
-      'Clean product merchandising across pack variants',
-      'Fast mobile browsing and instant order initiation',
-      'Structured SEO metadata and responsive imagery',
-    ],
-    image: '/images/work/vishal_masala_studio.webp',
-    secondaryImage: '/images/work/vishal_masala_grid.webp',
-    route: '/work/vishal-masala',
-    liveUrl: 'https://vishalmasala.vercel.app',
   },
   {
     id: 'shree-enterprise',
@@ -295,31 +253,10 @@ export const OPTENARY_PROJECTS: ProjectItem[] = [
       'Fast B2B inquiry and quote request routing',
       'Responsive architecture accessible across factory floor and desktop',
     ],
-    image: '/images/work/shree_enterprise_studio.webp',
-    secondaryImage: '/images/work/shree_enterprise_grid.webp',
+    image: '/shree-enterprise-image.jpeg',
+    secondaryImage: '/shree-enterprise-image.jpeg',
     route: '/work/shree-enterprise',
     liveUrl: 'https://shreeenterprisebhavnagar.com',
-  },
-  {
-    id: 'laalo',
-    slug: 'laalo',
-    title: 'Laalo',
-    industry: 'Entertainment & Digital Platform',
-    category: 'Custom Web Platform',
-    summary:
-      'High-responsiveness digital showcase website engineered for cast directories, release updates, and high-traffic visitors.',
-    description:
-      'Developed an interactive, fast-loading web platform handling cast profiles, promotional galleries, and event announcements cleanly across desktop and mobile devices.',
-    technologies: ['React', 'TypeScript', 'Tailwind CSS'],
-    highlights: [
-      'Responsive showcase architecture built for traffic spikes',
-      'Structured cast, release schedule, and update sections',
-      'Lightweight interface transitions respecting user motion preferences',
-    ],
-    image: '/images/work/laalo_studio.webp',
-    secondaryImage: '/images/work/laalo_grid.webp',
-    route: '/work/laalo',
-    liveUrl: 'https://laalo-movie.vercel.app',
   },
 ];
 

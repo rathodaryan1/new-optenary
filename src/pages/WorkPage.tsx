@@ -34,8 +34,8 @@ export default function WorkPage() {
     <div className="min-h-screen bg-[#F5F1E9] text-[#20211F] selection:bg-[#7C3AED] selection:text-white">
       <SEO
         title="Projects & Case Studies | Optenary — Technology & Software Development Company"
-        description="Explore real digital platforms, custom e-commerce websites, SaaS dashboards, and B2B systems built by Optenary including Mehta Dairy, Urban Nest, Vishal Masala, Shree Enterprise, and Laalo."
-        keywords="Optenary projects, software portfolio, Mehta Dairy website, Urban Nest SaaS, Vishal Masala e-commerce, Shree Enterprise web platform"
+        description="Explore production digital platforms, custom e-commerce websites, and B2B industrial web systems built by Optenary for Mehta Dairy and Shree Enterprise."
+        keywords="Optenary projects, software portfolio, Mehta Dairy website, Shree Enterprise web platform"
         canonicalPath="/work"
         schema={workSchema}
       />

@@ -163,12 +163,11 @@ export function composeReminderContent(params: {
   customMessage?: string;
   portalUrl?: string;
 }): { subject: string; message: string } {
-  const portal = params.portalUrl || 'https://app.optenary.in/portal';
   const inv = params.invoice;
 
   if (params.customMessage?.trim()) {
     return {
-      subject: inv ? `Optenary Billing Update — ${inv.invoiceNumber}` : 'Optenary Maintenance Update',
+      subject: inv ? `Optenary Billing Notice — ${inv.invoiceNumber}` : 'Optenary Maintenance Notice',
       message: params.customMessage.trim(),
     };
   }
@@ -176,34 +175,34 @@ export function composeReminderContent(params: {
   if (params.templateType === 'payment_receipt' && inv) {
     return {
       subject: `Payment Confirmation — ${inv.invoiceNumber}`,
-      message: `Hello ${params.clientName}, thank you! Payment for ${inv.title} (${inv.invoiceNumber}) totaling ${formatMoney(inv.totalAmount, inv.currency)} has been verified. Download your official receipt in the Client Portal: ${portal}`,
+      message: `Thank you for your payment for ${inv.title} (${inv.invoiceNumber}) totaling ${formatMoney(inv.totalAmount, inv.currency)}. Your transaction has been verified and your official payment receipt is ready for download inside your Optenary Client Portal.`,
     };
   }
 
   if (params.templateType === 'overdue' && inv) {
     return {
-      subject: `Overdue Payment Reminder: ${inv.invoiceNumber}`,
-      message: `Hello ${params.clientName}, invoice ${inv.invoiceNumber} (${inv.title}) with outstanding balance ${formatMoney(inv.balanceDue, inv.currency)} was due on ${inv.dueDate}. Please settle securely via Razorpay in your Optenary Portal: ${portal}`,
+      subject: `Overdue Payment Notice — ${inv.invoiceNumber}`,
+      message: `This is a formal reminder that invoice ${inv.invoiceNumber} (${inv.title}) with an outstanding balance of ${formatMoney(inv.balanceDue, inv.currency)} was due on ${inv.dueDate}. Please complete payment at your earliest convenience via the Optenary Client Portal to ensure uninterrupted service.`,
     };
   }
 
   if (params.templateType === 'maintenance_renewal') {
     return {
-      subject: 'Optenary Maintenance Contract Renewal Notice',
-      message: `Hello ${params.clientName}, your Optenary maintenance & infrastructure retainer has an upcoming renewal cycle. Review contract details and manage payments at ${portal}`,
+      subject: 'Maintenance & Infrastructure Renewal Notice',
+      message: `Your Optenary maintenance, hosting, and technical support retainer is approaching its upcoming billing/renewal cycle. Please review your active plan summary below and manage upcoming payments securely inside your Optenary Client Portal.`,
     };
   }
 
   if (inv) {
     return {
-      subject: `Payment Due Reminder: ${inv.invoiceNumber} (Due ${inv.dueDate})`,
-      message: `Hello ${params.clientName}, friendly reminder that invoice ${inv.invoiceNumber} (${inv.title}) for ${formatMoney(inv.balanceDue, inv.currency)} is due on ${inv.dueDate}. Pay online easily via Razorpay: ${portal}`,
+      subject: `Payment Due Notice — ${inv.invoiceNumber} (Due ${inv.dueDate})`,
+      message: `This is a courtesy billing notice that invoice ${inv.invoiceNumber} (${inv.title}) for ${formatMoney(inv.balanceDue, inv.currency)} is due on ${inv.dueDate}. You can inspect the full invoice breakdown and settle online via UPI, Card, or NetBanking inside your Optenary Client Portal.`,
     };
   }
 
   return {
-    subject: 'Optenary Account & Maintenance Reminder',
-    message: `Hello ${params.clientName}, you have an active maintenance update awaiting review in your Optenary Client Portal: ${portal}`,
+    subject: 'Optenary Account & Maintenance Notice',
+    message: `You have an active account and maintenance notice awaiting review in your Optenary Client Portal. Please sign in using the button below to inspect your plan schedule, invoices, and payment options.`,
   };
 }
 
@@ -321,6 +320,19 @@ export async function verifyRazorpayPaymentApi(params: {
   };
 }
 
+export interface BillingNoticeEmailMeta {
+  badgeLabel?: string;
+  badgeTone?: 'purple' | 'amber' | 'red' | 'emerald';
+  referenceLabel?: string;
+  referenceValue?: string;
+  amountFormatted?: string;
+  dueDate?: string;
+  billingCycle?: string;
+  upiId?: string;
+  upiPayeeName?: string;
+  supportPhone?: string;
+}
+
 export async function dispatchMultiChannelReminder(params: {
   invoiceId?: string;
   contractId?: string;
@@ -328,6 +340,10 @@ export async function dispatchMultiChannelReminder(params: {
   clientId: string;
   recipientEmail: string;
   recipientPhone: string;
+  recipientName?: string;
+  companyName?: string;
+  portalUrl?: string;
+  meta?: BillingNoticeEmailMeta;
   channel: ReminderChannel;
   subject: string;
   message: string;
@@ -350,6 +366,10 @@ export async function dispatchMultiChannelReminder(params: {
         reminderId: params.reminderId,
         clientId: params.clientId,
         recipientEmail: params.recipientEmail,
+        recipientName: params.recipientName,
+        companyName: params.companyName,
+        portalUrl: params.portalUrl,
+        meta: params.meta,
         channel: params.channel,
         subject: params.subject,
         message: params.message,
@@ -358,11 +378,16 @@ export async function dispatchMultiChannelReminder(params: {
     });
 
     if (resp.ok) {
+      const contentType = resp.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('Reminder API returned non-JSON response.');
+      }
       const data = (await resp.json()) as {
         results: Array<{
           channel: string;
           delivered: boolean;
           providerName: string;
+          messageId?: string;
           errorMessage?: string;
         }>;
         allDelivered: boolean;
@@ -376,12 +401,15 @@ export async function dispatchMultiChannelReminder(params: {
           : data.anyDelivered;
 
       if (allOk) {
+        const emailMeta = externalResults.find((r) => r.channel === 'email');
         return {
           status: 'delivered',
-          providerName: externalResults.map((r) => r.providerName).join(' + ') || 'optenary_api',
-          providerNote: `Provider confirmed delivery (${externalResults
-            .map((r) => `${r.channel}:${r.providerName}`)
-            .join(', ')}).`,
+          providerName: externalResults.map((r) => r.providerName).join(' + ') || 'resend',
+          providerNote: emailMeta?.messageId
+            ? `Email sent via Resend (billing@optenary.in) to ${params.recipientEmail} [ID: ${emailMeta.messageId}].`
+            : `Provider confirmed delivery (${externalResults
+                .map((r) => `${r.channel}:${r.providerName}`)
+                .join(', ')}).`,
         };
       }
 

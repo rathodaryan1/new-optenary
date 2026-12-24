@@ -6,8 +6,8 @@ import { OPTENARY_BRAND } from '../../data/optenaryData';
 type StageTab = 'web' | 'saas' | 'ai';
 
 const STAGE_TABS: { id: StageTab; label: string }[] = [
-  { id: 'web', label: 'Web Platforms' },
-  { id: 'saas', label: 'SaaS & ERP' },
+  { id: 'web', label: 'Mehta Dairy' },
+  { id: 'saas', label: 'Shree Enterprise' },
   { id: 'ai', label: 'AI Automation' },
 ];
 
@@ -57,7 +57,7 @@ export default function HeroProductStage() {
           <div className="flex h-full flex-col justify-between gap-3">
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-[#D9D3C8] bg-white">
               <img
-                src="/images/work/mehta_dairy_studio.webp"
+                src="/mehtadairy-image.jpeg"
                 alt="Mehta Dairy custom web platform engineered by Optenary"
                 className="h-full w-full object-cover object-top"
               />
@@ -89,22 +89,22 @@ export default function HeroProductStage() {
           <div className="flex h-full flex-col justify-between gap-3">
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-[#D9D3C8] bg-white">
               <img
-                src="/images/work/urban_nest_studio.webp"
-                alt="Urban Nest multi-property SaaS platform built by Optenary"
+                src="/shree-enterprise-image.jpeg"
+                alt="Shree Enterprise B2B industrial web platform built by Optenary"
                 className="h-full w-full object-cover object-top"
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#7C3AED] font-semibold">
-                  Multi-Tenant Cloud SaaS
+                  B2B Industrial Platform
                 </div>
                 <div className="text-sm font-display font-bold text-[#20211F]">
-                  Urban Nest · Property &amp; Tenant Operations
+                  Shree Enterprise · Machinery &amp; Catalog
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {['Supabase', 'PostgreSQL', 'Auth'].map((t) => (
+                {['React', 'TypeScript', 'Node.js'].map((t) => (
                   <span
                     key={t}
                     className="rounded border border-[#D9D3C8] bg-white px-2 py-0.5 text-[10px] font-mono text-[#20211F]"
@@ -209,7 +209,7 @@ export default function HeroProductStage() {
             activeTab === 'web'
               ? '/work/mehta-dairy'
               : activeTab === 'saas'
-              ? '/work/urban-nest'
+              ? '/work/shree-enterprise'
               : '/services/ai-agents-automation'
           }
           className="inline-flex shrink-0 items-center gap-1 font-mono font-semibold text-[#7C3AED] hover:text-[#20211F]"

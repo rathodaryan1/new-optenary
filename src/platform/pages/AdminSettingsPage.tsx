@@ -5,18 +5,22 @@ import {
   CreditCard,
   Database,
   Download,
+  Eye,
+  EyeOff,
+  KeyRound,
   Lock,
+  RefreshCw,
   RotateCcw,
   User,
 } from 'lucide-react';
 import PlatformLayout from '../components/PlatformLayout';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth, generateStrongPassword } from '../auth/AuthContext';
 import { usePlatform } from '../platformContext';
 import type { GstMode } from '../types';
 import { isSupabaseConfigured } from '../../lib/supabase';
 
 export default function AdminSettingsPage() {
-  const { currentUser, role, updateCurrentUser } = useAuth();
+  const { currentUser, role, updateCurrentUser, provisionUserCredentials } = useAuth();
   const { billingSettings, updateBillingSettings, exportDatabaseJSON, resetToDefaults } =
     usePlatform();
 
@@ -28,6 +32,11 @@ export default function AdminSettingsPage() {
   // User profile draft
   const [name, setName] = useState(currentUser?.name || '');
   const [email, setEmail] = useState(currentUser?.email || '');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   // Billing & Tax draft
   const [draft, setDraft] = useState(billingSettings);
@@ -58,6 +67,39 @@ export default function AdminSettingsPage() {
     e.preventDefault();
     updateCurrentUser({ name: name.trim(), email: email.trim() });
     notifySaved('Administrator profile updated.');
+  };
+
+  const handleUpdateAccountPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+    if (!currentUser) return;
+    if (newPassword.trim().length < 6) {
+      setPasswordError('Password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword.trim() !== confirmPassword.trim()) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+    setUpdatingPassword(true);
+    try {
+      const res = await provisionUserCredentials({
+        email: (email.trim() || currentUser.email).toLowerCase(),
+        password: newPassword.trim(),
+        fullName: name.trim() || currentUser.name,
+        role,
+        clientId: currentUser.clientId,
+      });
+      if (!res.ok) {
+        setPasswordError(res.message);
+        return;
+      }
+      setNewPassword('');
+      setConfirmPassword('');
+      notifySaved(res.message);
+    } finally {
+      setUpdatingPassword(false);
+    }
   };
 
   return (
@@ -216,20 +258,92 @@ export default function AdminSettingsPage() {
 
         {/* TAB 3: PROFILE */}
         {activeTab === 'profile' && (
-          <form onSubmit={handleSaveProfile} className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-white">Administrator Profile ({role.toUpperCase()})</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Name</label>
-                <input required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+          <div className="space-y-5">
+            <form onSubmit={handleSaveProfile} className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4 text-xs">
+              <h3 className="text-sm font-bold text-white">Administrator Profile ({role.toUpperCase()})</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Name</label>
+                  <input required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Email</label>
+                  <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+                </div>
               </div>
-              <div>
-                <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Email</label>
-                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white" />
+              <button type="submit" className="px-5 py-2 rounded-xl bg-[#8B5CF6] text-white font-bold">Update Profile</button>
+            </form>
+
+            <form onSubmit={handleUpdateAccountPassword} className="p-6 rounded-2xl bg-[#110F1C] border border-white/[0.08] space-y-4 text-xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <KeyRound className="w-4 h-4 text-[#C4B5FD]" />
+                  <h3 className="text-sm font-bold text-white">Update Account Password</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const generated = generateStrongPassword();
+                    setNewPassword(generated);
+                    setConfirmPassword(generated);
+                    setShowPassword(true);
+                  }}
+                  className="text-[11px] font-mono text-[#C4B5FD] hover:underline flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  Generate Strong Password
+                </button>
               </div>
-            </div>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-[#8B5CF6] text-white font-bold">Update Profile</button>
-          </form>
+
+              {passwordError && (
+                <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/35 text-xs text-red-200">
+                  {passwordError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">New Password</label>
+                  <div className="relative">
+                    <input
+                      required
+                      type={showPassword ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Minimum 6 characters"
+                      className="w-full px-3 py-2 pr-9 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-white"
+                    >
+                      {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[10px] font-mono uppercase text-white/50 block mb-1">Confirm Password</label>
+                  <input
+                    required
+                    type={showPassword ? 'text' : 'password'}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={updatingPassword}
+                className="px-5 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-50 text-white font-bold"
+              >
+                {updatingPassword ? 'Updating...' : 'Save New Password'}
+              </button>
+            </form>
+          </div>
         )}
 
         {/* TAB 4: SECURITY */}

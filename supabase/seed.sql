@@ -7,7 +7,7 @@ DELETE FROM public.team_members WHERE id IN ('tm-1', 'tm-2', 'tm-3', 'tm-4');
 
 INSERT INTO public.team_members (id, name, email, role_title, department, active_tasks_count, avatar_url)
 VALUES
-    ('tm-aryan', 'Aryan', 'aryan@optenary.in', 'Admin & Lead Architect', 'Administration & Engineering', 0, 'AR'),
+    ('tm-aryan', 'Aryan', 'admin@optenary.in', 'Admin & Lead Architect', 'Administration & Engineering', 0, 'AR'),
     ('tm-arjun', 'Arjun', 'arjun@optenary.in', 'Engineering Staff', 'Engineering', 0, 'AJ')
 ON CONFLICT (email) DO UPDATE SET
     name = EXCLUDED.name,

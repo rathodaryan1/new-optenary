@@ -236,7 +236,7 @@ export default function HomePage() {
                   <TiltCardFrame className="rounded-xl border border-[#D9D3C8] bg-[#F5F1E9] p-3">
                     <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg">
                       <img
-                        src="/images/work/mehta_dairy_studio.webp"
+                        src="/mehtadairy-image.jpeg"
                         alt="Mehta Dairy e-commerce engineering built by Optenary"
                         className="h-full w-full object-cover object-top"
                         loading="lazy"
@@ -257,8 +257,8 @@ export default function HomePage() {
                   <div className="overflow-hidden rounded-xl border border-[#D9D3C8] bg-[#F5F1E9]">
                     <div className="relative aspect-square w-full">
                       <img
-                        src="/images/work/urban_nest_studio.webp"
-                        alt="Urban Nest SaaS dashboard interface"
+                        src="/shree-enterprise-image.jpeg"
+                        alt="Shree Enterprise B2B industrial web platform"
                         className="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-105"
                         loading="lazy"
                       />
@@ -528,7 +528,7 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {OPTENARY_PROJECTS.map((proj) => (
                   <Link
                     key={proj.id}

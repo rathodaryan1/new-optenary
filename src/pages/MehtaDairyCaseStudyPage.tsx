@@ -193,7 +193,7 @@ export default function MehtaDairyCaseStudyPage() {
                   </div>
                 </div>
                 <img
-                  src="/images/mehta_dairy.png"
+                  src="/mehtadairy-image.jpeg"
                   alt="Mehta Dairy E-Commerce Website Homepage"
                   className="w-full h-auto object-cover"
                   loading="eager"
@@ -339,7 +339,7 @@ export default function MehtaDairyCaseStudyPage() {
               <div className="space-y-3">
                 <div className="rounded-2xl border border-[#D9D3C8] overflow-hidden bg-white p-2 shadow-sm">
                   <img
-                    src="/images/mehta_dairy.png"
+                    src="/mehtadairy-image.jpeg"
                     alt="Mehta Dairy Homepage Screenshot"
                     className="w-full h-auto rounded-xl object-cover"
                     loading="lazy"

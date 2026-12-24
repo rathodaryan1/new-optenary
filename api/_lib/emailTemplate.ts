@@ -1,0 +1,221 @@
+export type EmailBadgeTone = 'purple' | 'amber' | 'red' | 'emerald';
+
+export interface BillingNoticeMeta {
+  badgeLabel?: string;
+  badgeTone?: EmailBadgeTone;
+  referenceLabel?: string;
+  referenceValue?: string;
+  amountFormatted?: string;
+  dueDate?: string;
+  billingCycle?: string;
+  upiId?: string;
+  upiPayeeName?: string;
+  supportPhone?: string;
+}
+
+export interface BillingEmailNoticeParams {
+  subject: string;
+  message: string;
+  recipientName?: string;
+  companyName?: string;
+  portalUrl?: string;
+  meta?: BillingNoticeMeta;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getBadgeColors(tone: EmailBadgeTone = 'purple'): {
+  bg: string;
+  text: string;
+  border: string;
+} {
+  if (tone === 'red') {
+    return { bg: 'rgba(239,68,68,0.16)', text: '#FCA5A5', border: 'rgba(239,68,68,0.35)' };
+  }
+  if (tone === 'amber') {
+    return { bg: 'rgba(245,158,11,0.16)', text: '#FCD34D', border: 'rgba(245,158,11,0.35)' };
+  }
+  if (tone === 'emerald') {
+    return { bg: 'rgba(16,185,129,0.16)', text: '#6EE7B7', border: 'rgba(16,185,129,0.35)' };
+  }
+  return { bg: 'rgba(139,92,246,0.2)', text: '#DDD6FE', border: 'rgba(139,92,246,0.45)' };
+}
+
+export function normalizePublicPortalUrl(inputUrl?: string): string {
+  const trimmed = (inputUrl || '').trim();
+  if (!trimmed || /localhost|127\.0\.0\.1/i.test(trimmed)) {
+    return 'https://optenary.in/portal';
+  }
+  return trimmed;
+}
+
+export function renderBillingNoticeEmailHtml(params: BillingEmailNoticeParams): string {
+  const safeSubject = escapeHtml(params.subject || 'Optenary Billing Notice');
+  const safeMessage = escapeHtml(params.message || '').replace(/\n/g, '<br />');
+  const displayAccount = escapeHtml(params.companyName || params.recipientName || 'Valued Client');
+  const salutationName = escapeHtml(params.recipientName || params.companyName || 'Team');
+  const portalUrl = normalizePublicPortalUrl(params.portalUrl);
+  const safePortalUrl = escapeHtml(portalUrl);
+
+  const meta = params.meta || {};
+  const badgeLabel = escapeHtml(meta.badgeLabel || 'BILLING NOTICE');
+  const badge = getBadgeColors(meta.badgeTone);
+
+  const summaryRows: Array<{ label: string; value: string; highlight?: boolean }> = [
+    { label: 'Client Account', value: displayAccount },
+  ];
+
+  if (meta.referenceValue) {
+    summaryRows.push({
+      label: escapeHtml(meta.referenceLabel || 'Reference'),
+      value: escapeHtml(meta.referenceValue),
+    });
+  }
+  if (meta.billingCycle) {
+    summaryRows.push({ label: 'Billing Cycle', value: escapeHtml(meta.billingCycle) });
+  }
+  if (meta.dueDate) {
+    summaryRows.push({ label: 'Due / Renewal Date', value: escapeHtml(meta.dueDate) });
+  }
+  if (meta.amountFormatted) {
+    summaryRows.push({
+      label: 'Amount Due',
+      value: escapeHtml(meta.amountFormatted),
+      highlight: true,
+    });
+  }
+
+  const rowsHtml = summaryRows
+    .map(
+      (row, idx) => `
+      <tr>
+        <td style="padding:10px 16px;font-size:12px;color:#5C5872;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;${
+          idx < summaryRows.length - 1 ? 'border-bottom:1px solid #EAE6F6;' : ''
+        }">${row.label}</td>
+        <td style="padding:10px 16px;font-size:${row.highlight ? '16px' : '13px'};color:${
+          row.highlight ? '#6D28D9' : '#151320'
+        };font-weight:${row.highlight ? '800' : '600'};text-align:right;${
+          idx < summaryRows.length - 1 ? 'border-bottom:1px solid #EAE6F6;' : ''
+        }">${row.value}</td>
+      </tr>`
+    )
+    .join('');
+
+  const upiSection = meta.upiId
+    ? `<div style="margin-top:8px;font-size:12px;color:#4B4760;">
+         <strong>Direct UPI:</strong> ${escapeHtml(meta.upiId)}${
+           meta.upiPayeeName ? ` (${escapeHtml(meta.upiPayeeName)})` : ''
+         }
+       </div>`
+    : '';
+
+  const phonePart = meta.supportPhone ? ` &nbsp;·&nbsp; ${escapeHtml(meta.supportPhone)}` : '';
+
+  return `
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${safeSubject}</title>
+  </head>
+  <body style="margin:0;padding:32px 16px;background-color:#F4F2FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#151320;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;">
+      <tr>
+        <td>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E3DEF4;box-shadow:0 10px 30px rgba(21,19,32,0.08);">
+            <!-- Top Brand Header -->
+            <tr>
+              <td style="background-color:#0B0A14;background-image:linear-gradient(135deg,#0B0A14 0%,#17122B 100%);padding:28px 32px;border-bottom:3px solid #8B5CF6;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td style="vertical-align:middle;">
+                      <div style="font-size:20px;font-weight:900;letter-spacing:0.14em;color:#FFFFFF;line-height:1;">
+                        OPTEN<span style="color:#A855F7;">A</span>RY<sup style="font-size:10px;color:#A5A3B5;font-weight:600;">®</sup>
+                      </div>
+                      <div style="margin-top:5px;font-size:10px;letter-spacing:0.22em;color:#A5A3B5;text-transform:uppercase;">
+                        Where Technology Evolves
+                      </div>
+                    </td>
+                    <td style="vertical-align:middle;text-align:right;">
+                      <span style="display:inline-block;padding:6px 12px;border-radius:999px;background-color:${badge.bg};border:1px solid ${badge.border};color:${badge.text};font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;">
+                        ${badgeLabel}
+                      </span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Notice Headline & Body -->
+            <tr>
+              <td style="padding:32px 32px 24px;">
+                <h1 style="margin:0 0 14px;font-size:22px;line-height:1.3;font-weight:800;color:#151320;">
+                  ${safeSubject}
+                </h1>
+                <p style="margin:0 0 12px;font-size:14px;line-height:1.65;color:#2E2B3F;font-weight:600;">
+                  Dear ${salutationName},
+                </p>
+                <p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#4B4760;">
+                  ${safeMessage}
+                </p>
+
+                <!-- Structured Account / Billing Summary -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F8F6FC;border:1px solid #E5E0F5;border-radius:12px;overflow:hidden;margin-bottom:26px;">
+                  ${rowsHtml}
+                </table>
+
+                <!-- Primary Action CTA -->
+                <table role="presentation" cellspacing="0" cellpadding="0" style="margin-bottom:22px;">
+                  <tr>
+                    <td style="border-radius:10px;background-color:#7C3AED;background-image:linear-gradient(135deg,#8B5CF6 0%,#7C3AED 100%);">
+                      <a href="${safePortalUrl}" style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;letter-spacing:0.02em;">
+                        Open Client Portal &amp; Pay Online &rarr;
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <p style="margin:0;font-size:12px;line-height:1.6;color:#6E6A82;">
+                  Portal link: <a href="${safePortalUrl}" style="color:#6D28D9;text-decoration:underline;">${safePortalUrl}</a>
+                </p>
+              </td>
+            </tr>
+
+            <!-- Payment & Support Info Strip -->
+            <tr>
+              <td style="padding:20px 32px;background-color:#FAF9FD;border-top:1px solid #ECE8F7;">
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#5C5872;margin-bottom:6px;">
+                  Payment &amp; Billing Desk
+                </div>
+                <div style="font-size:12px;line-height:1.6;color:#4B4760;">
+                  Pay online inside your portal via UPI, Credit/Debit Card, or NetBanking (official payment receipt generated automatically upon confirmation).
+                </div>
+                ${upiSection}
+                <div style="margin-top:8px;font-size:12px;color:#4B4760;">
+                  Need assistance? Reply to <a href="mailto:billing@optenary.in" style="color:#6D28D9;font-weight:600;text-decoration:none;">billing@optenary.in</a>${phonePart}
+                </div>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="padding:18px 32px;background-color:#F4F2FA;border-top:1px solid #E5E0F5;font-size:11px;color:#6E6A82;line-height:1.5;">
+                <strong>Optenary</strong> &middot; Digital Engineering &amp; Software Solutions<br />
+                Automated billing notice from <strong>billing@optenary.in</strong> &middot; <a href="https://optenary.in" style="color:#6D28D9;text-decoration:none;">https://optenary.in</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`.trim();
+}

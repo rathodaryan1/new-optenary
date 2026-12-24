@@ -304,9 +304,13 @@ export default function AdminInvoicesPage() {
                             clientId: inv.clientId,
                             channel: 'both',
                             templateType: eff === 'overdue' ? 'overdue' : 'due_soon',
-                            launchBrowserFallback: true,
+                            launchBrowserFallback: false,
                           });
-                          if (log) setFeedback(`Reminder dispatched to ${inv.companyName} (${log.status}).`);
+                          if (log) {
+                            setFeedback(
+                              `${log.status.toUpperCase()}: ${log.providerNote || `Reminder processed for ${inv.companyName}`}`
+                            );
+                          }
                         }}
                         className="px-2.5 py-1.5 rounded-lg bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/30 border border-[#8B5CF6]/35 text-[#C4B5FD] font-semibold flex items-center gap-1"
                       >

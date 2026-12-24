@@ -2848,6 +2848,16 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const sendClientReminder: PlatformContextType['sendClientReminder'] = async (params) => {
     const client = clients.find((c) => c.id === params.clientId);
     const invoice = params.invoiceId ? invoices.find((i) => i.id === params.invoiceId) : undefined;
+    const contract =
+      (params.maintenancePlanId
+        ? maintenancePlans.find((m) => m.id === params.maintenancePlanId)
+        : undefined) ||
+      (invoice?.maintenancePlanId
+        ? maintenancePlans.find((m) => m.id === invoice.maintenancePlanId)
+        : undefined) ||
+      maintenancePlans.find(
+        (m) => m.clientId === params.clientId && m.status !== 'cancelled' && m.status !== 'expired'
+      );
 
     if (invoice && (invoice.status === 'paid' || invoice.status === 'cancelled')) {
       return null;
@@ -2858,25 +2868,83 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     const recipientPhone = invoice?.clientPhone || client?.phone || '';
     const companyName = invoice?.companyName || client?.company || '';
 
+    const rawOrigin =
+      typeof window !== 'undefined' && !/localhost|127\.0\.0\.1/i.test(window.location.hostname)
+        ? window.location.origin
+        : import.meta.env.VITE_SITE_URL || 'https://optenary.in';
+    const portalUrl = `${String(rawOrigin).replace(/\/$/, '')}/portal`;
+
     const { subject, message } = composeReminderContent({
       invoice,
       clientName: recipientName,
       companyName,
       templateType: params.templateType,
       customMessage: params.customMessage,
-      portalUrl:
-        typeof window !== 'undefined'
-          ? `${window.location.origin}/portal`
-          : 'https://app.optenary.in/portal',
+      portalUrl,
     });
+
+    const badgeTone =
+      params.templateType === 'overdue'
+        ? ('red' as const)
+        : params.templateType === 'payment_receipt'
+        ? ('emerald' as const)
+        : params.templateType === 'due_soon'
+        ? ('amber' as const)
+        : ('purple' as const);
+
+    const badgeLabel =
+      params.templateType === 'overdue'
+        ? 'OVERDUE NOTICE'
+        : params.templateType === 'payment_receipt'
+        ? 'PAYMENT CONFIRMED'
+        : params.templateType === 'maintenance_renewal'
+        ? 'MAINTENANCE RENEWAL'
+        : params.templateType === 'due_soon'
+        ? 'PAYMENT DUE'
+        : 'BILLING NOTICE';
+
+    const amountFormatted = invoice
+      ? `${invoice.currency === 'USD' ? '$' : '₹'}${invoice.balanceDue.toLocaleString('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}`
+      : contract
+      ? `${contract.currency === 'USD' ? '$' : '₹'}${contract.amount.toLocaleString('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}`
+      : undefined;
 
     const result = await dispatchMultiChannelReminder({
       invoiceId: params.invoiceId,
-      contractId: params.maintenancePlanId,
+      contractId: contract?.id || params.maintenancePlanId,
       reminderId: params.reminderId,
       clientId: params.clientId,
       recipientEmail,
       recipientPhone,
+      recipientName,
+      companyName,
+      portalUrl,
+      meta: {
+        badgeLabel,
+        badgeTone,
+        referenceLabel: invoice ? 'Invoice Number' : contract ? 'Maintenance Plan' : 'Account Reference',
+        referenceValue: invoice
+          ? `${invoice.invoiceNumber} — ${invoice.title}`
+          : contract
+          ? contract.planName
+          : 'Active Client Account',
+        amountFormatted,
+        dueDate: invoice?.dueDate || contract?.nextDueDate || contract?.renewalDate,
+        billingCycle: contract
+          ? contract.billingCycle.replace('_', '-').toUpperCase()
+          : invoice
+          ? invoice.type.replace('_', ' ').toUpperCase()
+          : undefined,
+        upiId: billingSettings.upiId || undefined,
+        upiPayeeName: billingSettings.upiPayeeName || undefined,
+        supportPhone: billingSettings.companyPhone || undefined,
+      },
       channel: params.channel,
       subject,
       message,
