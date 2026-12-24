@@ -8,6 +8,7 @@ import SiteFooter from '../components/optenary/SiteFooter';
 import ServicesDirectory from '../components/optenary/ServicesDirectory';
 import SelectedProjectsSection from '../components/optenary/SelectedProjectsSection';
 import InteractiveShowcaseSection from '../components/optenary/InteractiveShowcaseSection';
+import HeroProductStage from '../components/optenary/HeroProductStage';
 import FaqSection from '../components/optenary/FaqSection';
 import FinalCtaSection from '../components/optenary/FinalCtaSection';
 import {
@@ -198,97 +199,10 @@ export default function HomePage() {
               </motion.div>
             </div>
 
-            {/* Right Framed Architectural Stage */}
-            <motion.div
-              initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.14 }}
-              className="relative h-[320px] sm:h-[440px] lg:col-span-5 lg:h-[540px]"
-            >
-              <TiltCardFrame className="relative h-full w-full overflow-hidden rounded-2xl border border-[#D9D3C8] bg-gradient-to-b from-[#FFFFFF] via-[#F5F1E9] to-[#E9E3D9] shadow-[0_24px_60px_-30px_rgba(32,33,31,0.22)]">
-                <div className="flex h-full w-full items-center justify-center pb-12">
-                  <svg
-                    viewBox="0 0 420 320"
-                    className="h-[82%] w-[82%]"
-                    role="img"
-                    aria-label="Optenary architectural geometric emblem"
-                  >
-                    <defs>
-                      <linearGradient id="optPillarDark" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#2A2B29" />
-                        <stop offset="100%" stopColor="#111210" />
-                      </linearGradient>
-                      <linearGradient id="optPurpleEdge" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stopColor="#A855F7" />
-                        <stop offset="100%" stopColor="#7C3AED" />
-                      </linearGradient>
-                    </defs>
-
-                    <rect
-                      x="70"
-                      y="250"
-                      width="280"
-                      height="20"
-                      rx="10"
-                      fill="#FFFFFF"
-                      stroke="#D9D3C8"
-                    />
-                    <rect
-                      x="108"
-                      y="112"
-                      width="52"
-                      height="136"
-                      rx="8"
-                      fill="#FFFFFF"
-                      stroke="#D9D3C8"
-                      strokeWidth="1.5"
-                    />
-                    <rect x="152" y="122" width="5" height="116" rx="2.5" fill="#7C3AED" opacity="0.6" />
-
-                    <rect
-                      x="182"
-                      y="64"
-                      width="56"
-                      height="184"
-                      rx="9"
-                      fill="url(#optPillarDark)"
-                      stroke="#7C3AED"
-                      strokeWidth="1.5"
-                    />
-                    <rect x="182" y="62" width="56" height="8" rx="4" fill="url(#optPurpleEdge)" />
-                    <rect x="230" y="84" width="4" height="148" rx="2" fill="#A855F7" />
-
-                    <rect
-                      x="260"
-                      y="128"
-                      width="52"
-                      height="120"
-                      rx="8"
-                      fill="#FFFFFF"
-                      stroke="#D9D3C8"
-                      strokeWidth="1.5"
-                    />
-                    <rect x="263" y="138" width="5" height="100" rx="2.5" fill="#7C3AED" opacity="0.6" />
-
-                    <circle cx="210" cy="156" r="112" fill="none" stroke="rgba(124,58,237,0.16)" strokeDasharray="4 6" />
-                    <circle cx="134" cy="86" r="4.5" fill="#7C3AED" />
-                    <circle cx="286" cy="100" r="4.5" fill="#A855F7" />
-                  </svg>
-                </div>
-
-                <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between rounded-xl border border-[#D9D3C8] bg-[#FFFFFF]/92 px-4 py-2.5 backdrop-blur-md">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-[#7C3AED]" />
-                    <span className="font-display text-xs font-semibold tracking-wider text-[#20211F]">
-                      {OPTENARY_BRAND.name} · {OPTENARY_BRAND.tagline}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-[#66635E] hidden sm:inline">
-                    System Architecture
-                  </span>
-                </div>
-              </TiltCardFrame>
-            </motion.div>
+            {/* Right Interactive Product & Engineering Stage */}
+            <div className="relative lg:col-span-5">
+              <HeroProductStage />
+            </div>
           </div>
         </section>
 
