@@ -163,21 +163,21 @@ export default function AdminDashboardPage() {
       subtitle="Live financial metrics, client engagements, maintenance renewals & delivery operations."
       actions={
         role === 'admin' ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               onClick={handleRunReminders}
               disabled={scanning}
-              className="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-xs font-semibold text-white flex items-center gap-1.5"
+              className="justify-center px-3 sm:px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-xs font-semibold text-white flex items-center gap-1.5"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#C4B5FD] ${scanning ? 'animate-spin' : ''}`} />
-              <span>Scan Due Reminders</span>
+              <RefreshCw className={`w-3.5 h-3.5 text-[#C4B5FD] shrink-0 ${scanning ? 'animate-spin' : ''}`} />
+              <span className="truncate">Scan Reminders</span>
             </button>
             <Link
               to="/admin/invoices"
-              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold flex items-center gap-1.5 shadow-[0_6px_20px_rgba(139,92,246,0.3)]"
+              className="justify-center px-3 sm:px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold flex items-center gap-1.5 shadow-[0_6px_20px_rgba(139,92,246,0.3)]"
             >
-              <span>Create Invoice</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <span className="truncate">Create Invoice</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           </div>
         ) : undefined
@@ -194,24 +194,24 @@ export default function AdminDashboardPage() {
         )}
 
         {/* 12 Database-Derived Real-Time KPIs */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
-          <Link to="/admin/clients" className="p-4 rounded-2xl bg-[#110F1C] border border-white/[0.08] hover:border-[#8B5CF6]/40 transition-all space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-mono text-white/45 uppercase">
-              <span>Total / Active Clients</span>
-              <Building2 className="w-3.5 h-3.5 text-[#C4B5FD]" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
+          <Link to="/admin/clients" className="p-3.5 sm:p-4 rounded-2xl bg-[#110F1C] border border-white/[0.08] hover:border-[#8B5CF6]/40 transition-all space-y-1">
+            <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono text-white/45 uppercase">
+              <span className="truncate">Clients</span>
+              <Building2 className="w-3.5 h-3.5 text-[#C4B5FD] shrink-0" />
             </div>
-            <div className="text-2xl font-extrabold text-white">
-              {stats.totalClients} <span className="text-sm font-normal text-emerald-400">/ {stats.activeClients} active</span>
+            <div className="text-xl sm:text-2xl font-extrabold text-white">
+              {stats.totalClients} <span className="text-xs sm:text-sm font-normal text-emerald-400">/ {stats.activeClients} active</span>
             </div>
           </Link>
 
-          <Link to="/admin/projects" className="p-4 rounded-2xl bg-[#110F1C] border border-white/[0.08] hover:border-[#8B5CF6]/40 transition-all space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-mono text-white/45 uppercase">
-              <span>Total / Active Projects</span>
-              <FolderKanban className="w-3.5 h-3.5 text-[#C4B5FD]" />
+          <Link to="/admin/projects" className="p-3.5 sm:p-4 rounded-2xl bg-[#110F1C] border border-white/[0.08] hover:border-[#8B5CF6]/40 transition-all space-y-1">
+            <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono text-white/45 uppercase">
+              <span className="truncate">Projects</span>
+              <FolderKanban className="w-3.5 h-3.5 text-[#C4B5FD] shrink-0" />
             </div>
-            <div className="text-2xl font-extrabold text-white">
-              {stats.totalProjects} <span className="text-sm font-normal text-[#C4B5FD]">/ {stats.activeProjects} active</span>
+            <div className="text-xl sm:text-2xl font-extrabold text-white">
+              {stats.totalProjects} <span className="text-xs sm:text-sm font-normal text-[#C4B5FD]">/ {stats.activeProjects} active</span>
             </div>
           </Link>
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Banknote,
   BellRing,
   CalendarClock,
   CheckCircle2,
@@ -20,6 +21,7 @@ import type {
   MaintenanceContractStatus,
   MaintenancePlan,
   MaintenanceServiceItem,
+  PaymentMethod,
 } from '../types';
 import { formatMoney, getEffectiveContractStatus } from '../utils/billingHelpers';
 
@@ -33,6 +35,7 @@ export default function AdminMaintenancePage() {
     updateMaintenancePlan,
     deleteMaintenancePlan,
     generateInvoiceFromPlan,
+    recordManualPayment,
     sendClientReminder,
   } = usePlatform();
 
@@ -40,6 +43,81 @@ export default function AdminMaintenancePage() {
   const [statusFilter, setStatusFilter] = useState<'all' | MaintenanceContractStatus>('all');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [notifyingPlanId, setNotifyingPlanId] = useState<string | null>(null);
+
+  // Quick Collect Payment Modal (Cash / UPI / Bank) -> Stops Reminders Automatically
+  const [collectingPlan, setCollectingPlan] = useState<MaintenancePlan | null>(null);
+  const [collectMethod, setCollectMethod] = useState<PaymentMethod>('cash');
+  const [collectAmount, setCollectAmount] = useState('');
+  const [collectDate, setCollectDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [collectRef, setCollectRef] = useState('');
+  const [collectNotes, setCollectNotes] = useState('');
+  const [collectingSaving, setCollectingSaving] = useState(false);
+
+  const openCollectModal = (plan: MaintenancePlan) => {
+    const linkedInv = invoices.find(
+      (i) =>
+        i.maintenancePlanId === plan.id &&
+        i.status !== 'paid' &&
+        i.status !== 'cancelled'
+    );
+    setCollectingPlan(plan);
+    setCollectMethod('cash');
+    setCollectAmount(String(linkedInv ? linkedInv.balanceDue : plan.amount));
+    setCollectDate(new Date().toISOString().split('T')[0]);
+    setCollectRef('');
+    setCollectNotes('');
+  };
+
+  const handleConfirmCollected = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!collectingPlan) return;
+    const amt = Number(collectAmount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setFeedback('Enter a valid positive amount collected.');
+      return;
+    }
+
+    setCollectingSaving(true);
+    try {
+      let targetInv = invoices.find(
+        (i) =>
+          i.maintenancePlanId === collectingPlan.id &&
+          i.status !== 'paid' &&
+          i.status !== 'cancelled'
+      );
+
+      if (!targetInv) {
+        const created = await generateInvoiceFromPlan(collectingPlan.id, false);
+        if (!created) {
+          setFeedback('Could not create maintenance invoice for this payment.');
+          return;
+        }
+        targetInv = created;
+      }
+
+      const payment = await recordManualPayment({
+        invoiceId: targetInv.id,
+        amount: amt,
+        method: collectMethod,
+        paymentDate: collectDate,
+        transactionRef: collectRef.trim() || undefined,
+        notes:
+          collectNotes.trim() ||
+          `Maintenance collected via ${collectMethod.toUpperCase()} — reminders stopped automatically.`,
+      });
+
+      if (payment) {
+        setFeedback(
+          `Collected ${formatMoney(amt, collectingPlan.currency)} via ${collectMethod.toUpperCase()} for ${
+            collectingPlan.companyName
+          }. Invoice settled, receipt generated, next cycle updated & daily reminders stopped.`
+        );
+      }
+      setCollectingPlan(null);
+    } finally {
+      setCollectingSaving(false);
+    }
+  };
 
   // Modal State
   const [showModal, setShowModal] = useState(false);
@@ -239,7 +317,7 @@ export default function AdminMaintenancePage() {
 
       {/* Filters */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-nowrap overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0 gap-1.5 -mx-1 px-1">
           {(
             [
               'all',
@@ -255,7 +333,7 @@ export default function AdminMaintenancePage() {
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`px-2.5 py-1.5 rounded-lg text-[10px] font-mono uppercase border transition-all ${
+              className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-[10px] font-mono uppercase border transition-all ${
                 statusFilter === st
                   ? 'bg-[#8B5CF6] border-[#8B5CF6] text-white font-bold'
                   : 'bg-[#110F1C] border-white/[0.08] text-white/55 hover:text-white'
@@ -354,6 +432,14 @@ export default function AdminMaintenancePage() {
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.06] text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
+                    onClick={() => openCollectModal(plan)}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#08120C] font-extrabold flex items-center gap-1.5 shadow-[0_6px_18px_rgba(16,185,129,0.28)]"
+                  >
+                    <Banknote className="w-3.5 h-3.5" />
+                    <span>Collect Cash / UPI</span>
+                  </button>
+
+                  <button
                     onClick={async () => {
                       const inv = await generateInvoiceFromPlan(plan.id, true);
                       if (inv) {
@@ -365,7 +451,7 @@ export default function AdminMaintenancePage() {
                     className="px-3.5 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-bold flex items-center gap-1.5"
                   >
                     <FileCheck2 className="w-3.5 h-3.5" />
-                    <span>Prepare Due Invoice</span>
+                    <span>Prepare Invoice</span>
                   </button>
 
                   <button
@@ -400,11 +486,11 @@ export default function AdminMaintenancePage() {
                       }
                     }}
                     disabled={notifyingPlanId === plan.id}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 font-bold flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <BellRing className="w-3.5 h-3.5" />
                     <span>
-                      {notifyingPlanId === plan.id ? 'Sending Email...' : 'Notify Client (Email + QR)'}
+                      {notifyingPlanId === plan.id ? 'Sending Email...' : 'Notify (Email + QR)'}
                     </span>
                   </button>
                 </div>
@@ -562,6 +648,135 @@ export default function AdminMaintenancePage() {
               <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl bg-white/[0.06] text-white/70">Cancel</button>
               <button type="submit" className="px-5 py-2 rounded-xl bg-[#8B5CF6] text-white font-bold">
                 {editingPlan ? 'Save Contract' : 'Activate Contract'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Collect Cash / UPI Maintenance Payment Modal (Stops Daily Reminders) */}
+      {collectingPlan && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleConfirmCollected}
+            className="w-full max-w-md bg-[#110F1C] border border-emerald-500/35 rounded-2xl p-6 space-y-4 shadow-2xl text-xs max-h-[92vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2">
+                <Banknote className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-base font-bold text-white">Collect Maintenance Payment</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCollectingPlan(null)}
+                className="p-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-white/60"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.07]">
+              <div className="font-bold text-white">{collectingPlan.companyName}</div>
+              <div className="text-[11px] text-[#C4B5FD] mt-0.5">{collectingPlan.planName}</div>
+              <div className="text-[10px] font-mono text-white/50 mt-1">
+                Cycle Amount: {formatMoney(collectingPlan.amount, collectingPlan.currency)} · Due {collectingPlan.nextDueDate}
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/55 block mb-2">
+                Payment Method Collected
+              </label>
+              <div className="grid grid-cols-2 gap-2 mb-2">
+                {(['cash', 'upi'] as PaymentMethod[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setCollectMethod(m)}
+                    className={`py-2.5 rounded-xl font-bold uppercase tracking-wider border transition-all ${
+                      collectMethod === m
+                        ? 'bg-emerald-500 border-emerald-400 text-[#08120C]'
+                        : 'bg-white/[0.04] border-white/[0.1] text-white/75 hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    {m === 'cash' ? 'Cash Collected' : 'UPI Received'}
+                  </button>
+                ))}
+              </div>
+              <select
+                value={collectMethod}
+                onChange={(e) => setCollectMethod(e.target.value as PaymentMethod)}
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+              >
+                <option value="cash">Cash</option>
+                <option value="upi">UPI</option>
+                <option value="bank_transfer">Bank Transfer</option>
+                <option value="neft">NEFT</option>
+                <option value="imps">IMPS</option>
+                <option value="cheque">Cheque</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/55 block mb-1">
+                  Amount ({collectingPlan.currency})
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  step="0.01"
+                  value={collectAmount}
+                  onChange={(e) => setCollectAmount(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-mono uppercase text-white/55 block mb-1">
+                  Collection Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={collectDate}
+                  onChange={(e) => setCollectDate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono uppercase text-white/55 block mb-1">
+                {collectMethod === 'upi' ? 'UPI UTR / Transaction Ref (Optional)' : 'Receipt / Reference Note (Optional)'}
+              </label>
+              <input
+                value={collectRef}
+                onChange={(e) => setCollectRef(e.target.value)}
+                placeholder={collectMethod === 'upi' ? 'e.g. 435891204812' : 'e.g. Collected in person'}
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white"
+              />
+            </div>
+
+            <p className="text-[11px] text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-2.5 leading-relaxed">
+              Confirming marks the maintenance paid, generates an official receipt, advances the next due date, and <strong>immediately stops daily reminder emails</strong>.
+            </p>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => setCollectingPlan(null)}
+                className="px-4 py-2 rounded-xl bg-white/[0.06] text-white/70"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={collectingSaving}
+                className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-[#08120C] font-extrabold"
+              >
+                {collectingSaving ? 'Recording...' : `Confirm ${collectMethod.toUpperCase()} & Stop Reminders`}
               </button>
             </div>
           </form>

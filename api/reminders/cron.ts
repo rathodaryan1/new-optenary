@@ -200,6 +200,112 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         .eq('id', rem.id);
     }
 
+    // 4. Daily (every 1 day) repeat reminder for ANY unpaid/overdue maintenance contract
+    // Stops automatically as soon as payment is collected (Cash/UPI/Razorpay) or reminders paused
+    const oneDayAgoIso = new Date(Date.now() - 23 * 60 * 60 * 1000).toISOString();
+    const { data: unpaidContracts } = await admin
+      .from('maintenance_contracts')
+      .select('*, clients(*)')
+      .eq('auto_remind_email', true)
+      .not('status', 'in', '(paused,cancelled,expired)')
+      .or(`status.in.(payment_due,overdue),next_payment_date.lte.${todayIso}`);
+
+    for (const contract of unpaidContracts || []) {
+      const client = contract.clients;
+      if (!client?.email) continue;
+
+      // Check if an invoice for this contract is already unpaid/overdue (or skip if paid)
+      const { data: linkedInvs } = await admin
+        .from('invoices')
+        .select('*')
+        .eq('contract_id', contract.id)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const latestInv = linkedInvs?.[0];
+      if (latestInv && (latestInv.status === 'paid' || latestInv.status === 'cancelled')) {
+        // Paid/settled for this cycle — ensure contract is active and skip reminders
+        if (contract.status === 'payment_due' || contract.status === 'overdue') {
+          await admin
+            .from('maintenance_contracts')
+            .update({ status: 'active', updated_at: new Date().toISOString() })
+            .eq('id', contract.id);
+        }
+        continue;
+      }
+
+      // Skip if a reminder email was already sent within the last ~24 hours
+      const { data: recentLogs } = await admin
+        .from('payment_reminder_logs')
+        .select('id, sent_at')
+        .eq('contract_id', contract.id)
+        .eq('channel', 'email')
+        .gte('sent_at', oneDayAgoIso)
+        .limit(1);
+
+      if (recentLogs && recentLogs.length > 0) continue;
+
+      const amtNum = latestInv ? Number(latestInv.balance_due || 0) : Number(contract.monthly_price || 0);
+      if (amtNum <= 0) continue;
+
+      const cur = latestInv?.currency || contract.currency || 'INR';
+      const amountFormatted = `${cur === 'USD' ? '$' : '₹'}${amtNum.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+      const dueDateStr = latestInv?.due_date || contract.next_payment_date || todayIso;
+      const isOverdue = dueDateStr < todayIso || contract.status === 'overdue';
+      const refLabel = latestInv ? 'Invoice Number' : 'Maintenance Plan';
+      const refValue = latestInv
+        ? `${latestInv.invoice_number} — ${latestInv.title}`
+        : contract.contract_name;
+
+      const subject = isOverdue
+        ? `Daily Reminder: Maintenance Payment Overdue — ${amountFormatted}`
+        : `Maintenance Payment Due Reminder — ${amountFormatted}`;
+      const message = `This is your daily follow-up reminder that your Optenary maintenance payment (${refValue}) for ${amountFormatted} due on ${dueDateStr} is still pending. Please tap the button below to pay instantly via any UPI app (Google Pay, PhonePe, Paytm) or reply to billing@optenary.in once paid. Reminders stop automatically as soon as payment is received.`;
+
+      const upiIdVal = settings?.upi_id || 'aaryan.b.rathod99-1@okicici';
+      const payeeVal = settings?.upi_payee_name || 'Aryan Rathod';
+      const txNote = latestInv
+        ? `Optenary ${latestInv.invoice_number}`
+        : `Optenary Maintenance - ${contract.contract_name}`;
+
+      const dispatchResults = await dispatchChannelMessages({
+        invoiceId: latestInv?.id,
+        contractId: contract.id,
+        clientId: contract.client_id,
+        recipientEmail: client.email,
+        recipientName: client.name,
+        companyName: client.company,
+        portalUrl: 'https://optenary.in/portal',
+        meta: {
+          badgeLabel: isOverdue ? 'OVERDUE REMINDER' : 'DAILY REMINDER',
+          badgeTone: isOverdue ? 'red' : 'amber',
+          referenceLabel: refLabel,
+          referenceValue: refValue,
+          amountFormatted,
+          dueDate: dueDateStr,
+          billingCycle: String(contract.billing_frequency || 'MONTHLY').replace('_', '-').toUpperCase(),
+          upiId: upiIdVal,
+          upiPayeeName: payeeVal,
+          upiQrUrl: 'https://optenary.in/aryan-qr.jpeg',
+          upiDeepLink: `upi://pay?pa=${encodeURIComponent(upiIdVal)}&pn=${encodeURIComponent(
+            payeeVal
+          )}&am=${amtNum}&cu=INR&tn=${encodeURIComponent(txNote)}`,
+          supportPhone: settings?.company_phone || undefined,
+        },
+        channel: 'both',
+        subject,
+        message,
+        emailWebhookUrl: settings?.email_webhook_url,
+      });
+
+      const ok = dispatchResults.some((r) => r.channel !== 'in_app' && r.delivered);
+      processedReminders += 1;
+      if (ok) deliveredCount += 1;
+    }
+
     res.status(200).json({
       date: todayIso,
       generatedInvoices,

@@ -26,6 +26,7 @@ const MehtaDairyCaseStudyPage  = lazyWithRetry(() => import('./pages/MehtaDairyC
 const WorkDetailPage          = lazyWithRetry(() => import('./pages/WorkDetailPage'));
 const FAQPage                  = lazyWithRetry(() => import('./pages/FAQPage'));
 const ContactPage              = lazyWithRetry(() => import('./pages/ContactPage'));
+const PayUpiPage               = lazyWithRetry(() => import('./pages/PayUpiPage'));
 const PrivacyPolicyPage        = lazyWithRetry(() => import('./pages/PrivacyPolicyPage'));
 const TermsPage                = lazyWithRetry(() => import('./pages/TermsPage'));
 const BlogPage                 = lazyWithRetry(() => import('./pages/BlogPage'));
@@ -184,6 +185,7 @@ function AnimatedRoutes() {
           <Route path="/integrations"         element={<PageTransition><IntegrationsPage /></PageTransition>} />
           <Route path="/faq"          element={<PageTransition><FAQPage /></PageTransition>} />
           <Route path="/contact"      element={<PageTransition><ContactPage /></PageTransition>} />
+          <Route path="/pay-upi"      element={<PageTransition><PayUpiPage /></PageTransition>} />
           {/* Blog */}
           <Route path="/blog"          element={<PageTransition><BlogPage /></PageTransition>} />
           <Route path="/blog/:slug"    element={<PageTransition><BlogSlugPage /></PageTransition>} />

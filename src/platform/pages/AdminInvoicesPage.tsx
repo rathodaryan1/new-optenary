@@ -201,13 +201,13 @@ export default function AdminInvoicesPage() {
 
       {/* Filters */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-nowrap overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0 gap-1.5 -mx-1 px-1">
           {(['all', 'draft', 'sent', 'unpaid', 'partially_paid', 'paid', 'overdue', 'cancelled'] as const).map(
             (st) => (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
-                className={`px-2.5 py-1.5 rounded-lg text-[10px] font-mono uppercase border transition-all ${
+                className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-[10px] font-mono uppercase border transition-all ${
                   statusFilter === st
                     ? 'bg-[#8B5CF6] border-[#8B5CF6] text-white font-bold'
                     : 'bg-[#110F1C] border-white/[0.08] text-white/55 hover:text-white'

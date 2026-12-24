@@ -315,19 +315,19 @@ export default function PlatformLayout({
       }`}
     >
       {/* Top Bar */}
-      <header className="sticky top-0 z-40 h-16 border-b border-white/[0.08] bg-[#080810]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between">
-        <div className="flex items-center gap-3 sm:gap-4">
+      <header className="sticky top-0 z-40 h-14 sm:h-16 border-b border-white/[0.08] bg-[#080810]/95 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           {role !== 'client' && (
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg bg-white/[0.04] border border-white/[0.08] text-white hover:bg-white/[0.1]"
+              className="lg:hidden p-2 rounded-xl bg-white/[0.05] border border-white/[0.09] text-white hover:bg-white/[0.1] active:scale-95 transition-transform"
               aria-label="Toggle Navigation"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           )}
 
-          <Link to={role === 'client' ? '/portal' : '/admin'} className="flex items-center gap-2.5">
+          <Link to={role === 'client' ? '/portal' : '/admin'} className="flex items-center gap-2 shrink-0">
             <OptenaryLogo size="sm" tone="light" />
           </Link>
 
@@ -399,7 +399,7 @@ export default function PlatformLayout({
             </button>
 
             {notificationsOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#110F1C] border border-white/[0.12] rounded-2xl shadow-2xl p-3 z-50 space-y-2 text-xs">
+              <div className="fixed left-3 right-3 top-[62px] sm:top-auto sm:left-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 bg-[#110F1C] border border-white/[0.12] rounded-2xl shadow-2xl p-3 z-50 space-y-2 text-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-white/[0.08] px-1">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-white text-xs">Notifications</span>
@@ -478,22 +478,22 @@ export default function PlatformLayout({
           <div className="relative">
             <button
               onClick={() => setDemoDropdownOpen(!demoDropdownOpen)}
-              className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] text-xs font-medium text-white transition-all"
+              className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] text-xs font-medium text-white transition-all"
             >
-              <div className="w-5 h-5 rounded-md bg-[#8B5CF6] text-white flex items-center justify-center font-bold text-[10px]">
+              <div className="w-6 h-6 sm:w-5 sm:h-5 rounded-md bg-[#8B5CF6] text-white flex items-center justify-center font-bold text-[10px]">
                 {currentUser?.avatar || 'US'}
               </div>
               <span className="hidden md:inline font-mono text-[11px]">
                 {currentUser?.name?.split(' ')[0]}
               </span>
-              <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#8B5CF6]/20 text-[#C4B5FD] font-bold">
+              <span className="hidden sm:inline text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#8B5CF6]/20 text-[#C4B5FD] font-bold">
                 {role}
               </span>
               <ChevronDown className="w-3 h-3 text-white/50" />
             </button>
 
             {demoDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-[#110F1C] border border-white/[0.12] rounded-2xl shadow-2xl p-2.5 z-50 space-y-2 text-xs">
+              <div className="fixed left-3 right-3 top-[62px] sm:top-auto sm:left-auto sm:absolute sm:right-0 sm:mt-2 sm:w-72 bg-[#110F1C] border border-white/[0.12] rounded-2xl shadow-2xl p-2.5 z-50 space-y-2 text-xs">
                 <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-white text-xs">{currentUser?.name}</span>
@@ -601,10 +601,22 @@ export default function PlatformLayout({
         {/* Admin Sidebar */}
         {role !== 'client' && (
           <aside
-            className={`fixed inset-y-0 left-0 z-30 bg-[#0B0A14] border-r border-white/[0.08] flex flex-col justify-between pt-16 lg:static lg:pt-0 transition-all duration-300 ${
-              mobileMenuOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'
+            className={`fixed inset-y-0 left-0 z-30 bg-[#0B0A14] border-r border-white/[0.08] flex flex-col justify-between shadow-2xl lg:shadow-none lg:static transition-transform duration-300 ${
+              mobileMenuOpen ? 'translate-x-0 w-[82vw] max-w-[288px]' : '-translate-x-full lg:translate-x-0'
             } ${isCollapsed ? 'lg:w-[72px]' : 'lg:w-64'}`}
           >
+            {/* Mobile Drawer Header */}
+            <div className="lg:hidden h-14 px-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+              <OptenaryLogo size="sm" tone="light" />
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2 rounded-xl bg-white/[0.05] text-white/80 hover:text-white"
+                aria-label="Close Menu"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
             <div className="p-3 space-y-4 overflow-y-auto flex-1">
               {adminNavGroups.map((group) => (
                 <div key={group.title} className="space-y-1">
@@ -624,7 +636,7 @@ export default function PlatformLayout({
                         to={item.href}
                         onClick={() => setMobileMenuOpen(false)}
                         title={isCollapsed ? item.label : undefined}
-                        className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all group relative ${
+                        className={`flex items-center gap-3 px-3 py-2.5 lg:py-2 rounded-xl text-xs font-semibold transition-all group relative ${
                           isActive
                             ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white shadow-[0_6px_20px_rgba(139,92,246,0.3)] font-bold'
                             : 'text-white/70 hover:text-white hover:bg-white/[0.04]'
@@ -723,20 +735,61 @@ export default function PlatformLayout({
         )}
 
         {/* Content Pane */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+        <main className="flex-1 min-w-0 w-full overflow-y-auto overflow-x-hidden p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8 space-y-5 sm:space-y-6">
           {(title || actions) && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.06]">
-              <div>
-                {title && <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">{title}</h1>}
-                {subtitle && <p className="text-xs sm:text-sm text-white/50 mt-1">{subtitle}</p>}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-white/[0.06]">
+              <div className="min-w-0">
+                {title && <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-white leading-tight">{title}</h1>}
+                {subtitle && <p className="text-xs sm:text-sm text-white/50 mt-1 leading-relaxed">{subtitle}</p>}
               </div>
-              {actions && <div className="flex items-center gap-2.5 flex-wrap">{actions}</div>}
+              {actions && <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">{actions}</div>}
             </div>
           )}
 
           {children}
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar (Admin & Staff) */}
+      {role !== 'client' && (
+        <nav
+          aria-label="Mobile quick navigation"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#0B0A14]/95 backdrop-blur-xl border-t border-white/[0.1] px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shadow-[0_-10px_30px_rgba(0,0,0,0.45)]"
+        >
+          {[
+            { label: 'Home', href: '/admin', icon: LayoutDashboard },
+            { label: 'Clients', href: '/admin/clients', icon: Building2 },
+            { label: 'Maint.', href: '/admin/maintenance', icon: CalendarClock },
+            { label: 'Invoices', href: '/admin/invoices', icon: CreditCard },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = location.pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                to={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition-colors ${
+                  active ? 'bg-[#8B5CF6]/20 text-[#C4B5FD] font-bold' : 'text-white/55 hover:text-white'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[10px] font-medium transition-colors ${
+              mobileMenuOpen ? 'bg-[#8B5CF6]/20 text-[#C4B5FD] font-bold' : 'text-white/55 hover:text-white'
+            }`}
+          >
+            <Menu className="w-4 h-4" />
+            <span>More</span>
+          </button>
+        </nav>
+      )}
 
       {/* Global Search Modal */}
       {searchModalOpen && (

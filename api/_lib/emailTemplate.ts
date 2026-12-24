@@ -118,6 +118,20 @@ export function renderBillingNoticeEmailHtml(params: BillingEmailNoticeParams): 
     meta.upiDeepLink ||
     `upi://pay?pa=${encodeURIComponent(upiIdText)}&pn=${encodeURIComponent(upiPayeeText)}&cu=INR`;
 
+  // HTTPS redirect page so Gmail/Apple Mail/Outlook never strip raw upi:// links
+  const payParams = new URLSearchParams();
+  payParams.set('pa', upiIdText);
+  payParams.set('pn', upiPayeeText);
+  const rawAmMatch = upiLink.match(/[?&]am=([^&]+)/i);
+  if (rawAmMatch?.[1]) payParams.set('am', decodeURIComponent(rawAmMatch[1]));
+  const rawTnMatch = upiLink.match(/[?&]tn=([^&]+)/i);
+  if (rawTnMatch?.[1]) payParams.set('tn', decodeURIComponent(rawTnMatch[1]));
+  if (params.companyName) payParams.set('client', params.companyName);
+  const directUpiPageUrl = `https://optenary.in/pay-upi?${payParams.toString()}`;
+  const payCtaLabel = meta.amountFormatted
+    ? `Pay ${escapeHtml(meta.amountFormatted)} via UPI App &rarr;`
+    : 'Pay Now via UPI App &rarr;';
+
   const upiSection = hasUpi
     ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;background-color:#FFFFFF;border:1px solid #E5E0F5;border-radius:12px;overflow:hidden;">
          <tr>
@@ -143,9 +157,9 @@ export function renderBillingNoticeEmailHtml(params: BillingEmailNoticeParams): 
              </div>
              <div style="margin-top:10px;">
                <a href="${escapeHtml(
-                 upiLink
+                 directUpiPageUrl
                )}" style="display:inline-block;padding:8px 14px;border-radius:8px;background-color:#151320;color:#FFFFFF;text-decoration:none;font-size:11px;font-weight:700;">
-                 Pay via UPI App &rarr;
+                 Open UPI App &amp; Pay &rarr;
                </a>
              </div>
            </td>
@@ -209,14 +223,30 @@ export function renderBillingNoticeEmailHtml(params: BillingEmailNoticeParams): 
                   ${rowsHtml}
                 </table>
 
-                <!-- Primary Action CTA -->
-                <table role="presentation" cellspacing="0" cellpadding="0" style="margin-bottom:22px;">
+                <!-- Primary Action CTAs -->
+                <table role="presentation" cellspacing="0" cellpadding="0" style="margin-bottom:20px;">
                   <tr>
-                    <td style="border-radius:10px;background-color:#7C3AED;background-image:linear-gradient(135deg,#8B5CF6 0%,#7C3AED 100%);">
-                      <a href="${safePortalUrl}" style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;letter-spacing:0.02em;">
-                        Open Client Portal &amp; Pay Online &rarr;
-                      </a>
-                    </td>
+                    ${
+                      hasUpi
+                        ? `<td style="border-radius:10px;background-color:#7C3AED;background-image:linear-gradient(135deg,#8B5CF6 0%,#7C3AED 100%);">
+                             <a href="${escapeHtml(
+                               directUpiPageUrl
+                             )}" style="display:inline-block;padding:14px 26px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;letter-spacing:0.02em;">
+                               ${payCtaLabel}
+                             </a>
+                           </td>
+                           <td style="width:12px;"></td>
+                           <td style="border-radius:10px;border:1px solid #D8D1EE;background-color:#F8F6FC;">
+                             <a href="${safePortalUrl}" style="display:inline-block;padding:13px 20px;font-size:13px;font-weight:700;color:#151320;text-decoration:none;">
+                               Open Client Portal
+                             </a>
+                           </td>`
+                        : `<td style="border-radius:10px;background-color:#7C3AED;background-image:linear-gradient(135deg,#8B5CF6 0%,#7C3AED 100%);">
+                             <a href="${safePortalUrl}" style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;letter-spacing:0.02em;">
+                               Open Client Portal &amp; Pay Online &rarr;
+                             </a>
+                           </td>`
+                    }
                   </tr>
                 </table>
 
