@@ -1,9 +1,9 @@
-import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin';
-import { getSupabaseAdmin, parseJsonBody } from '../_lib/supabaseAdmin';
+import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin.js';
+import { getSupabaseAdmin, parseJsonBody } from '../_lib/supabaseAdmin.js';
 import {
   renderBillingNoticeEmailHtml,
   type BillingNoticeMeta,
-} from '../_lib/emailTemplate';
+} from '../_lib/emailTemplate.js';
 
 interface SendReminderRequest {
   invoiceId?: string;

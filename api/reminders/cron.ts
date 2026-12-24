@@ -1,6 +1,6 @@
-import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin';
-import { getSupabaseAdmin, resolveRequestActor } from '../_lib/supabaseAdmin';
-import { dispatchChannelMessages } from './send';
+import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin.js';
+import { getSupabaseAdmin, resolveRequestActor } from '../_lib/supabaseAdmin.js';
+import { dispatchChannelMessages } from './send.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'GET' && req.method !== 'POST') {

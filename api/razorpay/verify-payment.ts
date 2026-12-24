@@ -1,11 +1,11 @@
 import { Buffer } from 'node:buffer';
-import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin';
+import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin.js';
 import {
   getSupabaseAdmin,
   parseJsonBody,
   resolveRequestActor,
   verifyHmacSha256,
-} from '../_lib/supabaseAdmin';
+} from '../_lib/supabaseAdmin.js';
 
 interface VerifyPaymentBody {
   invoiceId?: string;

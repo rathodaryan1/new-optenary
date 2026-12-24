@@ -1,5 +1,5 @@
-import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin';
-import { getSupabaseAdmin, parseJsonBody, resolveRequestActor } from '../_lib/supabaseAdmin';
+import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin.js';
+import { getSupabaseAdmin, parseJsonBody, resolveRequestActor } from '../_lib/supabaseAdmin.js';
 
 interface ManageUserBody {
   email: string;

@@ -1,9 +1,9 @@
-import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin';
+import type { ApiRequest, ApiResponse } from '../_lib/supabaseAdmin.js';
 import {
   getSupabaseAdmin,
   readRawBody,
   verifyHmacSha256,
-} from '../_lib/supabaseAdmin';
+} from '../_lib/supabaseAdmin.js';
 
 export const config = {
   api: {
