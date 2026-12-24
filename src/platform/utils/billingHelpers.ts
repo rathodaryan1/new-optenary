@@ -330,6 +330,8 @@ export interface BillingNoticeEmailMeta {
   billingCycle?: string;
   upiId?: string;
   upiPayeeName?: string;
+  upiQrUrl?: string;
+  upiDeepLink?: string;
   supportPhone?: string;
 }
 

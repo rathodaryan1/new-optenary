@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  BellRing,
   CalendarClock,
   CheckCircle2,
   Edit2,
@@ -26,16 +27,19 @@ export default function AdminMaintenancePage() {
   const {
     clients,
     projects,
+    invoices,
     maintenancePlans,
     addMaintenancePlan,
     updateMaintenancePlan,
     deleteMaintenancePlan,
     generateInvoiceFromPlan,
+    sendClientReminder,
   } = usePlatform();
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | MaintenanceContractStatus>('all');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [notifyingPlanId, setNotifyingPlanId] = useState<string | null>(null);
 
   // Modal State
   const [showModal, setShowModal] = useState(false);
@@ -345,20 +349,62 @@ export default function AdminMaintenancePage() {
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.06] text-xs">
-                <button
-                  onClick={async () => {
-                    const inv = await generateInvoiceFromPlan(plan.id, true);
-                    if (inv) {
-                      setFeedback(
-                        `Prepared maintenance invoice ${inv.invoiceNumber} for ${plan.companyName} and notified client.`
-                      );
-                    }
-                  }}
-                  className="px-3.5 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-bold flex items-center gap-1.5"
-                >
-                  <FileCheck2 className="w-3.5 h-3.5" />
-                  <span>Prepare Due Invoice</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={async () => {
+                      const inv = await generateInvoiceFromPlan(plan.id, true);
+                      if (inv) {
+                        setFeedback(
+                          `Prepared maintenance invoice ${inv.invoiceNumber} for ${plan.companyName} and notified client.`
+                        );
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-bold flex items-center gap-1.5"
+                  >
+                    <FileCheck2 className="w-3.5 h-3.5" />
+                    <span>Prepare Due Invoice</span>
+                  </button>
+
+                  <button
+                    onClick={async () => {
+                      setNotifyingPlanId(plan.id);
+                      try {
+                        const linkedInv = invoices.find(
+                          (i) =>
+                            i.maintenancePlanId === plan.id &&
+                            i.status !== 'paid' &&
+                            i.status !== 'cancelled'
+                        );
+                        const log = await sendClientReminder({
+                          clientId: plan.clientId,
+                          maintenancePlanId: plan.id,
+                          invoiceId: linkedInv?.id,
+                          channel: 'both',
+                          templateType:
+                            plan.effectiveStatus === 'overdue' ? 'overdue' : 'maintenance_renewal',
+                          launchBrowserFallback: false,
+                        });
+                        if (log) {
+                          setFeedback(
+                            `${log.status.toUpperCase()}: ${
+                              log.providerNote ||
+                              `Maintenance payment notice + UPI QR sent to ${plan.companyName}.`
+                            }`
+                          );
+                        }
+                      } finally {
+                        setNotifyingPlanId(null);
+                      }
+                    }}
+                    disabled={notifyingPlanId === plan.id}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <BellRing className="w-3.5 h-3.5" />
+                    <span>
+                      {notifyingPlanId === plan.id ? 'Sending Email...' : 'Notify Client (Email + QR)'}
+                    </span>
+                  </button>
+                </div>
 
                 <div className="flex items-center gap-1.5">
                   <button

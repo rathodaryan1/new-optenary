@@ -10,6 +10,8 @@ export interface BillingNoticeMeta {
   billingCycle?: string;
   upiId?: string;
   upiPayeeName?: string;
+  upiQrUrl?: string;
+  upiDeepLink?: string;
   supportPhone?: string;
 }
 
@@ -108,12 +110,47 @@ export function renderBillingNoticeEmailHtml(params: BillingEmailNoticeParams): 
     )
     .join('');
 
-  const upiSection = meta.upiId
-    ? `<div style="margin-top:8px;font-size:12px;color:#4B4760;">
-         <strong>Direct UPI:</strong> ${escapeHtml(meta.upiId)}${
-           meta.upiPayeeName ? ` (${escapeHtml(meta.upiPayeeName)})` : ''
-         }
-       </div>`
+  const hasUpi = Boolean(meta.upiId || meta.upiQrUrl);
+  const upiIdText = meta.upiId || 'aaryan.b.rathod99-1@okicici';
+  const upiPayeeText = meta.upiPayeeName || 'Aryan Rathod';
+  const qrImgUrl = meta.upiQrUrl || 'https://optenary.in/aryan-qr.jpeg';
+  const upiLink =
+    meta.upiDeepLink ||
+    `upi://pay?pa=${encodeURIComponent(upiIdText)}&pn=${encodeURIComponent(upiPayeeText)}&cu=INR`;
+
+  const upiSection = hasUpi
+    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;background-color:#FFFFFF;border:1px solid #E5E0F5;border-radius:12px;overflow:hidden;">
+         <tr>
+           <td style="padding:14px;vertical-align:middle;width:154px;">
+             <img src="${escapeHtml(qrImgUrl)}" alt="Scan & Pay via UPI QR (${escapeHtml(
+        upiPayeeText
+      )})" width="140" style="display:block;width:140px;height:auto;border-radius:10px;border:1px solid #EAE6F6;" />
+           </td>
+           <td style="padding:14px 16px 14px 4px;vertical-align:middle;">
+             <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6D28D9;margin-bottom:4px;">
+               Scan &amp; Pay Instant via UPI QR
+             </div>
+             <div style="font-size:13px;font-weight:700;color:#151320;">${escapeHtml(
+               upiPayeeText
+             )}</div>
+             <div style="font-size:12px;color:#4B4760;margin-top:2px;">
+               UPI ID: <strong style="color:#151320;font-family:monospace;">${escapeHtml(
+                 upiIdText
+               )}</strong>
+             </div>
+             <div style="font-size:11px;color:#6E6A82;margin-top:4px;line-height:1.45;">
+               Scan using Google Pay, PhonePe, Paytm, BHIM, or any UPI app.
+             </div>
+             <div style="margin-top:10px;">
+               <a href="${escapeHtml(
+                 upiLink
+               )}" style="display:inline-block;padding:8px 14px;border-radius:8px;background-color:#151320;color:#FFFFFF;text-decoration:none;font-size:11px;font-weight:700;">
+                 Pay via UPI App &rarr;
+               </a>
+             </div>
+           </td>
+         </tr>
+       </table>`
     : '';
 
   const phonePart = meta.supportPhone ? ` &nbsp;·&nbsp; ${escapeHtml(meta.supportPhone)}` : '';

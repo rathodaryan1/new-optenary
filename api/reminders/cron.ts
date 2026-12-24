@@ -174,8 +174,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           amountFormatted,
           dueDate: inv.due_date,
           billingCycle: String(inv.category || 'INVOICE').toUpperCase(),
-          upiId: settings?.upi_id || undefined,
-          upiPayeeName: settings?.upi_payee_name || undefined,
+          upiId: settings?.upi_id || 'aaryan.b.rathod99-1@okicici',
+          upiPayeeName: settings?.upi_payee_name || 'Aryan Rathod',
+          upiQrUrl: 'https://optenary.in/aryan-qr.jpeg',
+          upiDeepLink: `upi://pay?pa=${encodeURIComponent(
+            settings?.upi_id || 'aaryan.b.rathod99-1@okicici'
+          )}&pn=${encodeURIComponent(settings?.upi_payee_name || 'Aryan Rathod')}&am=${Number(
+            inv.balance_due || 0
+          )}&cu=INR&tn=${encodeURIComponent(`Optenary ${inv.invoice_number}`)}`,
           supportPhone: settings?.company_phone || undefined,
         },
         channel: 'both',

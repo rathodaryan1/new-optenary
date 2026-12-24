@@ -436,8 +436,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     defaultPaymentTerms: 'Due within 7 days of invoice issue.',
     razorpayMode: (import.meta.env.VITE_RAZORPAY_KEY_ID || '').startsWith('rzp_live_') ? 'live' : 'test',
     razorpayKeyId: import.meta.env.VITE_RAZORPAY_KEY_ID || '',
-    upiId: '',
-    upiPayeeName: 'Optenary',
+    upiId: 'aaryan.b.rathod99-1@okicici',
+    upiPayeeName: 'Aryan Rathod',
     razorpayPaymentLink: '',
     bankDetails: '',
     reminderOffsets: [-7, -3, 0, 3, 7],
@@ -923,7 +923,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             defaultPaymentTerms: s.default_payment_terms || prev.defaultPaymentTerms,
             razorpayMode: s.razorpay_mode || prev.razorpayMode,
             razorpayKeyId: s.razorpay_key_id || prev.razorpayKeyId,
-            upiId: s.upi_id ?? prev.upiId,
+            upiId: s.upi_id || prev.upiId,
             upiPayeeName: s.upi_payee_name || prev.upiPayeeName,
             bankDetails: s.bank_details ?? prev.bankDetails,
             reminderOffsets: Array.isArray(s.reminder_offsets) ? s.reminder_offsets : [-7, -3, 0, 3, 7],
@@ -2915,6 +2915,18 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         })}`
       : undefined;
 
+    const resolvedUpiId = billingSettings.upiId || 'aaryan.b.rathod99-1@okicici';
+    const resolvedPayee = billingSettings.upiPayeeName || 'Aryan Rathod';
+    const numericAmt = invoice ? invoice.balanceDue : contract ? contract.amount : 0;
+    const txNote = invoice
+      ? `Optenary Invoice ${invoice.invoiceNumber}`
+      : contract
+      ? `Optenary Maintenance - ${contract.planName}`
+      : 'Optenary Maintenance';
+    const upiDeepLink = `upi://pay?pa=${encodeURIComponent(resolvedUpiId)}&pn=${encodeURIComponent(
+      resolvedPayee
+    )}${numericAmt > 0 ? `&am=${numericAmt}` : ''}&cu=INR&tn=${encodeURIComponent(txNote)}`;
+
     const result = await dispatchMultiChannelReminder({
       invoiceId: params.invoiceId,
       contractId: contract?.id || params.maintenancePlanId,
@@ -2941,8 +2953,10 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           : invoice
           ? invoice.type.replace('_', ' ').toUpperCase()
           : undefined,
-        upiId: billingSettings.upiId || undefined,
-        upiPayeeName: billingSettings.upiPayeeName || undefined,
+        upiId: resolvedUpiId,
+        upiPayeeName: resolvedPayee,
+        upiQrUrl: `${String(import.meta.env.VITE_SITE_URL || 'https://optenary.in').replace(/\/$/, '')}/aryan-qr.jpeg`,
+        upiDeepLink,
         supportPhone: billingSettings.companyPhone || undefined,
       },
       channel: params.channel,

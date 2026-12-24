@@ -3,7 +3,9 @@ import {
   AlertTriangle,
   Bell,
   CalendarClock,
+  Check,
   CheckCircle2,
+  Copy,
   CreditCard,
   Download,
   ExternalLink,
@@ -13,18 +15,20 @@ import {
   Mail,
   MessageSquare,
   Printer,
+  QrCode,
   Receipt as ReceiptIcon,
   Send,
   Settings,
   ShieldCheck,
   Wallet,
+  X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { usePlatform } from '../platformContext';
 import PlatformLayout from '../components/PlatformLayout';
 import MilestoneTracker from '../components/MilestoneTracker';
-import type { Invoice } from '../types';
+import type { CurrencyCode, Invoice } from '../types';
 import {
   createRazorpayOrderApi,
   formatMoney,
@@ -167,6 +171,47 @@ export default function ClientPortalPage() {
   // Message composer
   const [msgSubject, setMsgSubject] = useState('');
   const [msgBody, setMsgBody] = useState('');
+
+  // UPI QR Payment Modal
+  const [upiModalTarget, setUpiModalTarget] = useState<{
+    title: string;
+    amount: number;
+    currency: CurrencyCode;
+    invoiceNumber?: string;
+  } | null>(null);
+  const [upiRefInput, setUpiRefInput] = useState('');
+  const [copiedUpiId, setCopiedUpiId] = useState(false);
+
+  const activeUpiId = billingSettings.upiId || 'aaryan.b.rathod99-1@okicici';
+  const activeUpiPayee = billingSettings.upiPayeeName || 'Aryan Rathod';
+
+  const handleCopyUpi = async () => {
+    try {
+      await navigator.clipboard.writeText(activeUpiId);
+      setCopiedUpiId(true);
+      setTimeout(() => setCopiedUpiId(false), 2500);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  const handleSubmitUpiReference = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!effectiveClientId || !upiModalTarget || !upiRefInput.trim()) return;
+    sendClientMessage({
+      clientId: effectiveClientId,
+      senderRole: 'client',
+      senderName: client?.company || currentUser?.name || 'Client',
+      subject: `UPI Payment Submitted: ${upiModalTarget.invoiceNumber || upiModalTarget.title}`,
+      body: `Paid ${formatMoney(upiModalTarget.amount, upiModalTarget.currency)} via UPI QR (${activeUpiId}). UTR / Reference ID: ${upiRefInput.trim()}`,
+    });
+    setPaymentFeedback({
+      type: 'success',
+      text: `Payment reference (${upiRefInput.trim()}) submitted for verification! Your receipt will appear once verified.`,
+    });
+    setUpiRefInput('');
+    setUpiModalTarget(null);
+  };
 
   // Profile form
   const [profileName, setProfileName] = useState(currentUser?.name || client?.name || '');
@@ -410,15 +455,31 @@ export default function ClientPortalPage() {
                       (Due {pendingOrOverdue[0].dueDate})
                     </p>
                   </div>
-                  <button
-                    onClick={() => handlePayWithRazorpay(pendingOrOverdue[0])}
-                    disabled={payingInvoiceId === pendingOrOverdue[0].id}
-                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold shrink-0"
-                  >
-                    {payingInvoiceId === pendingOrOverdue[0].id
-                      ? 'Opening Razorpay...'
-                      : 'Pay Online Now'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      onClick={() =>
+                        setUpiModalTarget({
+                          title: pendingOrOverdue[0].title,
+                          amount: pendingOrOverdue[0].balanceDue,
+                          currency: pendingOrOverdue[0].currency,
+                          invoiceNumber: pendingOrOverdue[0].invoiceNumber,
+                        })
+                      }
+                      className="px-4 py-2.5 rounded-xl bg-white text-[#151320] text-xs font-bold flex items-center gap-1.5 hover:bg-[#F4F2FA]"
+                    >
+                      <QrCode className="w-3.5 h-3.5 text-[#7C3AED]" />
+                      <span>Pay via UPI QR</span>
+                    </button>
+                    <button
+                      onClick={() => handlePayWithRazorpay(pendingOrOverdue[0])}
+                      disabled={payingInvoiceId === pendingOrOverdue[0].id}
+                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white text-xs font-bold shrink-0"
+                    >
+                      {payingInvoiceId === pendingOrOverdue[0].id
+                        ? 'Opening Razorpay...'
+                        : 'Pay via Razorpay'}
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -580,7 +641,19 @@ export default function ClientPortalPage() {
                       )}
 
                       <div className="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-white/50">Automated Payment Reminder Preferences:</span>
+                        <button
+                          onClick={() =>
+                            setUpiModalTarget({
+                              title: plan.planName,
+                              amount: plan.amount,
+                              currency: plan.currency,
+                            })
+                          }
+                          className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold flex items-center gap-1.5"
+                        >
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>Pay Maintenance via UPI QR</span>
+                        </button>
                         <div className="flex gap-2">
                           <button
                             onClick={() => updateMaintenancePlan(plan.id, { autoRemindEmail: !plan.autoRemindEmail })}
@@ -637,14 +710,30 @@ export default function ClientPortalPage() {
                         </div>
 
                         {eff !== 'paid' && eff !== 'cancelled' && eff !== 'draft' && (
-                          <button
-                            onClick={() => handlePayWithRazorpay(inv)}
-                            disabled={payingInvoiceId === inv.id}
-                            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold flex items-center gap-1.5"
-                          >
-                            <CreditCard className="w-3.5 h-3.5" />
-                            <span>{payingInvoiceId === inv.id ? 'Processing...' : 'Pay via Razorpay'}</span>
-                          </button>
+                          <>
+                            <button
+                              onClick={() =>
+                                setUpiModalTarget({
+                                  title: inv.title,
+                                  amount: inv.balanceDue > 0 ? inv.balanceDue : inv.totalAmount,
+                                  currency: inv.currency,
+                                  invoiceNumber: inv.invoiceNumber,
+                                })
+                              }
+                              className="px-3.5 py-2 rounded-xl bg-white text-[#151320] font-bold flex items-center gap-1.5 hover:bg-[#F4F2FA]"
+                            >
+                              <QrCode className="w-3.5 h-3.5 text-[#7C3AED]" />
+                              <span>Pay via UPI QR</span>
+                            </button>
+                            <button
+                              onClick={() => handlePayWithRazorpay(inv)}
+                              disabled={payingInvoiceId === inv.id}
+                              className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold flex items-center gap-1.5"
+                            >
+                              <CreditCard className="w-3.5 h-3.5" />
+                              <span>{payingInvoiceId === inv.id ? 'Processing...' : 'Pay via Razorpay'}</span>
+                            </button>
+                          </>
                         )}
 
                         <button
@@ -809,6 +898,92 @@ export default function ClientPortalPage() {
           )}
         </div>
       </div>
+
+      {/* UPI QR Payment Modal */}
+      {upiModalTarget && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#110F1C] border border-[#8B5CF6]/35 rounded-2xl p-6 space-y-4 shadow-2xl text-xs max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2">
+                <QrCode className="w-4 h-4 text-[#C4B5FD]" />
+                <h3 className="text-base font-bold text-white">Scan &amp; Pay via UPI QR</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUpiModalTarget(null)}
+                className="p-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-white/60"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-between">
+              <div>
+                <div className="text-[10px] font-mono uppercase text-white/45">
+                  {upiModalTarget.invoiceNumber || 'Maintenance Retainer'}
+                </div>
+                <div className="font-bold text-white mt-0.5">{upiModalTarget.title}</div>
+              </div>
+              <div className="text-lg font-extrabold text-[#C4B5FD]">
+                {formatMoney(upiModalTarget.amount, upiModalTarget.currency)}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 flex flex-col items-center space-y-2">
+              <img
+                src="/aryan-qr.jpeg"
+                alt={`UPI QR Code for ${activeUpiPayee}`}
+                className="w-56 max-w-full rounded-xl object-contain"
+              />
+              <div className="text-xs font-bold text-[#151320]">{activeUpiPayee}</div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[11px] text-[#4B4760]">{activeUpiId}</span>
+                <button
+                  type="button"
+                  onClick={handleCopyUpi}
+                  className="px-2 py-1 rounded-md bg-[#F4F2FA] hover:bg-[#EAE6F6] text-[#6D28D9] text-[10px] font-bold flex items-center gap-1"
+                >
+                  {copiedUpiId ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedUpiId ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+            </div>
+
+            <a
+              href={`upi://pay?pa=${encodeURIComponent(activeUpiId)}&pn=${encodeURIComponent(
+                activeUpiPayee
+              )}&am=${upiModalTarget.amount}&cu=INR&tn=${encodeURIComponent(
+                upiModalTarget.invoiceNumber || upiModalTarget.title
+              )}`}
+              className="w-full py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.12] text-white font-bold flex items-center justify-center gap-1.5"
+            >
+              <span>Open Installed UPI App on Mobile</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[#C4B5FD]" />
+            </a>
+
+            <form onSubmit={handleSubmitUpiReference} className="pt-3 border-t border-white/[0.08] space-y-2.5">
+              <label className="block text-[10px] font-mono uppercase text-white/55">
+                Already paid? Enter UTR / Transaction ID for receipt verification
+              </label>
+              <div className="flex gap-2">
+                <input
+                  required
+                  value={upiRefInput}
+                  onChange={(e) => setUpiRefInput(e.target.value)}
+                  placeholder="e.g. 435891204812"
+                  className="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/[0.1] text-white font-mono"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white font-bold"
+                >
+                  Submit UTR
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </PlatformLayout>
   );
 }

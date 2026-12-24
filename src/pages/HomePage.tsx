@@ -236,9 +236,9 @@ export default function HomePage() {
                   <TiltCardFrame className="rounded-xl border border-[#D9D3C8] bg-[#F5F1E9] p-3">
                     <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg">
                       <img
-                        src="/mehtadairy-image.jpeg"
-                        alt="Mehta Dairy e-commerce engineering built by Optenary"
-                        className="h-full w-full object-cover object-top"
+                        src="/images/about-engineering.jpg"
+                        alt="Full-stack software engineering workflow at Optenary"
+                        className="h-full w-full object-cover object-center"
                         loading="lazy"
                       />
                     </div>
@@ -257,9 +257,9 @@ export default function HomePage() {
                   <div className="overflow-hidden rounded-xl border border-[#D9D3C8] bg-[#F5F1E9]">
                     <div className="relative aspect-square w-full">
                       <img
-                        src="/shree-enterprise-image.jpeg"
-                        alt="Shree Enterprise B2B industrial web platform"
-                        className="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-105"
+                        src="/images/about-workspace.jpg"
+                        alt="Modern engineering workstation for web, mobile, and SaaS delivery"
+                        className="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-105"
                         loading="lazy"
                       />
                     </div>

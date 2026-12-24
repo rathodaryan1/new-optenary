@@ -718,14 +718,38 @@ export default function AdminClientsPage() {
                       <div className="text-xs text-white/45 text-center py-6">No maintenance contracts for this client.</div>
                     ) : (
                       clientContracts.map((m) => (
-                        <div key={m.id} className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs">
+                        <div key={m.id} className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs">
                           <div>
                             <div className="font-bold text-white">{m.planName}</div>
                             <div className="text-white/50">
                               {m.billingCycle} • Next Pay: {m.nextDueDate} • Status: {m.status}
                             </div>
                           </div>
-                          <div className="font-bold text-white">{formatMoney(m.amount, m.currency)}</div>
+                          <div className="flex items-center gap-3">
+                            <div className="font-bold text-white">{formatMoney(m.amount, m.currency)}</div>
+                            {role === 'admin' && (
+                              <button
+                                onClick={async () => {
+                                  const log = await sendClientReminder({
+                                    clientId: selectedClient.id,
+                                    maintenancePlanId: m.id,
+                                    channel: 'both',
+                                    templateType: 'maintenance_renewal',
+                                    launchBrowserFallback: false,
+                                  });
+                                  if (log) {
+                                    setActionFeedback(
+                                      `${log.status.toUpperCase()}: ${log.providerNote || `Notice sent to ${selectedClient.email}`}`
+                                    );
+                                  }
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-semibold flex items-center gap-1"
+                              >
+                                <BellRing className="w-3 h-3" />
+                                <span>Send Pay Notice</span>
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))
                     )}
