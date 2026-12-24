@@ -65,7 +65,7 @@ export default function HomePage() {
         email: 'info@optenary.in',
         address: {
           '@type': 'PostalAddress',
-          addressLocality: 'Surat',
+          addressLocality: 'Bhavnagar',
           addressRegion: 'Gujarat',
           addressCountry: 'IN',
         },

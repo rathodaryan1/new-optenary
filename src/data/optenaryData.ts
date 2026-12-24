@@ -79,7 +79,7 @@ export const OPTENARY_BRAND = {
   calUrl: 'https://cal.com/optenary',
   instagramUrl: 'https://www.instagram.com/optenary/',
   linkedinUrl: 'https://www.linkedin.com/company/optenary/',
-  location: 'Bhavnagar & Surat, Gujarat, India · Serving Clients Worldwide',
+  location: 'Bhavnagar, Gujarat, India · Serving Clients Worldwide',
 };
 
 export const OPTENARY_SERVICES: ServiceItem[] = [

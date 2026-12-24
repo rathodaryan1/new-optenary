@@ -108,7 +108,7 @@ export default function SiteFooter() {
               </p>
               <p className="flex items-start gap-2 text-xs text-[#66635E]">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[#7C3AED] mt-0.5" />
-                <span>Bhavnagar &amp; Surat, Gujarat, India · Serving Clients Worldwide</span>
+                <span>Bhavnagar, Gujarat, India · Serving Clients Worldwide</span>
               </p>
               <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-[#20211F]">
                 <a href="tel:+919316688014" className="inline-flex items-center gap-1.5 hover:text-[#7C3AED]">
