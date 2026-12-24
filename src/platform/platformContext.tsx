@@ -1962,8 +1962,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       isDemo: false,
     };
 
-    addTrackedId(PENDING_IDS_KEY, 'projects', id);
-    removeTrackedId(DELETED_IDS_KEY, 'projects', id);
+    addTrackedId(PENDING_IDS_KEY, 'projects', projectId);
+    removeTrackedId(DELETED_IDS_KEY, 'projects', projectId);
     setProjects((prev) => [newProject, ...prev]);
     updateLead(leadId, { status: 'won' });
     setSelectedClientId(clientId);
@@ -2086,8 +2086,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     };
 
     setClients((prev) => [newClient, ...prev]);
-    addTrackedId(PENDING_IDS_KEY, 'projects', id);
-    removeTrackedId(DELETED_IDS_KEY, 'projects', id);
+    addTrackedId(PENDING_IDS_KEY, 'projects', projectId);
+    removeTrackedId(DELETED_IDS_KEY, 'projects', projectId);
     setProjects((prev) => [newProject, ...prev]);
     setSelectedClientId(clientId);
 
