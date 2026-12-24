@@ -31,22 +31,22 @@ export default function Breadcrumbs({ items, className = '' }: BreadcrumbsProps)
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
-      <nav aria-label="Breadcrumb" className={`flex items-center text-xs text-dark-muted ${className}`}>
+      <nav aria-label="Breadcrumb" className={`flex items-center text-xs text-[#66635E] ${className}`}>
         <ol className="flex items-center flex-wrap gap-1.5 list-none p-0 m-0">
           {allItems.map((item, idx) => {
             const isLast = idx === allItems.length - 1;
             return (
               <li key={idx} className="flex items-center gap-1.5">
-                {idx > 0 && <ChevronRight size={12} className="text-dark-muted/60 shrink-0" />}
+                {idx > 0 && <ChevronRight size={12} className="text-[#66635E]/60 shrink-0" />}
                 {isLast || !item.path ? (
-                  <span className="font-semibold text-white/90 truncate max-w-[200px] sm:max-w-none" aria-current="page">
+                  <span className="font-semibold text-[#20211F] truncate max-w-[200px] sm:max-w-none" aria-current="page">
                     {idx === 0 && <Home size={13} className="inline mr-1 -mt-0.5" />}
                     {item.name}
                   </span>
                 ) : (
                   <Link
                     to={item.path}
-                    className="hover:text-brand-orange transition-colors flex items-center gap-1"
+                    className="hover:text-[#7C3AED] transition-colors flex items-center gap-1"
                   >
                     {idx === 0 && <Home size={13} />}
                     <span>{item.name}</span>

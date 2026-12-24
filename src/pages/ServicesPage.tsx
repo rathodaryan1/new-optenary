@@ -1,119 +1,142 @@
 import { useEffect } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import SEO from '../components/SEO';
-import RwHeader from '../components/reachwise/RwHeader';
-import RwPageHero from '../components/reachwise/RwPageHero';
-import RwServiceGrid from '../components/reachwise/RwServiceGrid';
-import RwFunnel from '../components/reachwise/RwFunnel';
-import RwFaq from '../components/reachwise/RwFaq';
-import RwCta from '../components/reachwise/RwCta';
-import RwFooter from '../components/reachwise/RwFooter';
-import '../components/reachwise/reachwise.css';
+import SiteHeader from '../components/optenary/SiteHeader';
+import SiteFooter from '../components/optenary/SiteFooter';
+import ServicesDirectory from '../components/optenary/ServicesDirectory';
+import FaqSection from '../components/optenary/FaqSection';
+import FinalCtaSection from '../components/optenary/FinalCtaSection';
+import { ActionLink, Reveal, SectionHeader } from '../components/optenary/SectionPrimitives';
+import { OPTENARY_PROCESS, OPTENARY_SERVICES } from '../data/optenaryData';
 
 export default function ServicesPage() {
   useEffect(() => {
-    document.title = 'Services — Optenary Digital Product Studio';
     window.scrollTo(0, 0);
   }, []);
 
   const servicesSchema = {
-    "@context": "https://schema.org",
-    "@graph": [
+    '@context': 'https://schema.org',
+    '@graph': [
       {
-        "@type": "WebPage",
-        "@id": "https://optenary.in/services#webpage",
-        "url": "https://optenary.in/services",
-        "name": "Services — Engineering Digital Platforms & Scalable Software | Optenary",
-        "description": "Web development, mobile apps, UI/UX design, custom software & SaaS, AI agents & automation, and modern digital commerce engineered by one unified studio."
+        '@type': 'WebPage',
+        '@id': 'https://optenary.in/services#webpage',
+        url: 'https://optenary.in/services',
+        name: 'Services — Web, Mobile, Custom Software, SaaS & AI Solutions | Optenary',
+        description:
+          'Optenary delivers website development, mobile applications, UI/UX design, custom software, SaaS & ERP systems, e-commerce platforms, desktop software, and AI agents & automation.',
       },
       {
-        "@type": "Organization",
-        "@id": "https://optenary.in/#organization",
-        "name": "Optenary",
-        "url": "https://optenary.in/",
-        "email": "hello@optenary.in",
-        "telephone": "+919316688014",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Surat", "addressRegion": "Gujarat", "addressCountry": "IN"
-        }
-      }
-    ]
+        '@type': 'Organization',
+        '@id': 'https://optenary.in/#organization',
+        name: 'Optenary',
+        url: 'https://optenary.in/',
+        email: 'info@optenary.in',
+        telephone: '+919316688014',
+      },
+      {
+        '@type': 'ItemList',
+        name: 'Optenary Software & Technology Services',
+        itemListElement: OPTENARY_SERVICES.map((svc, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: svc.title,
+          url: `https://optenary.in${svc.route}`,
+        })),
+      },
+    ],
   };
 
   return (
-    <div
-      className="optenary-site"
-      style={{
-        background: '#EEEEE8',
-        minHeight: '100vh',
-        color: '#0D0E10',
-        overflowX: 'clip',
-      }}
-    >
+    <div className="min-h-screen bg-[#F5F1E9] text-[#20211F] selection:bg-[#7C3AED] selection:text-white">
       <SEO
-        title="Services — Optenary Digital Product Studio"
-        description="Web development, mobile apps, UI/UX design, custom software & SaaS, AI agents & automation, and modern digital commerce engineered by one unified studio."
-        keywords="marketing channels, SEO, social media, paid ads, content marketing, web design, branding, Optenary services"
+        title="Services — Web, Mobile, Custom Software, SaaS & AI Solutions | Optenary"
+        description="Explore Optenary's technology services: web development, mobile app development, UI/UX design, custom software, SaaS & ERP solutions, AI agents & automation, Shopify, WordPress, custom e-commerce, and desktop applications."
+        keywords="web development, mobile app development, UI UX design, custom software development, SaaS solutions, ERP solutions, AI agents, AI automation, Shopify development, WordPress development, e-commerce development, desktop applications"
         canonicalPath="/services"
         schema={servicesSchema}
       />
-      <RwHeader active="services" ground="light" />
+
+      <SiteHeader />
+
       <main>
-        {/* Exact Reachwise (02) Services Hero Section */}
-        <RwPageHero
-          ground="chalk"
-          object="search"
-          eyebrow="(02) Services"
-          title="Six core capabilities.|*One engineering*|studio."
-          lead="Web development, mobile apps, UI/UX design, custom software & SaaS, AI agents & automation, and modern digital commerce engineered by one unified studio."
-          primary="Start a Project"
-          primaryLink="/contact"
-          secondary="Our Engagements"
-          secondaryLink="/pricing"
-          meta="Web Dev;Mobile Apps;UI/UX;Custom Software;AI Agents;E-Commerce"
-          scrollCue="Scroll"
-          query="top software development company"
-          ourTitle="Optenary · Digital Product & Technology Studio"
-          ourDomain="optenary.in"
-          searchPop="Production Ready · Scalable"
-        />
+        <section className="pt-32 pb-16 sm:pt-40 sm:pb-24 bg-[#F5F1E9] relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 editorial-grid-light" aria-hidden="true" />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+            <Reveal className="max-w-4xl space-y-6">
+              <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#7C3AED]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true" />
+                <span>Technology &amp; Engineering Capabilities</span>
+              </div>
 
-        {/* Exact Reachwise (01) Channel Wall Grid Section */}
-        <RwServiceGrid
-          eyebrow="(01) Core Services"
-          heading="Pick one capability,|or *an end-to-end stack*."
-          intro="Every solution below is architected by dedicated engineers, documented with clean architecture, and built with modern tech. Scale seamlessly from MVP to enterprise."
-          button="Start a project"
-          buttonLink="/contact"
-          fromLabel="From"
-          exploreLabel="Explore"
-          liveLabel="Live"
-          waitLabel="Waiting for signal"
-          replayLabel="Hover a card to replay it"
-        />
+              <h1 className="font-heading font-extrabold tracking-[-0.04em] leading-[0.95] text-4xl sm:text-6xl lg:text-7xl text-[#20211F]">
+                CAPABILITIES{' '}
+                <span className="font-editorial-serif italic font-normal text-[#7C3AED]">
+                  ENGINEERED
+                </span>{' '}
+                FOR SCALE.
+              </h1>
 
-        {/* Exact Reachwise (04) How We Work Funnel Section */}
-        <RwFunnel
-          eyebrow="(04) How we work"
-          heading="From architecture|to *deployment*."
-        />
+              <p className="text-base sm:text-lg text-[#66635E] leading-relaxed max-w-2xl">
+                Pick one focused capability or engage Optenary across the full product lifecycle — from UI/UX architecture and web apps to enterprise SaaS, mobile apps, and AI workflows.
+              </p>
 
-        {/* Exact Reachwise (09) FAQ Accordion Section */}
-        <RwFaq
-          eyebrow="(09) FAQ"
-          heading="Engineering & process,|*clarified*."
-        />
+              <div className="flex flex-wrap gap-3 pt-2">
+                <ActionLink to="/contact" variant="primary">
+                  Start a Project
+                </ActionLink>
+                <ActionLink to="/work" variant="outline">
+                  View Selected Projects
+                </ActionLink>
+              </div>
+            </Reveal>
+          </div>
+        </section>
 
-        {/* Exact Reachwise (11) Free Audit CTA Section */}
-        <RwCta />
+        <ServicesDirectory showBottomCta={false} />
+
+        <section id="process" className="py-20 sm:py-28 bg-white border-t border-[#D9D3C8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+            <div className="mb-14">
+              <SectionHeader
+                eyebrow="How We Deliver"
+                title="FROM IDEA TO DEPLOYMENT."
+                description="Every engagement follows transparent milestones, staged previews, and clean code ownership."
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {OPTENARY_PROCESS.map((step, i) => (
+                <Reveal key={step.number} delay={i * 0.05}>
+                  <div className="h-full p-6 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]">
+                    <div className="text-xs font-mono font-bold text-[#7C3AED] mb-4">
+                      {step.number} — {step.title}
+                    </div>
+                    <h3 className="font-heading text-lg font-bold text-[#20211F]">
+                      {step.subtitle}
+                    </h3>
+                    <p className="mt-2.5 text-sm text-[#66635E] leading-relaxed">
+                      {step.description}
+                    </p>
+                    <ul className="mt-5 pt-4 border-t border-[#D9D3C8] space-y-1.5">
+                      {step.deliverables.map((d) => (
+                        <li key={d} className="flex items-center gap-2 text-xs text-[#66635E]">
+                          <CheckCircle2 size={13} className="text-[#7C3AED] shrink-0" />
+                          <span>{d}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <FaqSection />
+        <FinalCtaSection />
       </main>
 
-      {/* Exact Reachwise (12) Giant Wordmark Footer */}
-      <RwFooter
-        blurb="Optenary designs and engineers websites, mobile applications, custom software, SaaS platforms and intelligent AI solutions."
-        wordmark="Optenary"
-      />
+      <SiteFooter />
     </div>
   );
 }
-

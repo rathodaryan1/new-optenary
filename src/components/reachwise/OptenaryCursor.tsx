@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
  * OptenaryCursor
  * 
  * Signature interactive cursor for both Mobile (touch) and Desktop (pointer).
- * Features a glowing neon lime center dot with a concentric high-definition outer circular ring,
+ * Features a subtle purple center dot with a concentric outer circular ring,
  * spring-lerp motion physics, and tactile ripple ping feedback on tap/click.
  */
 export default function OptenaryCursor() {
@@ -241,7 +241,7 @@ const CSS_OPT_CURSOR = `
   margin-top: -18px;
   border-radius: 50%;
   pointer-events: none !important;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 0 0 1.5px rgba(32, 33, 31, 0.35);
   transition: width 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
               height 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
               margin 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -250,19 +250,19 @@ const CSS_OPT_CURSOR = `
   will-change: transform;
 }
 
-/* Inner Solid Neon Lime Dot */
+/* Inner Solid Purple Dot */
 .opt-cur-dot {
   position: fixed;
   left: 0;
   top: 0;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-  margin-top: -5px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  margin-top: -3.5px;
   border-radius: 50%;
   pointer-events: none !important;
-  background: #D8FF3E;
-  box-shadow: 0 0 10px rgba(216, 255, 62, 0.8), 0 0 2px rgba(216, 255, 62, 0.95);
+  background: #7C3AED;
+  box-shadow: 0 0 8px rgba(124, 58, 237, 0.4);
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
               background 0.2s ease;
   will-change: transform;
@@ -270,17 +270,17 @@ const CSS_OPT_CURSOR = `
 
 /* Hover State (Desktop over clickable elements) */
 .opt-cur.is-hover .opt-cur-ring {
-  width: 52px;
-  height: 52px;
-  margin-left: -26px;
-  margin-top: -26px;
-  box-shadow: inset 0 0 0 1.5px #D8FF3E;
-  background: rgba(216, 255, 62, 0.06);
+  width: 50px;
+  height: 50px;
+  margin-left: -25px;
+  margin-top: -25px;
+  box-shadow: inset 0 0 0 1.5px #8B5CF6;
+  background: rgba(139, 92, 246, 0.08);
 }
 
 .opt-cur.is-hover .opt-cur-dot {
   transform: scale(1.15);
-  background: #E8FF66;
+  background: #C4B5FD;
 }
 
 /* Pressed / Active Touch State */
@@ -289,12 +289,12 @@ const CSS_OPT_CURSOR = `
   height: 44px;
   margin-left: -22px;
   margin-top: -22px;
-  box-shadow: inset 0 0 0 2px #D8FF3E;
-  background: rgba(216, 255, 62, 0.12);
+  box-shadow: inset 0 0 0 2px #A855F7;
+  background: rgba(168, 85, 247, 0.14);
 }
 
 .opt-cur.is-pressed .opt-cur-dot {
-  transform: scale(1.3);
+  transform: scale(1.25);
 }
 
 /* Tactile Ripple Ping Animation */
@@ -303,7 +303,7 @@ const CSS_OPT_CURSOR = `
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  border: 1.5px solid #D8FF3E;
+  border: 1.5px solid #A855F7;
   animation: opt-ping 0.5s cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
 }
 

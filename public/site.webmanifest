@@ -1,19 +1,13 @@
 {
-  "name": "Optenary — Web Development & AI Automation",
+  "name": "Optenary — Where Technology Evolves",
   "short_name": "Optenary",
   "icons": [
     {
-      "src": "/android-chrome-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/android-chrome-512x512.png",
-      "sizes": "512x512",
+      "src": "/Optenary%20Purple%20Tech%20Wordmark.png",
       "type": "image/png"
     }
   ],
-  "theme_color": "#10b981",
-  "background_color": "#050607",
+  "theme_color": "#7C3AED",
+  "background_color": "#F5F1E9",
   "display": "standalone"
 }

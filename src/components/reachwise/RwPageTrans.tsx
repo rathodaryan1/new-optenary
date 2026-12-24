@@ -463,12 +463,12 @@ export default function RwPageTrans({ children }: { children?: ReactNode }) {
             '--rwtr-y': `${coords.y}px`,
             '--rwtr-r': `${coords.r}px`,
             '--d': '400ms',
-            '--rw-night': '#08090A',
-            '--rw-brass': '#D4FF3A',
-            '--rw-lime': '#D4FF3A',
-            '--rw-ink': '#08090A',
-            '--rw-cloud': '#FFFFFF',
-            '--rw-bone': '#EEEEE8',
+            '--rw-night': '#080810',
+            '--rw-brass': '#8B5CF6',
+            '--rw-lime': '#8B5CF6',
+            '--rw-ink': '#151320',
+            '--rw-cloud': '#F8F7FC',
+            '--rw-bone': '#F4F2FA',
             fontFamily: "var(--rw-font-b, 'Funnel Sans'), sans-serif",
           } as React.CSSProperties
         }

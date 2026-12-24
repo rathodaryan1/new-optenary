@@ -1,3 +1,19 @@
-<svg width="100" height="21" viewBox="0 0 100 21" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <text x="0" y="16" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="bold" font-size="18" fill="#F2F2F2" letter-spacing="-0.02em">Optenary</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 66" fill="none" role="img" aria-label="OPTENARY">
+  <defs>
+    <linearGradient id="optAGrad" x1="404" y1="8" x2="486" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C084FC" />
+      <stop offset="48%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#6D28D9" />
+    </linearGradient>
+  </defs>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M45 10C69 10 84 18 84 32C84 46 69 54 45 54C21 54 6 46 6 32C6 18 21 10 45 10ZM45 19.5C29 19.5 19.5 24 19.5 32C19.5 40 29 44.5 45 44.5C61 44.5 70.5 40 70.5 32C70.5 24 61 19.5 45 19.5Z" />
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M96 10H138C154 10 163 16 163 26C163 36 154 42 138 42H109V54H96V10ZM109 19.5V32.5H136C144 32.5 149 30 149 26C149 22 144 19.5 136 19.5H109Z" />
+  <path fill="#FFFFFF" d="M168 10H236V19.5H208.5V54H195.5V19.5H168V10Z" />
+  <path fill="#FFFFFF" d="M246 10H309V19.5H259V27.2H303V36.5H259V44.5H310V54H246V10Z" />
+  <path fill="#FFFFFF" d="M322 10H336.5L383 41.5V10H396V54H381.5L335 22.5V54H322V10Z" />
+  <path fill="url(#optAGrad)" fill-rule="evenodd" d="M435 10H455L486 54H469C459 38.5 439 38 421 54H404L435 10ZM445 17.5L458.5 33.8C448.5 30.2 438.5 31.8 429 37.2L445 17.5Z" />
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M496 10H540C555 10 564 15.5 564 25C564 32.5 557 37.5 546 39.2L566 54H549L531.5 40H509V54H496V10ZM509 19.5V31.5H538C546 31.5 550 29 550 25.5C550 22 546 19.5 538 19.5H509Z" />
+  <path fill="#FFFFFF" d="M568 10H584.5L603 31.5L621.5 10H638L609.5 39.5V54H596.5V39.5L568 10Z" />
+  <circle cx="649" cy="11" r="6.5" stroke="#FFFFFF" stroke-width="1.35" />
+  <path fill="#FFFFFF" d="M646.6 7.6H649.4C650.8 7.6 651.6 8.3 651.6 9.4C651.6 10.2 651.1 10.8 650.3 11L651.8 14.2H650.4L649.1 11.2H647.8V14.2H646.6V7.6ZM647.8 8.6V10.2H649.3C650 10.2 650.4 9.9 650.4 9.4C650.4 8.9 650 8.6 649.3 8.6H647.8Z" />
 </svg>

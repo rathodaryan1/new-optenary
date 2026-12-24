@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /admin/
+Disallow: /portal/
+Disallow: /login
+Disallow: /onboarding
 
 Sitemap: https://optenary.in/sitemap.xml

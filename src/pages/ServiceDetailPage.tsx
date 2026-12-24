@@ -1,816 +1,573 @@
 import { useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import {
-  Code2,
-  Globe,
-  Lock,
-  Rocket,
-  ShieldCheck,
-  TrendingUp,
-  Smartphone,
-  RefreshCw,
-  Cpu,
-  Bell,
-  Award,
-  Activity,
-  Building2,
-  Zap,
-  CreditCard,
-  KeyRound,
-  Network,
-  FileCheck2,
-  Bot,
-  Search,
-  Workflow,
-  Shield,
-  UserCheck,
-  BarChart3,
-  Palette,
-  MousePointerClick,
-  LayoutTemplate,
-  Package,
-  Eye,
-  Sparkles,
-  ShoppingBag,
-  PackageCheck,
-  Flame,
-  ShoppingCart,
-  Globe2,
-} from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowUpRight, CheckCircle2, Code2, Cpu, Layers, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import SEO from '../components/SEO';
-import RwHeader from '../components/reachwise/RwHeader';
-import RwPageHero from '../components/reachwise/RwPageHero';
-import RwFunnel from '../components/reachwise/RwFunnel';
-import RwFaq from '../components/reachwise/RwFaq';
-import RwCta from '../components/reachwise/RwCta';
-import RwFooter from '../components/reachwise/RwFooter';
-import '../components/reachwise/reachwise.css';
+import Breadcrumbs from '../components/Breadcrumbs';
+import SiteHeader from '../components/optenary/SiteHeader';
+import SiteFooter from '../components/optenary/SiteFooter';
+import FinalCtaSection from '../components/optenary/FinalCtaSection';
+import { ActionLink, Reveal, SectionHeader } from '../components/optenary/SectionPrimitives';
+import { OPTENARY_SERVICES } from '../data/optenaryData';
 
-const DELIVERABLE_ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; color?: string }>> = {
-  // Web Development
-  code: Code2,
-  globe: Globe,
-  lock: Lock,
-  rocket: Rocket,
-  security: ShieldCheck,
-  vitals: TrendingUp,
-
-  // Mobile Development
-  smartphone: Smartphone,
-  mobile: Smartphone,
-  sync: RefreshCw,
-  hardware: Cpu,
-  push: Bell,
-  store: Award,
-  telemetry: Activity,
-
-  // Custom Software & SaaS
-  multiTenant: Building2,
-  queues: Zap,
-  billing: CreditCard,
-  rbac: KeyRound,
-  api: Network,
-  audit: FileCheck2,
-
-  // AI Agents & Automation
-  bot: Bot,
-  rag: Search,
-  swarm: Workflow,
-  privateLlm: Shield,
-  humanInLoop: UserCheck,
-  observability: BarChart3,
-
-  // UI/UX & Design Systems
-  tokens: Palette,
-  prototype: MousePointerClick,
-  responsive: LayoutTemplate,
-  storybook: Package,
-  accessibility: Eye,
-  motion: Sparkles,
-
-  // Digital Commerce
-  storefront: ShoppingBag,
-  checkout: Zap,
-  inventory: PackageCheck,
-  flashSales: Flame,
-  cart: ShoppingCart,
-  global: Globe2,
-};
-
-function DeliverableIcon({ name }: { name: string }) {
-  const Icon = DELIVERABLE_ICONS[name] || Zap;
-  return <Icon size={20} strokeWidth={2} color="#0D0E10" />;
+interface Deliverable {
+  title: string;
+  desc: string;
 }
 
-interface ServiceData {
+interface ServiceDetailConfig {
   slug: string;
   title: string;
   eyebrow: string;
-  heroTitle: string;
+  headline: string;
   lead: string;
-  price: string;
-  kpi: string;
-  kpiLabel: string;
+  overview: string;
+  deliverables: Deliverable[];
   techStack: string[];
-  deliverables: { title: string; desc: string; icon: string }[];
-  caseStudy?: { title: string; client: string; desc: string; link: string; metric: string; metricLabel: string; img: string };
-  funnelSteps: string;
   faqs: { q: string; a: string }[];
 }
 
-const SERVICES_REGISTRY: Record<string, ServiceData> = {
+const SERVICE_DETAILS: Record<string, ServiceDetailConfig> = {
   'web-development': {
     slug: 'web-development',
     title: 'Web Development',
-    eyebrow: '(01) Capability · Web Engineering',
-    heroTitle: 'Web Development|*Engineered for scale.*',
-    lead: 'Modern React and Next.js web applications built with clean TypeScript, sub-second TTFB, edge SSR hydration, and fluid 60fps UX.',
-    price: 'From $2,400',
-    kpi: '99+',
-    kpiLabel: 'Lighthouse Performance Score',
-    techStack: ['React', 'Next.js', 'TypeScript', 'Node.js', 'PostgreSQL', 'Tailwind CSS', 'Docker', 'AWS'],
+    eyebrow: 'Web Engineering',
+    headline: 'MODERN WEBSITES & WEB PLATFORMS BUILT FOR SPEED AND CLARITY.',
+    lead: 'We build responsive websites, web applications, and digital platforms using React, Next.js, TypeScript, and Node.js.',
+    overview:
+      'Your website or web application is often the primary interface customers use to evaluate and interact with your business. We architect clean frontends, structured APIs, semantic HTML, and technical SEO foundations so your platform performs reliably on every screen size.',
     deliverables: [
       {
-        title: 'Full-Stack Next.js & React',
-        desc: 'Server-side rendering, streaming SSR, and edge API routes tailored for high concurrency and sub-second global responses.',
-        icon: 'code',
+        title: 'Responsive React & Next.js Frontends',
+        desc: 'Modular component systems engineered for crisp rendering across mobile, tablet, and desktop viewports.',
       },
       {
-        title: 'Sub-Second Global TTFB',
-        desc: 'Edge caching via Cloudflare/Vercel, asset prefetching, and Brotli compression ensuring instant first-byte arrival globally.',
-        icon: 'globe',
+        title: 'Technical SEO & Semantic Markup',
+        desc: 'Clean metadata, canonical URLs, Open Graph support, XML sitemaps, and JSON-LD structured schemas.',
       },
       {
-        title: '100% Client Code & IP Ownership',
-        desc: 'Clean, strictly typed TypeScript code delivered with comprehensive automated integration tests and zero vendor lock-in.',
-        icon: 'lock',
+        title: 'API & Database Integration',
+        desc: 'Secure server routes, third-party service connectors, authentication, and relational database persistence.',
       },
       {
-        title: 'Automated CI/CD & Deployments',
-        desc: 'Dockerized staging environments, automated GitHub Actions testing pipelines, and zero-downtime production rollouts.',
-        icon: 'rocket',
-      },
-      {
-        title: 'Enterprise Security Architecture',
-        desc: 'CSRF mitigation, strict Content Security Policies (CSP), rate limiting, and encrypted session management.',
-        icon: 'security',
-      },
-      {
-        title: '100/100 Core Web Vitals',
-        desc: 'Zero layout shift (CLS), instant interactive readiness (INP), and lightning-fast largest contentful paint (LCP).',
-        icon: 'vitals',
+        title: 'Performance & Accessibility',
+        desc: 'Asset optimization, keyboard navigation support, and lightweight transitions respecting user motion preferences.',
       },
     ],
-    caseStudy: {
-      title: 'Direct-to-consumer dairy e-commerce & distribution',
-      client: 'Mehta Dairy',
-      desc: 'High-performance Next.js direct-to-consumer web platform handling daily subscription orders with sub-second page loads.',
-      link: '/work',
-      metric: '2,400+',
-      metricLabel: 'Daily active orders scaled',
-      img: '/images/work/mehta_dairy_studio.webp',
-    },
-    funnelSteps: 'Architecture Scoping · Sprint 1: Requirements breakdown, API schema design, and technical stack lock-in.;UI/UX & Design System · Sprint 2: Interactive prototypes, component library tokens, and design sign-off.;Agile Full-Stack Engineering · Sprints 3–4: Scalable code, database integration, and weekly preview builds.;QA & Cloud Launch · Launch: Automated stress testing, SEO audit, security compliance, and zero-downtime go-live.',
+    techStack: ['React', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Node.js', 'PostgreSQL'],
     faqs: [
-      { q: 'How long does a custom web development sprint take?', a: 'A standard web application or high-performance corporate site takes 4 to 8 weeks from initial architecture to production deployment. Complex SaaS platforms run in 2-week agile sprints over 2 to 4 months.' },
-      { q: 'Do we own the source code and infrastructure?', a: 'Yes. 100% of all bespoke source code, database schemas, Figma design files, and deployment configurations belong entirely to your company upon milestone completion.' },
-      { q: 'How do you guarantee sub-second page performance?', a: 'We architect every project with lightweight variable fonts, edge asset caching, streaming SSR, modern WebP/AVIF formats, and strict bundle-budget limits.' },
-      { q: 'Can you migrate or redesign an existing website without losing SEO?', a: 'Yes. We run a comprehensive pre-launch SEO audit, maintain 1:1 URL mappings or exact 301 redirects, migrate all schema metadata, and ensure Core Web Vitals improve post-launch.' },
+      {
+        q: 'Do you build custom web applications as well as marketing sites?',
+        a: 'Yes. We engineer both high-converting brand websites and complex interactive web applications with user accounts, dashboards, and backend APIs.',
+      },
+      {
+        q: 'Will I own the complete source code after launch?',
+        a: 'Yes. Upon project completion, full source code and repository access are transferred directly to your organization.',
+      },
     ],
   },
   'mobile-development': {
     slug: 'mobile-development',
-    title: 'Mobile Applications',
-    eyebrow: '(02) Capability · Mobile Engineering',
-    heroTitle: 'Mobile Apps|*People love to use.*',
-    lead: 'Pixel-perfect iOS & Android applications built with Flutter and React Native. Smooth 60fps animations, offline-first data sync, and instant push notifications.',
-    price: 'From $3,500',
-    kpi: '60fps',
-    kpiLabel: 'Fluid Native Animation Parity',
-    techStack: ['Flutter', 'React Native', 'Swift', 'Kotlin', 'Firebase', 'SQLite', 'GraphQL', 'App Store'],
+    title: 'Mobile App Development',
+    eyebrow: 'iOS & Android Engineering',
+    headline: 'DEPENDABLE MOBILE APPLICATIONS FOR IOS AND ANDROID.',
+    lead: 'Cross-platform and native mobile applications engineered with smooth interfaces, offline capability, and secure backend APIs.',
+    overview:
+      'From customer-facing consumer apps to internal workforce tools, we build mobile software using Flutter and React Native backed by real-time databases, push notifications, and secure role-based authentication.',
     deliverables: [
       {
-        title: 'Single Codebase for iOS & Android',
-        desc: 'Complete feature parity across iPhone and Android without paying twice for separate platform engineering teams.',
-        icon: 'smartphone',
+        title: 'iOS & Android Codebases',
+        desc: 'Unified Flutter or React Native engineering maximizing code consistency without sacrificing responsive touch feel.',
       },
       {
-        title: 'Offline-First Synchronization',
-        desc: 'Local SQLite data persistence guaranteeing complete app usability even in zero-reception transit environments.',
-        icon: 'sync',
+        title: 'Offline Data Sync & Local Storage',
+        desc: 'Reliable state caching and background synchronization when connectivity fluctuates.',
       },
       {
-        title: 'Native Device Hardware Access',
-        desc: 'Biometric authentication (Face ID / Touch ID), Bluetooth, GPS, camera, and native background audio pipelines.',
-        icon: 'hardware',
+        title: 'Push Notifications & Payments',
+        desc: 'Integrated notification pipelines, deep linking, UPI/card payment flows, and biometric sign-in.',
       },
       {
-        title: 'Instant Push & Engagement',
-        desc: 'Real-time WebSocket event notifications, segmented FCM messaging, and deep-linking directly into application views.',
-        icon: 'push',
-      },
-      {
-        title: 'Store Submission & Launch',
-        desc: 'End-to-end Apple App Store and Google Play Store review approval handling with zero submission friction.',
-        icon: 'store',
-      },
-      {
-        title: 'Real-time Crash Telemetry',
-        desc: 'Sentry and Firebase crash reporting catching production exceptions instantly with full device stack traces.',
-        icon: 'telemetry',
+        title: 'App Store & Play Store Readiness',
+        desc: 'Build signing, release checklist preparation, privacy declarations, and store deployment guidance.',
       },
     ],
-    caseStudy: {
-      title: 'Smart PG accommodation & co-living management',
-      client: 'Urban Nest',
-      desc: 'Mobile-first tenant onboarding, biometric gate access, automated rent payment reminders, and maintenance ticketing.',
-      link: '/work',
-      metric: '98%',
-      metricLabel: 'Tenant satisfaction & retention',
-      img: '/images/work/urban_nest_studio.webp',
-    },
-    funnelSteps: 'Mobile UX & Architecture · Sprint 1: Mobile user journeys, platform HIG/Material design, and API specs.;Prototype & Design Tokens · Sprint 2: Interactive Figma mobile prototype and component tokenization.;Cross-Platform Build · Sprints 3–4: Native features, state management, and weekly TestFlight/APK releases.;App Store Approval · Launch: Store metadata optimization, compliance verification, and public launch.',
+    techStack: ['Flutter', 'React Native', 'TypeScript', 'Supabase', 'PostgreSQL', 'REST APIs'],
     faqs: [
-      { q: 'Should we choose Flutter or React Native?', a: 'Both are outstanding choices in 2026. Flutter delivers pixel-perfect UI fidelity across platforms using Skia/Impeller, while React Native excels when sharing TypeScript logic with your web frontend.' },
-      { q: 'Do you assist with Apple and Google Store approvals?', a: 'Yes. We manage certificates, privacy manifests, screenshots, store listing copy, and test accounts until full store approval is granted.' },
-      { q: 'Can the app work without an internet connection?', a: 'Yes. We implement offline-first caching architectures with SQLite or Hive, synchronizing records automatically when network connectivity returns.' },
+      {
+        q: 'Should we choose Flutter or React Native?',
+        a: 'We recommend the best fit based on your team, target hardware integrations, and whether you already share TypeScript/React web logic.',
+      },
+      {
+        q: 'Do you build the backend alongside the mobile app?',
+        a: 'Yes. We design the database, authentication, and API endpoints alongside the mobile client.',
+      },
+    ],
+  },
+  'web-design': {
+    slug: 'web-design',
+    title: 'UI/UX Design',
+    eyebrow: 'Digital Product Design',
+    headline: 'INTUITIVE INTERFACES AND SCALABLE DESIGN SYSTEMS.',
+    lead: 'Structured UI/UX design for websites, SaaS dashboards, mobile applications, and digital products.',
+    overview:
+      'Great engineering depends on clear interface design. We craft cohesive typography scales, design tokens, interactive wireframes, and component libraries that translate cleanly into production frontend code.',
+    deliverables: [
+      {
+        title: 'Information Architecture & Wireframes',
+        desc: 'Clear user flows simplifying onboarding, navigation, checkout, and complex dashboard tasks.',
+      },
+      {
+        title: 'Visual Design Systems',
+        desc: 'Consistent color palettes, typography hierarchies, spacing rules, and reusable component states.',
+      },
+      {
+        title: 'Interactive Prototypes',
+        desc: 'Clickable prototypes enabling stakeholders to validate user journeys prior to engineering.',
+      },
+      {
+        title: 'Developer-Ready Handoff',
+        desc: 'Clean component specs, responsive breakpoints, and accessibility contrast validation.',
+      },
+    ],
+    techStack: ['Figma', 'Design Tokens', 'Tailwind CSS', 'Accessibility', 'Prototyping'],
+    faqs: [
+      {
+        q: 'Can you redesign an existing application without breaking workflows?',
+        a: 'Yes. We audit existing user flows and refresh visual hierarchy, responsiveness, and clarity incrementally or via a structured release.',
+      },
     ],
   },
   'custom-software': {
     slug: 'custom-software',
-    title: 'Custom Software & SaaS',
-    eyebrow: '(03) Capability · Enterprise Software',
-    heroTitle: 'Custom Software|*Built for your workflow.*',
-    lead: 'Multi-tenant cloud architectures, bespoke SaaS platforms, internal ERP dashboards, and resilient background job processing pipelines designed for enterprise durability.',
-    price: 'From $4,800',
-    kpi: '99.9%',
-    kpiLabel: 'Target Production Uptime SLA',
-    techStack: ['TypeScript', 'Python', 'PostgreSQL', 'Redis', 'Docker', 'Kubernetes', 'AWS', 'Stripe'],
+    title: 'Custom Software & SaaS Development',
+    eyebrow: 'Bespoke Systems, SaaS & ERP',
+    headline: 'CUSTOM SOFTWARE, SAAS PLATFORMS & ERP SYSTEMS ENGINEERED AROUND YOUR WORKFLOWS.',
+    lead: 'Tailor-made operational software, multi-tenant SaaS products, CRM/ERP modules, and secure API backends built for business longevity.',
+    overview:
+      'When off-the-shelf tools force manual spreadsheets or fragmented workarounds, custom software brings every operation together. We engineer internal portals, customer dashboards, billing systems, and multi-tenant SaaS platforms tailored precisely to how your business runs.',
     deliverables: [
       {
-        title: 'Multi-Tenant Database Isolation',
-        desc: 'Row-Level Security (RLS) guaranteeing strict data privacy and zero cross-tenant contamination.',
-        icon: 'multiTenant',
+        title: 'Multi-Tenant SaaS Architecture',
+        desc: 'Organization isolation, role-based access control, onboarding workflows, and subscription management.',
       },
       {
-        title: 'Automated Job Processing Queues',
-        desc: 'Distributed Redis & BullMQ workers processing PDF exports, background analytics, and webhook dispatch.',
-        icon: 'queues',
+        title: 'Operational ERP & CRM Portals',
+        desc: 'Inventory tracking, client directories, invoicing workflows, and team task management in one platform.',
       },
       {
-        title: 'Subscription & Billing Pipelines',
-        desc: 'Turnkey Stripe and Razorpay integrations with automated tax calculations, metered usage, and invoice dispatch.',
-        icon: 'billing',
+        title: 'Relational Database & API Layer',
+        desc: 'Clean PostgreSQL schemas, row-level security policies, audit logging, and documented REST/GraphQL endpoints.',
       },
       {
-        title: 'Granular Role-Based Access (RBAC)',
-        desc: 'Fine-grained permission matrices, team workspace hierarchies, and single sign-on (SSO) readiness.',
-        icon: 'rbac',
-      },
-      {
-        title: 'Comprehensive REST & GraphQL APIs',
-        desc: 'Self-documenting OpenAPI / Swagger specifications and deterministic rate-limited API endpoints.',
-        icon: 'api',
-      },
-      {
-        title: 'Observable Audit Logging',
-        desc: 'Immutable audit logs tracking sensitive user actions, security alterations, and compliance events.',
-        icon: 'audit',
+        title: 'Third-Party System Integration',
+        desc: 'Reliable connectors synchronizing accounting, payment gateways, WhatsApp alerts, and reporting pipelines.',
       },
     ],
-    caseStudy: {
-      title: 'B2B industrial components & fasteners inventory engine',
-      client: 'Shree Enterprise',
-      desc: 'Bespoke inventory engine indexing over 10,000+ hardware SKUs with instant quote generation and ERP sync.',
-      link: '/work',
-      metric: '0.4s',
-      metricLabel: 'Catalog query latency down from 3.2s',
-      img: '/images/work/shree_enterprise_studio.webp',
-    },
-    funnelSteps: 'System Architecture · Sprint 1: Domain-driven design, entity schemas, and tenancy model design.;Core API & Security · Sprints 2–3: Authentication, database migrations, and queue workers.;Frontend & Dashboard · Sprints 4–5: Role-based admin panels, reporting dashboards, and billing integration.;Load Testing & Deployment · Launch: Penetration testing, database read-replica setup, and cloud launch.',
+    techStack: ['TypeScript', 'React', 'Node.js', 'Python', 'Supabase', 'PostgreSQL'],
     faqs: [
-      { q: 'How do you ensure data isolation between different customer tenants?', a: 'We utilize PostgreSQL Row-Level Security (RLS) and schema-level tenancy models, enforcing isolation at the database query layer rather than application code.' },
-      { q: 'Can you integrate with our existing ERP or third-party CRM?', a: 'Yes. We have built integrations with SAP, Salesforce, HubSpot, QuickBooks, Tally, and custom legacy SQL databases.' },
-      { q: 'What happens after the software launches?', a: 'We provide a 30-day post-launch warranty covering all bug fixes and offer ongoing SLA retainer plans for continuous feature iterations and 24/7 uptime monitoring.' },
+      {
+        q: 'Can you build an ERP or portal around our existing spreadsheet workflows?',
+        a: 'Yes. During discovery we map every manual step and model a clean database and interface that eliminates duplicate entry.',
+      },
+      {
+        q: 'How is data security handled in custom portals?',
+        a: 'We implement strict authentication, encrypted transport, role-based permissions, and least-privilege database access controls.',
+      },
     ],
   },
   'ai-agents-automation': {
     slug: 'ai-agents-automation',
     title: 'AI Agents & Automation',
-    eyebrow: '(04) Capability · Applied AI Engineering',
-    heroTitle: 'Autonomous AI|*That executes real work.*',
-    lead: 'Moving beyond superficial chat prompts: deterministic agent tool calling, multi-agent orchestrations, enterprise RAG document retrieval, and automated business workflows.',
-    price: 'From $2,800',
-    kpi: '< 1.2s',
-    kpiLabel: 'LLM Response & Tool Execution',
-    techStack: ['Python', 'LangGraph', 'Claude / GPT API', 'pgvector', 'Ollama', 'Docker', 'FastAPI', 'n8n'],
+    eyebrow: 'Applied Artificial Intelligence',
+    headline: 'INTELLIGENT AI AGENTS & PRACTICAL WORKFLOW AUTOMATION.',
+    lead: 'Custom AI assistants, document retrieval (RAG) workflows, and automated pipelines integrated seamlessly with your software stack.',
+    overview:
+      'We build grounded, reliable AI capabilities — from support assistants trained on your documentation to automated lead qualification, document parsing, and multi-step operational triggers connected directly to your CRM and APIs.',
     deliverables: [
       {
-        title: 'Deterministic Tool Calling',
-        desc: 'Structured Zod / JSON schemas guaranteeing the AI executes database and API actions with zero hallucinations.',
-        icon: 'bot',
+        title: 'Custom AI Agents & Assistants',
+        desc: 'Domain-specific assistants equipped with structured tool calls, validation guardrails, and human escalation paths.',
       },
       {
-        title: 'Enterprise RAG Document Search',
-        desc: 'Vector embeddings over private PDF catalogs and company manuals with strict permission-aware retrieval.',
-        icon: 'rag',
+        title: 'Knowledge Retrieval (RAG) Pipelines',
+        desc: 'Indexed document search and grounded answers from your company manuals, catalogs, and knowledge base.',
       },
       {
-        title: 'Autonomous Multi-Agent Pipelines',
-        desc: 'Collaborative agent swarms handling automated lead qualification, contract analysis, and support resolution.',
-        icon: 'swarm',
+        title: 'Lead & Ops Workflow Automation',
+        desc: 'Automated webhook handlers, data enrichment, summarizing notifications, and CRM synchronization.',
       },
       {
-        title: 'Private & Local LLM Hosting',
-        desc: 'Deploy open-source LLMs (Llama 3, Mistral) on your own private cloud hardware for absolute data sovereignty.',
-        icon: 'privateLlm',
-      },
-      {
-        title: 'Human-in-the-Loop Safeguards',
-        desc: 'Approval checkpoints for high-stakes business operations ensuring humans retain final authority.',
-        icon: 'humanInLoop',
-      },
-      {
-        title: 'Continuous Trace Telemetry',
-        desc: 'LangSmith / Arize observability tracking prompt performance, execution latency, and token cost curves.',
-        icon: 'observability',
+        title: 'API & Webhook Integration',
+        desc: 'Clean Python and Node.js services connecting LLM APIs with your web platform, WhatsApp, or internal tools.',
       },
     ],
-    funnelSteps: 'Use Case Feasibility · Sprint 1: Identify high-ROI workflows, evaluate token budgets, and lock model strategy.;RAG & Vector Ingestion · Sprint 2: Data parsing, embedding pipeline, and vector indexing setup.;Agent Orchestration · Sprints 3–4: Tool-calling logic, deterministic guards, and webhook triggers.;Staging Validation · Launch: Rigorous red-teaming, regression test suite, and monitored production deployment.',
+    techStack: ['Python', 'AI APIs', 'Node.js', 'TypeScript', 'PostgreSQL', 'Supabase'],
     faqs: [
-      { q: 'Is our proprietary company data used to train public AI models?', a: 'Never. We enforce zero-data-retention enterprise API endpoints or deploy self-hosted private models directly in your dedicated AWS/GCP VPC.' },
-      { q: 'How do you prevent AI hallucinations?', a: 'By combining deterministic schema validation (Zod/Pydantic), strict tool-calling boundaries, ground-truth RAG retrieval, and explicit confidence score cutoffs.' },
+      {
+        q: 'Can AI agents integrate with our existing CRM or WhatsApp workflows?',
+        a: 'Yes. We design clean API integrations and webhook automations so AI outputs update or notify your existing systems automatically.',
+      },
     ],
   },
-  'web-design': {
-    slug: 'web-design',
-    title: 'UI/UX & Design Systems',
-    eyebrow: '(05) Capability · Product Design',
-    heroTitle: 'Design Systems|*Built for conversion.*',
-    lead: 'Comprehensive Figma design systems, interactive prototypes, fluid micro-interactions, and 1:1 translation into production React component libraries.',
-    price: 'From $2,000',
-    kpi: '1:1',
-    kpiLabel: 'Figma to React Production Parity',
-    techStack: ['Figma', 'Design Tokens', 'Tailwind CSS', 'Framer Motion', 'Storybook', 'WCAG AA'],
+  'shopify-development': {
+    slug: 'shopify-development',
+    title: 'Shopify Development',
+    eyebrow: 'Shopify Commerce Engineering',
+    headline: 'HIGH-CONVERTING SHOPIFY STOREFRONTS & CUSTOM INTEGRATIONS.',
+    lead: 'Custom Shopify themes, storefront speed optimization, private integrations, and clean product architecture.',
+    overview:
+      'We build tailored Shopify experiences that look distinct, load rapidly on mobile connections, and connect cleanly with inventory, logistics, and customer messaging tools.',
     deliverables: [
       {
-        title: 'Modular Design Tokens',
-        desc: 'Comprehensive color tokens, typography scales, spacing variables, and component variants.',
-        icon: 'tokens',
+        title: 'Custom Theme Architecture',
+        desc: 'Modular Liquid sections, clean mobile product pages, variant selectors, and fast image loading.',
       },
       {
-        title: 'Interactive Figma Prototypes',
-        desc: 'Realistic clickable user flows validated with real customers before writing a single line of code.',
-        icon: 'prototype',
+        title: 'Storefront API & Headless Options',
+        desc: 'Custom React or Next.js commerce frontends powered by Shopify Storefront APIs when deeper UX control is needed.',
       },
       {
-        title: 'Responsive Breakpoint Parity',
-        desc: 'Crafted systematically for mobile (320px+), tablet, and desktop viewports.',
-        icon: 'responsive',
+        title: 'Payment, Shipping & CRM Sync',
+        desc: 'Clean setup of tax rules, courier integrations, WhatsApp notifications, and order routing.',
       },
       {
-        title: 'Production React Storybook',
-        desc: 'Tokens and components directly mapped to production React & Tailwind codebases.',
-        icon: 'storybook',
-      },
-      {
-        title: 'WCAG 2.1 AA Accessibility',
-        desc: 'Color contrast validation, keyboard navigation focus rings, and screen-reader accessibility.',
-        icon: 'accessibility',
-      },
-      {
-        title: 'Motion & Micro-Interactions',
-        desc: 'Fluid physics-based spring animations and interactive cues that make software feel alive.',
-        icon: 'motion',
+        title: 'Conversion UX & Speed Refinement',
+        desc: 'Streamlined cart drawers, reduced third-party script bloat, and structured product SEO metadata.',
       },
     ],
-    funnelSteps: 'Product Discovery · Sprint 1: User personas, competitor teardowns, and information architecture.;Wireframing & UX · Sprint 2: Low-fidelity wireframes and primary conversion paths.;Visual Design & Tokens · Sprints 3–4: High-fidelity components, typography tokens, and design sign-off.;Code Handoff · Launch: Storybook components, React code review, and QA alignment.',
+    techStack: ['Shopify', 'Liquid', 'JavaScript', 'Storefront API', 'Tailwind CSS'],
     faqs: [
-      { q: 'Do you deliver Figma files or code?', a: 'Both. We deliver comprehensive Figma files with auto-layout and design variables, along with ready-to-use production React/Tailwind component tokens.' },
-      { q: 'Can you redesign our existing application without disrupting users?', a: 'Yes. We build design systems incrementally, allowing teams to roll out modern UI updates page-by-page without risky all-at-once migrations.' },
+      {
+        q: 'Can you migrate our catalog into Shopify cleanly?',
+        a: 'Yes. We structure product variants, collections, URL redirects, and metadata so SEO value is preserved.',
+      },
+    ],
+  },
+  'wordpress-development': {
+    slug: 'wordpress-development',
+    title: 'WordPress Development',
+    eyebrow: 'WordPress Engineering',
+    headline: 'CLEAN, FAST & MAINTAINABLE WORDPRESS WEBSITES.',
+    lead: 'Custom WordPress builds, clean editing blocks, hardened security, and Core Web Vitals optimization.',
+    overview:
+      'For marketing teams and publishers who value intuitive content management, we build lightweight WordPress architectures without bloated page builders.',
+    deliverables: [
+      {
+        title: 'Custom Themes & Block Workflows',
+        desc: 'Clean templates and reusable content blocks allowing your team to publish pages independently.',
+      },
+      {
+        title: 'Performance & Caching Setup',
+        desc: 'Lean asset loading, image optimization, and clean markup avoiding unnecessary plugin weight.',
+      },
+      {
+        title: 'Headless WordPress APIs',
+        desc: 'Decoupled WordPress CMS backends paired with React or Next.js frontends.',
+      },
+      {
+        title: 'Security Hardening & Maintenance',
+        desc: 'Role hygiene, clean backup policies, and technical SEO schema configuration.',
+      },
+    ],
+    techStack: ['WordPress', 'PHP', 'REST API', 'Tailwind CSS', 'TypeScript'],
+    faqs: [
+      {
+        q: 'Will our team be able to update content without touching code?',
+        a: 'Yes. We structure intuitive fields and editing blocks so copy, images, and blog articles stay easy to update.',
+      },
     ],
   },
   'custom-ecommerce': {
     slug: 'custom-ecommerce',
-    title: 'Digital Commerce',
-    eyebrow: '(06) Capability · High-Conversion Commerce',
-    heroTitle: 'Digital Commerce|*Built for conversion & speed.*',
-    lead: 'Headless storefronts, custom Shopify Plus liquid engineering, and bespoke checkout funnels architected to eliminate cart abandonment and handle peak traffic.',
-    price: 'From $3,200',
-    kpi: '< 1s',
-    kpiLabel: 'Checkout & Storefront Load Speed',
-    techStack: ['Shopify Plus', 'Next.js Commerce', 'Tailwind CSS', 'Stripe', 'Razorpay', 'GraphQL', 'Algolia'],
+    title: 'Custom E-Commerce Development',
+    eyebrow: 'B2B & D2C Digital Commerce',
+    headline: 'TAILORED E-COMMERCE PLATFORMS FOR B2B AND D2C BRANDS.',
+    lead: 'End-to-end digital commerce platforms with custom variant pricing, UPI/card payments, dealer portals, and order automation.',
+    overview:
+      'When your business needs bulk order rules, custom variant pricing, wholesale dealer logins, or direct WhatsApp workflows beyond standard templates, we engineer bespoke e-commerce platforms tailored to your catalog.',
     deliverables: [
       {
-        title: 'Headless Next.js Storefronts',
-        desc: 'Sub-second page navigation and instant category filtering powered by Next.js and CDN edge caching.',
-        icon: 'storefront',
+        title: 'Custom Storefront & Variant Logic',
+        desc: 'Support for weight-based pricing, bulk tiers, configurable bundles, and mobile-first browsing.',
       },
       {
-        title: '1-Click Express Checkout',
-        desc: 'Streamlined checkout flows with Apple Pay, Google Pay, and UPI express integrations.',
-        icon: 'checkout',
+        title: 'Payment Gateway & UPI Integration',
+        desc: 'Razorpay, Stripe, UPI, cards, and automated order confirmation workflows.',
       },
       {
-        title: 'Automated Inventory & ERP Sync',
-        desc: 'Real-time multi-warehouse stock synchronization, courier API dispatch, and automated tracking.',
-        icon: 'inventory',
+        title: 'Merchant & Distributor Portals',
+        desc: 'Dedicated order management views, dispatch tracking, and wholesale buyer dashboards.',
       },
       {
-        title: 'High-Concurrency Flash Sales',
-        desc: 'Redis-cached catalog architectures built to withstand 10,000+ simultaneous checkout requests.',
-        icon: 'flashSales',
-      },
-      {
-        title: 'Cart Abandonment Recovery',
-        desc: 'Automated recovery flows via WhatsApp and email recovering up to 25% of uncompleted carts.',
-        icon: 'cart',
-      },
-      {
-        title: 'Multi-Currency & Regional Tax',
-        desc: 'Dynamic local currency conversion, GST / VAT compliance, and international shipping calculation.',
-        icon: 'global',
+        title: 'High-Volume Readiness',
+        desc: 'CDN caching, optimized asset delivery, and clean state management engineered for peak campaigns.',
       },
     ],
-    caseStudy: {
-      title: 'Direct spice distribution & wholesale ordering portal',
-      client: 'Vishal Masala',
-      desc: 'Catalog showcase and multi-tier wholesale pricing engine tailored for regional spice distributors and retail consumers.',
-      link: '/work',
-      metric: '86%',
-      metricLabel: 'Wholesale reorder rate increase',
-      img: '/images/work/vishal_masala_studio.webp',
-    },
-    funnelSteps: 'E-Commerce Scoping · Sprint 1: Catalog schema, payment gateway compliance, and checkout flow design.;Storefront UX · Sprint 2: High-converting product detail pages (PDP) and checkout prototypes.;Platform Build · Sprints 3–4: Custom theme/storefront engineering, inventory sync, and gateway integration.;Launch & Flash-Sale Testing · Launch: Payment sandbox verification, load testing, and production go-live.',
+    techStack: ['React', 'Next.js', 'TypeScript', 'Node.js', 'PostgreSQL', 'Tailwind CSS'],
     faqs: [
-      { q: 'Should we build with Shopify or custom headless commerce?', a: 'For standard retail stores, a customized Shopify Plus theme offers unbeatable reliability and app ecosystems. For businesses with complex wholesale tiers or unique configurators, headless Next.js delivers absolute flexibility.' },
-      { q: 'How do you handle sudden flash sale traffic spikes?', a: 'We cache product catalog and collection pages on global edge CDNs, ensuring database servers only process transactional checkout requests.' },
+      {
+        q: 'Do you support both retail D2C and wholesale B2B ordering in one system?',
+        a: 'Yes. We design clean pricing and ordering workflows handling retail shoppers and wholesale accounts seamlessly.',
+      },
+    ],
+  },
+  'desktop-development': {
+    slug: 'desktop-development',
+    title: 'Desktop Applications',
+    eyebrow: 'Windows & macOS Software',
+    headline: 'RELIABLE DESKTOP SOFTWARE FOR WINDOWS AND MACOS.',
+    lead: 'Cross-platform desktop applications built for offline-resilient operations, billing counters, hardware integrations, and local-first speed.',
+    overview:
+      'Desktop software remains essential where continuous reliability, keyboard-first workflows, local database access, or peripheral hardware integration matters. We build modern desktop apps with clean UI and optional cloud sync.',
+    deliverables: [
+      {
+        title: 'Cross-Platform Desktop Builds',
+        desc: 'Packaged installers for Windows and macOS sharing a maintainable TypeScript codebase.',
+      },
+      {
+        title: 'Offline-First Persistence & Cloud Sync',
+        desc: 'Fast local operation that synchronizes safely to cloud PostgreSQL when online.',
+      },
+      {
+        title: 'Operational & Billing Workflows',
+        desc: 'Responsive keyboard shortcuts, invoice printing, and high-throughput data entry interfaces.',
+      },
+      {
+        title: 'Signed Releases & Auto-Updates',
+        desc: 'Structured update channels allowing seamless deployment of improvements to desktop terminals.',
+      },
+    ],
+    techStack: ['Electron', 'TypeScript', 'React', 'Node.js', 'PostgreSQL'],
+    faqs: [
+      {
+        q: 'Can our desktop app still sync data with a web dashboard or mobile app?',
+        a: 'Yes. We architect shared cloud APIs so desktop, web, and mobile clients stay synchronized.',
+      },
     ],
   },
 };
 
-// Aliases for SEO / legacy routes
-SERVICES_REGISTRY['desktop-development'] = {
-  ...SERVICES_REGISTRY['custom-software'],
-  slug: 'desktop-development',
-  title: 'Desktop Development',
-  heroTitle: 'Desktop Applications|*Built for performance.*',
-  lead: 'Cross-platform desktop software built with Tauri and Electron. Native hardware integrations, offline SQLite storage, and automated multi-OS updates.',
-};
-
-SERVICES_REGISTRY['shopify-development'] = {
-  ...SERVICES_REGISTRY['custom-ecommerce'],
-  slug: 'shopify-development',
-  title: 'Shopify Development',
-  heroTitle: 'Shopify Plus Stores|*Built to convert.*',
-  lead: 'Custom Liquid themes, private Shopify app extensions, and high-performance e-commerce experiences engineered for enterprise brands.',
-};
-
-SERVICES_REGISTRY['custom-ecommerce-development'] = SERVICES_REGISTRY['custom-ecommerce'];
-
-SERVICES_REGISTRY['wordpress-development'] = {
-  ...SERVICES_REGISTRY['web-development'],
-  slug: 'wordpress-development',
-  title: 'WordPress & Headless CMS',
-  heroTitle: 'Enterprise WordPress|*Fast & secure.*',
-  lead: 'Headless WordPress architectures, custom Gutenberg block systems, and ultra-fast Next.js frontends engineered for publishing scale.',
-};
-
-SERVICES_REGISTRY['seo'] = SERVICES_REGISTRY['web-development'];
-SERVICES_REGISTRY['social-media'] = SERVICES_REGISTRY['mobile-development'];
-SERVICES_REGISTRY['paid-ads'] = SERVICES_REGISTRY['ai-agents-automation'];
-SERVICES_REGISTRY['content'] = SERVICES_REGISTRY['web-design'];
-SERVICES_REGISTRY['branding'] = SERVICES_REGISTRY['web-design'];
+SERVICE_DETAILS['saas-erp-solutions'] = SERVICE_DETAILS['custom-software'];
+SERVICE_DETAILS['custom-ecommerce-development'] = SERVICE_DETAILS['custom-ecommerce'];
+SERVICE_DETAILS['seo'] = SERVICE_DETAILS['web-development'];
+SERVICE_DETAILS['social-media'] = SERVICE_DETAILS['mobile-development'];
+SERVICE_DETAILS['paid-ads'] = SERVICE_DETAILS['ai-agents-automation'];
+SERVICE_DETAILS['content'] = SERVICE_DETAILS['web-design'];
+SERVICE_DETAILS['branding'] = SERVICE_DETAILS['web-design'];
 
 export default function ServiceDetailPage({ forcedSlug }: { forcedSlug?: string }) {
   const { slug: routeSlug } = useParams<{ slug: string }>();
   const activeSlug = (forcedSlug || routeSlug || 'web-development').toLowerCase().trim();
-  const service = SERVICES_REGISTRY[activeSlug] || SERVICES_REGISTRY['web-development'];
+  const service = SERVICE_DETAILS[activeSlug] || SERVICE_DETAILS['web-development'];
 
   useEffect(() => {
-    document.title = `${service.title} — Optenary Digital Product Studio`;
     window.scrollTo(0, 0);
-  }, [service]);
+  }, [activeSlug]);
+
+  const relatedServices = OPTENARY_SERVICES.filter((s) => s.slug !== service.slug).slice(0, 3);
+
+  const serviceSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Service',
+        name: service.title,
+        serviceType: service.title,
+        description: service.lead,
+        url: `https://optenary.in/services/${service.slug}`,
+        provider: {
+          '@type': 'Organization',
+          name: 'Optenary',
+          url: 'https://optenary.in',
+        },
+        areaServed: ['IN', 'US', 'GB', 'AE', 'AU'],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: service.faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.a,
+          },
+        })),
+      },
+    ],
+  };
 
   return (
-    <div
-      className="optenary-site"
-      style={{
-        background: '#EEEEE8',
-        minHeight: '100vh',
-        color: '#0D0E10',
-        overflowX: 'clip',
-      }}
-    >
+    <div className="min-h-screen bg-[#F5F1E9] text-[#20211F] selection:bg-[#7C3AED] selection:text-white">
       <SEO
-        title={`${service.title} — Optenary Digital Product Studio`}
+        title={`${service.title} | Optenary — Technology & Software Development Company`}
         description={service.lead}
-        keywords={`${service.title}, optenary services, web development, custom software, engineering studio, react, next.js, typescript`}
+        keywords={`${service.title}, Optenary, software development, technology solutions, ${service.techStack.join(', ')}`}
         canonicalPath={`/services/${service.slug}`}
+        schema={serviceSchema}
       />
-      <RwHeader active="services" ground="light" />
 
-      <main id="main-content">
-        {/* Modern Reachwise Hero */}
-        <RwPageHero
-          ground="light"
-          object="pulse"
-          eyebrow={service.eyebrow}
-          title={service.heroTitle}
-          lead={service.lead}
-          primary="Start a Project"
-          primaryLink="/contact"
-          secondary="All Services"
-          secondaryLink="/services"
-          meta={service.techStack.slice(0, 5).join(';')}
-          scrollCue="Scroll"
-          chips={`⚡|${service.kpi} ${service.kpiLabel};★|100% Client Code Ownership;✓|${service.price}`}
-          centerLabel="Optenary"
-        />
+      <SiteHeader />
 
-        {/* Deliverables Section */}
-        <section className="rw-sec" style={{ padding: 'clamp(64px, 8vw, 120px) 0' }}>
-          <div className="rw-wrap">
-            <div style={{ marginBottom: 'clamp(40px, 5vw, 64px)' }}>
-              <p
-                style={{
-                  fontSize: 12,
-                  letterSpacing: '0.14em',
-                  textTransform: 'uppercase',
-                  color: 'color-mix(in srgb, var(--rw-ink) 65%, transparent)',
-                  fontWeight: 600,
-                  margin: '0 0 12px 0',
-                }}
-              >
-                (Deliverables) What We Engineer
-              </p>
-              <h2
-                style={{
-                  fontSize: 'clamp(32px, 4.2vw, 56px)',
-                  letterSpacing: '-0.04em',
-                  lineHeight: 1.05,
-                  margin: 0,
-                  fontWeight: 700,
-                }}
-              >
-                Production standards,{' '}
-                <span style={{ color: 'var(--rw-pine)', fontStyle: 'italic', fontWeight: 400 }}>
-                  committed in writing.
-                </span>
-              </h2>
-            </div>
+      <main>
+        <section className="pt-28 pb-16 sm:pt-36 sm:pb-24 bg-[#F5F1E9] relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 editorial-grid-light" aria-hidden="true" />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-8">
+            <Breadcrumbs
+              items={[
+                { name: 'Services', path: '/services' },
+                { name: service.title },
+              ]}
+            />
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                gap: 'clamp(20px, 2.4vw, 32px)',
-              }}
-            >
-              {service.deliverables.map((d, i) => (
-                <div
-                  key={i}
-                  style={{
-                    background: 'color-mix(in srgb, var(--rw-cloud) 85%, var(--rw-paper))',
-                    border: '1px solid color-mix(in srgb, var(--rw-ink) 8%, transparent)',
-                    borderRadius: 24,
-                    padding: 'clamp(28px, 3vw, 36px)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 16,
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 46,
-                      height: 46,
-                      borderRadius: '50%',
-                      background: 'var(--rw-brass)',
-                      display: 'grid',
-                      placeItems: 'center',
-                      color: 'var(--rw-ink)',
-                      flexShrink: 0,
-                      boxShadow: '0 4px 14px -3px rgba(212, 255, 58, 0.45)',
-                    }}
-                  >
-                    <DeliverableIcon name={d.icon} />
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: 'clamp(20px, 1.8vw, 24px)',
-                      letterSpacing: '-0.03em',
-                      lineHeight: 1.2,
-                      margin: 0,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {d.title}
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: 15,
-                      lineHeight: 1.65,
-                      color: 'color-mix(in srgb, var(--rw-ink) 75%, transparent)',
-                      margin: 0,
-                    }}
-                  >
-                    {d.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            {/* Tech Stack Pills */}
-            <div
-              style={{
-                marginTop: 'clamp(48px, 6vw, 80px)',
-                padding: 'clamp(24px, 3vw, 36px)',
-                borderRadius: 24,
-                background: 'var(--rw-night)',
-                color: 'var(--rw-cloud)',
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 24,
-              }}
-            >
-              <div>
-                <p
-                  style={{
-                    fontSize: 12,
-                    letterSpacing: '0.14em',
-                    textTransform: 'uppercase',
-                    color: 'var(--rw-brass)',
-                    margin: '0 0 6px 0',
-                    fontWeight: 600,
-                  }}
-                >
-                  Architectural Foundation
-                </p>
-                <h4 style={{ fontSize: 'clamp(20px, 2vw, 26px)', margin: 0, fontWeight: 700 }}>
-                  Tools & Technologies We Deploy
-                </h4>
+            <Reveal className="max-w-4xl space-y-6">
+              <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#7C3AED]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true" />
+                <span>{service.eyebrow}</span>
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {service.techStack.map((tech, i) => (
-                  <span
-                    key={i}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: 999,
-                      background: 'color-mix(in srgb, var(--rw-cloud) 12%, transparent)',
-                      border: '1px solid color-mix(in srgb, var(--rw-cloud) 18%, transparent)',
-                      fontSize: 13,
-                      letterSpacing: '0.04em',
-                      fontWeight: 600,
-                    }}
+              <h1 className="font-heading font-extrabold tracking-[-0.04em] leading-[0.96] text-3xl sm:text-5xl lg:text-6xl text-[#20211F]">
+                {service.headline}
+              </h1>
+
+              <p className="text-base sm:text-lg text-[#66635E] leading-relaxed max-w-3xl">
+                {service.lead}
+              </p>
+
+              <div className="flex flex-wrap gap-3 pt-2">
+                <ActionLink to="/contact" variant="primary">
+                  Start a Project
+                </ActionLink>
+                <ActionLink to="/work" variant="outline">
+                  View Projects
+                </ActionLink>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        <section className="py-16 sm:py-24 bg-white border-t border-[#D9D3C8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start mb-14">
+              <div className="lg:col-span-7 space-y-4">
+                <SectionHeader
+                  eyebrow="Overview"
+                  title={`BUILT FOR REAL ${service.title.toUpperCase()} NEEDS.`}
+                />
+                <p className="text-base sm:text-lg text-[#66635E] leading-relaxed">
+                  {service.overview}
+                </p>
+              </div>
+
+              <div className="lg:col-span-5 p-6 sm:p-7 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]">
+                <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.16em] text-[#7C3AED] mb-4">
+                  <Cpu size={15} />
+                  <span>Technologies Deployed</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {service.techStack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="px-3.5 py-1.5 rounded-full bg-white border border-[#D9D3C8] text-xs font-mono font-medium text-[#20211F]"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-6 pt-5 border-t border-[#D9D3C8] space-y-2 text-xs text-[#66635E]">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck size={14} className="text-[#7C3AED]" />
+                    <span>100% Source Code &amp; IP Ownership</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Zap size={14} className="text-[#7C3AED]" />
+                    <span>Responsive &amp; Performance Focused</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {service.deliverables.map((item, idx) => (
+                <Reveal key={item.title} delay={idx * 0.05}>
+                  <div className="h-full p-6 sm:p-7 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8] hover:border-[#7C3AED]/50 transition-colors">
+                    <div className="w-10 h-10 rounded-xl bg-white border border-[#D9D3C8] text-[#7C3AED] flex items-center justify-center mb-4">
+                      {idx === 0 ? (
+                        <Layers size={19} />
+                      ) : idx === 1 ? (
+                        <Code2 size={19} />
+                      ) : idx === 2 ? (
+                        <Sparkles size={19} />
+                      ) : (
+                        <CheckCircle2 size={19} />
+                      )}
+                    </div>
+                    <h2 className="font-heading text-xl font-bold text-[#20211F]">
+                      {item.title}
+                    </h2>
+                    <p className="mt-2.5 text-sm text-[#66635E] leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="py-20 bg-[#E9E3D9] border-t border-[#D9D3C8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div className="lg:col-span-6 space-y-5">
+              <div className="text-xs font-mono uppercase tracking-[0.18em] text-[#7C3AED]">
+                Service Questions
+              </div>
+              <div className="space-y-4">
+                {service.faqs.map((f) => (
+                  <div
+                    key={f.q}
+                    className="p-6 rounded-2xl bg-white border border-[#D9D3C8]"
                   >
-                    {tech}
-                  </span>
+                    <h3 className="font-heading text-base font-bold text-[#20211F]">
+                      {f.q}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#66635E] leading-relaxed">
+                      {f.a}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 space-y-5">
+              <div className="text-xs font-mono uppercase tracking-[0.18em] text-[#7C3AED]">
+                Explore Related Capabilities
+              </div>
+              <div className="space-y-3">
+                {relatedServices.map((rel) => (
+                  <Link
+                    key={rel.id}
+                    to={rel.route}
+                    className="group flex items-center justify-between p-5 rounded-2xl bg-white border border-[#D9D3C8] hover:border-[#7C3AED]/55 transition-colors"
+                  >
+                    <div>
+                      <div className="font-heading text-base font-bold text-[#20211F] group-hover:text-[#7C3AED]">
+                        {rel.title}
+                      </div>
+                      <div className="text-xs text-[#66635E] mt-1">
+                        {rel.description}
+                      </div>
+                    </div>
+                    <ArrowUpRight size={16} className="text-[#7C3AED] shrink-0 ml-4" />
+                  </Link>
                 ))}
               </div>
             </div>
           </div>
         </section>
 
-        {/* Featured Case Study if available */}
-        {service.caseStudy && (
-          <section
-            className="rw-sec"
-            style={{
-              padding: 'clamp(64px, 8vw, 120px) 0',
-              background: 'color-mix(in srgb, var(--rw-cloud) 50%, var(--rw-paper))',
-              borderTop: '1px solid color-mix(in srgb, var(--rw-ink) 8%, transparent)',
-              borderBottom: '1px solid color-mix(in srgb, var(--rw-ink) 8%, transparent)',
-            }}
-          >
-            <div className="rw-wrap">
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                  gap: 'clamp(32px, 5vw, 64px)',
-                  alignItems: 'center',
-                }}
-              >
-                <div>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      letterSpacing: '0.14em',
-                      textTransform: 'uppercase',
-                      color: 'var(--rw-pine)',
-                      fontWeight: 700,
-                    }}
-                  >
-                    Proven Production Outcome · {service.caseStudy.client}
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: 'clamp(28px, 3.2vw, 44px)',
-                      letterSpacing: '-0.04em',
-                      lineHeight: 1.1,
-                      margin: '14px 0 18px 0',
-                      fontWeight: 700,
-                    }}
-                  >
-                    {service.caseStudy.title}
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: 16,
-                      lineHeight: 1.7,
-                      color: 'color-mix(in srgb, var(--rw-ink) 78%, transparent)',
-                      marginBottom: 24,
-                    }}
-                  >
-                    {service.caseStudy.desc}
-                  </p>
-
-                  <div
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'baseline',
-                      gap: 12,
-                      padding: '12px 20px',
-                      borderRadius: 16,
-                      background: 'var(--rw-cloud)',
-                      border: '1px solid color-mix(in srgb, var(--rw-ink) 10%, transparent)',
-                      marginBottom: 28,
-                    }}
-                  >
-                    <b style={{ fontSize: 32, letterSpacing: '-0.04em', color: 'var(--rw-ink)' }}>
-                      {service.caseStudy.metric}
-                    </b>
-                    <span style={{ fontSize: 13, color: 'color-mix(in srgb, var(--rw-ink) 70%, transparent)' }}>
-                      {service.caseStudy.metricLabel}
-                    </span>
-                  </div>
-
-                  <div>
-                    <Link
-                      to={service.caseStudy.link}
-                      className="rw-btn rw-solid"
-                      style={{ textDecoration: 'none' }}
-                    >
-                      <span className="rw-face">
-                        <span className="rw-lbl">Explore All Case Studies</span>
-                      </span>
-                    </Link>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    borderRadius: 24,
-                    overflow: 'hidden',
-                    boxShadow: '0 24px 60px -20px rgba(0,0,0,0.25)',
-                    aspectRatio: '16/11',
-                    background: 'var(--rw-night)',
-                  }}
-                >
-                  <img
-                    src={service.caseStudy.img}
-                    alt={service.caseStudy.title}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      display: 'block',
-                    }}
-                    loading="lazy"
-                  />
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Process Funnel */}
-        <RwFunnel
-          eyebrow="(02) The Engineering Process"
-          heading={`From scoping to|*${service.title} launch*.`}
-          intro={`Our battle-tested 4-stage engineering sprint methodology delivering ${service.title} on time, on budget, and fully tested.`}
-          steps={service.funnelSteps}
-        />
-
-        {/* Service FAQs */}
-        <RwFaq
-          eyebrow="(03) Service FAQ"
-          heading="Frequently asked|*questions*."
-          cardTitle={`Have questions about our ${service.title} capabilities?`}
-          cardBody="Schedule a direct 30-minute scoping call with an Optenary engineering lead. We review your architecture and provide an estimate with zero obligation."
-          button="Book Scoping Call"
-          buttonLink="/contact"
-        />
-
-        {/* Global CTA */}
-        <RwCta />
+        <FinalCtaSection />
       </main>
 
-      <RwFooter wordmark="Optenary" />
+      <SiteFooter />
     </div>
   );
 }

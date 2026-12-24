@@ -1,662 +1,360 @@
 import { useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import {
-  ExternalLink,
-  ArrowRight,
-  ShieldCheck,
-  Zap,
-  Award,
-  Search,
-  CheckCircle2,
-  Cpu,
-  Layers,
-  Sparkles,
-  ArrowLeft,
-  Activity,
-  FileText
-} from 'lucide-react';
-import RwHeader from '../components/reachwise/RwHeader';
-import RwFooter from '../components/reachwise/RwFooter';
-import RwCta from '../components/reachwise/RwCta';
-import '../components/reachwise/reachwise.css';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowUpRight, CheckCircle2, ExternalLink } from 'lucide-react';
 import SEO from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
+import SiteHeader from '../components/optenary/SiteHeader';
+import SiteFooter from '../components/optenary/SiteFooter';
+import FinalCtaSection from '../components/optenary/FinalCtaSection';
+import { ActionLink, Reveal } from '../components/optenary/SectionPrimitives';
 import MehtaDairyCaseStudyPage from './MehtaDairyCaseStudyPage';
+import { OPTENARY_PROJECTS } from '../data/optenaryData';
 
-interface ProjectDetail {
+interface CaseStudyDetail {
   slug: string;
   title: string;
   subtitle: string;
-  client: string;
-  location: string;
-  year: string;
-  category: string;
   industry: string;
+  category: string;
   liveUrl?: string;
-  mockupUrl?: string;
-  heroImage: string;
-  overview: string;
+  image: string;
+  secondaryImage: string;
   background: string;
   challenge: string;
   solution: string;
-  impact: string;
-  stats: { label: string; value: string; desc: string }[];
   stack: string[];
-  features: { title: string; desc: string; icon: any }[];
-  deliverables: string[];
-  testimonial?: {
-    quote: string;
-    author: string;
-    role: string;
-    avatar: string;
-  };
+  capabilities: string[];
 }
 
-const PROJECTS_DATA: Record<string, ProjectDetail> = {
-  'shree-enterprise': {
-    slug: 'shree-enterprise',
-    title: 'Shree Enterprise',
-    subtitle: 'High-Performance B2B Industrial Components & Safety Quoting Portal',
-    client: 'Shree Enterprise Fire & Safety',
-    location: 'Bhavnagar, Gujarat',
-    year: '2024 - 2025',
-    category: 'B2B Industrial Platform & Web Application',
-    industry: 'Industrial Safety & Engineering Hardware',
-    liveUrl: 'https://shreeenterprisebhavnagar.com',
-    mockupUrl: 'https://shreeenterprisebhavnagar.com',
-    heroImage: '/images/work/shree_enterprise_studio.webp',
-    overview: 'A specialized B2B digital gateway engineered to streamline how industrial contractors, builders, and safety consultants search across 10,000+ hardware components, verify safety certifications, and generate automated, itemized quote proposals.',
-    background: 'Shree Enterprise is a trusted supplier of industrial safety hardware, fire protection systems, and certified fasteners based in Bhavnagar, Gujarat. As their operations expanded to serve regional factories and large contractors, paper catalogs and manual telephone estimates became a major bottleneck.',
-    challenge: 'Procurement agents and building contractors found traditional RFQ forms slow and cumbersome. Estimating custom multi-story fire installations required manual spreadsheet lookups, leading to multi-day quotation delays and lost sales opportunities.',
-    solution: 'Optenary designed and engineered a custom B2B web application with sub-second catalog indexing, smart attribute filtering, an interactive safety compliance calculator, and an automated quote generator that compiles verified line items into branded PDF proposals with live GST invoicing.',
-    impact: 'Reduced quote turnaround time from 24 hours to 30 seconds, accelerated catalog search latency from 3.2s to 0.4s, and increased verified contractor lead generation by 60%.',
-    stats: [
-      { label: 'Catalog Search Speed', value: '0.4s', desc: 'Down from 3.2s via pre-indexed lookup' },
-      { label: 'Indexed Components', value: '10,000+', desc: 'Hardware & safety SKUs cataloged' },
-      { label: 'B2B Lead Growth', value: '+60%', desc: 'Verified inbound commercial inquiries' },
-      { label: 'Quotation Automation', value: '80%', desc: 'Routine quotes generated instantly' }
-    ],
-    stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite', 'PostgreSQL', 'PDF Engine', 'Vercel Edge'],
-    features: [
-      {
-        title: 'Sub-Second Catalog Search Engine',
-        desc: 'Instant keyword, SKU, and category filtering across thousands of certified industrial components with zero page reloads.',
-        icon: Search
-      },
-      {
-        title: 'Automated PDF Quote Generator',
-        desc: 'Compiles bill of materials, calculates live tier discounts and GST, and generates downloadable client-ready proposals in seconds.',
-        icon: FileText
-      },
-      {
-        title: 'Interactive Facility Safety Audit',
-        desc: 'Custom self-audit checklist that helps safety managers calculate exact extinguisher and hydrant needs based on floor area.',
-        icon: ShieldCheck
-      },
-      {
-        title: 'Direct WhatsApp RFQ Dispatch',
-        desc: 'One-click dispatch of itemized cart specifications directly to Shree Enterprise senior sales engineers for instant approval.',
-        icon: Zap
-      }
-    ],
-    deliverables: [
-      'Interactive B2B Web Application',
-      'High-Speed Catalog Indexing Engine',
-      'Dynamic PDF Generation Microservice',
-      'Mobile-Optimized Contractor Interface',
-      'SEO Architecture for Industrial Hardware'
-    ],
-    testimonial: {
-      quote: 'The sub-second search and automated quote generator completely transformed how our sales team operates. Contractors can generate verified itemized quotes in seconds instead of waiting days.',
-      author: 'Ramesh Patel',
-      role: 'Managing Director · Shree Enterprise',
-      avatar: '/images/work/shree_enterprise_avatar.webp'
-    }
-  },
-
+const CASE_STUDIES: Record<string, CaseStudyDetail> = {
   'urban-nest': {
     slug: 'urban-nest',
     title: 'Urban Nest',
-    subtitle: 'Enterprise PropTech Co-Living SaaS & Tenant Operations Portal',
-    client: 'Urban Nest Co-Living & Hostels',
-    location: 'Ahmedabad, Gujarat',
-    year: '2025',
-    category: 'PropTech SaaS & Multi-Property Platform',
-    industry: 'Hospitality & Commercial Real Estate',
-    heroImage: '/images/work/urban_nest_studio.webp',
-    mockupUrl: 'https://urbannestpg.com',
-    overview: 'A centralized multi-property management platform engineered to automate room availability, tenant onboarding, dynamic rent collection, and maintenance tracking across premium student co-living spaces.',
-    background: 'Urban Nest operates premium co-living residences for students and young working professionals. Managing hundreds of beds across multiple properties with spreadsheets led to billing discrepancies, delayed rent receipts, and manual KYC overhead.',
-    challenge: 'Tenant onboarding took over 30 minutes per student, rent tracking across bank UPI screenshots was error-prone, and facility maintenance requests were frequently lost in WhatsApp group chats.',
-    solution: 'Engineered an end-to-end PropTech SaaS with a student booking storefront, automated KYC document upload, integrated payment reminders, and a unified operations portal for property wardens.',
-    impact: 'Achieved 99.8% on-time automated rent collection, cut tenant check-in time from 30 minutes to 3 minutes, and streamlined maintenance ticketing across 350+ beds.',
-    stats: [
-      { label: 'On-Time Rent Rate', value: '99.8%', desc: 'Automated UPI payment reminders' },
-      { label: 'Beds Managed', value: '350+', desc: 'Across 4 urban student properties' },
-      { label: 'Check-In Duration', value: '3 min', desc: 'Digital KYC verification' },
-      { label: 'Support Resolution', value: '<4 hrs', desc: 'Centralized maintenance dispatch' }
+    subtitle: 'Full-Stack Multi-Property PG & Hostel Management SaaS Platform',
+    industry: 'Property & Real Estate Operations',
+    category: 'SaaS Platform & Operational Dashboard',
+    liveUrl: 'https://urbannest1.vercel.app',
+    image: '/images/work/urban_nest_studio.webp',
+    secondaryImage: '/images/pg_management.webp',
+    background:
+      'Urban Nest required an integrated digital platform to replace fragmented manual spreadsheets used for room inventory, tenant onboarding, and monthly rent management across properties.',
+    challenge:
+      'Managing room-by-room bed availability, resident KYC records, and recurring monthly billing manually led to delays and visibility gaps for property operators.',
+    solution:
+      'Optenary designed and developed a structured web application powered by React, TypeScript, Supabase, and PostgreSQL, unifying room occupancy tracking, resident management, and admin workflows.',
+    stack: ['React', 'TypeScript', 'Supabase', 'PostgreSQL', 'Tailwind CSS'],
+    capabilities: [
+      'Property, room, and bed inventory management',
+      'Tenant profile onboarding and occupancy status tracking',
+      'Role-based administrative dashboard with real-time sync',
+      'Responsive mobile and desktop operational interface',
     ],
-    stack: ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'Tailwind CSS', 'Razorpay'],
-    features: [
-      {
-        title: 'Live Room & Bed Allocation Matrix',
-        desc: 'Visual floor plan grid showing occupied, reserved, and available beds in real time across all properties.',
-        icon: Layers
-      },
-      {
-        title: 'Automated Rent Invoicing & Receipts',
-        desc: 'Monthly billing runs with instant UPI payment links and automated GST-compliant digital rent receipts.',
-        icon: Zap
-      },
-      {
-        title: 'Digital Tenant KYC Onboarding',
-        desc: 'Government ID verification, emergency contact logging, and digital lease agreement sign-off.',
-        icon: ShieldCheck
-      },
-      {
-        title: 'Maintenance Ticket Dispatch',
-        desc: 'Tenants report room or electrical issues with photo attachments, auto-routed to on-duty technicians.',
-        icon: Activity
-      }
-    ],
-    deliverables: [
-      'Property Management Administration Panel',
-      'Tenant Mobile Web Portal',
-      'Automated KYC & Digital Lease Workflow',
-      'Payment Gateway Integration (Razorpay/UPI)',
-      'Multi-Property Financial Reporting'
-    ],
-    testimonial: {
-      quote: 'The PG management web portal replaced messy spreadsheets. Room allocations, rent receipts, and tenant verification now happen in seconds without paperwork.',
-      author: 'Priya Dave',
-      role: 'Operations Director · Urban Nest',
-      avatar: '/images/work/urban_nest_avatar.webp'
-    }
   },
-
   'vishal-masala': {
     slug: 'vishal-masala',
     title: 'Vishal Masala',
-    subtitle: 'Direct Spice Distribution & Multi-Tier Wholesale B2B Commerce',
-    client: 'Vishal Masala & Foods',
-    location: 'Surat, Gujarat',
-    year: '2024 - 2025',
-    category: 'Headless E-Commerce & Wholesale B2B Engine',
-    industry: 'FMCG & Food Processing',
-    heroImage: '/images/work/vishal_masala_studio.webp',
-    mockupUrl: 'https://vishalmasala.com',
-    overview: 'A headless e-commerce storefront and regional distributor portal built for an established spice brand, providing real-time wholesale tier pricing, automated GST bulk invoicing, and sub-second retail browsing.',
-    background: 'Vishal Masala manufactures pure ground spices and signature blended masalas. While their retail offline footprint was strong, their regional distributors and wholesale supermarket buyers had no digital ordering mechanism.',
-    challenge: 'Distributors placed orders via unstructured phone calls and handwritten slips, creating billing discrepancies and stock allocation conflicts during seasonal harvest peaks.',
-    solution: 'Built a dual-mode commerce application: a fast direct-to-consumer storefront and a secure distributor ordering hub with custom price tiers based on order volume and geographic zone.',
-    impact: 'Increased monthly B2B order volume by 3.2x, reduced order processing time from 48 hours to under 20 minutes, and achieved a 0.8s mobile storefront loading speed.',
-    stats: [
-      { label: 'B2B Order Volume', value: '3.2x', desc: 'Growth in digital wholesale re-orders' },
-      { label: 'Storefront Latency', value: '0.8s', desc: 'Sub-second mobile loading speed' },
-      { label: 'Order Processing', value: '20 min', desc: 'Down from 48 hours manual billing' },
-      { label: 'Product Catalog', value: '150+', desc: 'Retail and institutional SKUs' }
+    subtitle: 'Direct-to-Consumer Spices & FMCG Storefront',
+    industry: 'FMCG & Spices Retail',
+    category: 'D2C E-Commerce Storefront',
+    liveUrl: 'https://vishalmasala.vercel.app',
+    image: '/images/work/vishal_masala_studio.webp',
+    secondaryImage: '/images/vishal_masala.webp',
+    background:
+      'Vishal Masala set out to bring its regional spice blends and authentic masala packs directly to retail buyers through a clean, accessible online storefront.',
+    challenge:
+      'Customers browsing on mobile phones needed an intuitive way to compare pack sizes, understand product categories, and initiate purchases without unnecessary checkout friction.',
+    solution:
+      'Optenary engineered a mobile-first React commerce interface with clear category navigation, clean pack presentation, and straightforward order initiation.',
+    stack: ['React', 'TypeScript', 'Tailwind CSS'],
+    capabilities: [
+      'Mobile-first product discovery and category filtering',
+      'Variant and pack-weight product cards',
+      'Clean responsive layout across smartphones and desktops',
+      'Fast static delivery with structured SEO tags',
     ],
-    stack: ['Next.js', 'React', 'Tailwind CSS', 'PostgreSQL', 'Stripe / Razorpay', 'Redis'],
-    features: [
-      {
-        title: 'Tiered Wholesale Pricing Engine',
-        desc: 'Automatically applies dynamic bulk discounts based on distributor tier, volume, and credit terms.',
-        icon: Award
-      },
-      {
-        title: 'Sub-Second Product Search',
-        desc: 'Fuzzy search by regional spice names, packaging sizes, and blend specifications.',
-        icon: Search
-      },
-      {
-        title: 'Automated Tax & GST Compliance',
-        desc: 'Instant invoice generation with HSN code mapping and state-wise IGST/CGST tax handling.',
-        icon: FileText
-      },
-      {
-        title: 'Real-Time Inventory Safeguard',
-        desc: 'Prevents over-allocation by reserving stock during high-volume wholesale checkout sessions.',
-        icon: Cpu
-      }
-    ],
-    deliverables: [
-      'Dual B2B & D2C Headless Storefront',
-      'Distributor Portal with Account Management',
-      'Real-Time Inventory Allocation Service',
-      'Automated Billing & Invoice Dispatch',
-      'Mobile Performance Optimization'
-    ],
-    testimonial: {
-      quote: 'Our regional distributors can now place wholesale bulk spice orders 24/7 with instant tiered volume discounts, eliminating phone errors completely.',
-      author: 'Vishal Shah',
-      role: 'Founder · Vishal Masala',
-      avatar: '/images/work/vishal_masala_avatar.webp'
-    }
   },
-
-  'laalo': {
+  'shree-enterprise': {
+    slug: 'shree-enterprise',
+    title: 'Shree Enterprise',
+    subtitle: 'B2B Industrial Machinery & Equipment Catalog Platform',
+    industry: 'Industrial Manufacturing & Engineering',
+    category: 'B2B Industrial Web Platform',
+    liveUrl: 'https://shreeenterprisebhavnagar.com',
+    image: '/images/work/shree_enterprise_studio.webp',
+    secondaryImage: '/images/shree_enterprise.webp',
+    background:
+      'Shree Enterprise, an industrial machinery manufacturer in Bhavnagar, Gujarat, needed an authoritative digital catalog to present technical machinery specifications cleanly to B2B buyers.',
+    challenge:
+      'Industrial procurement teams needed structured access to machinery specifications and quick quote inquiry channels instead of static PDF brochures.',
+    solution:
+      'Optenary built a fast B2B web platform organizing product lines, machine specifications, and direct quote capture in a responsive interface.',
+    stack: ['React', 'TypeScript', 'Node.js', 'Tailwind CSS'],
+    capabilities: [
+      'Categorized industrial equipment directory',
+      'Detailed technical specifications layout',
+      'Direct B2B inquiry and quote request flow',
+      'Clean semantic structure for industrial search visibility',
+    ],
+  },
+  laalo: {
     slug: 'laalo',
     title: 'Laalo',
-    subtitle: 'Cinematic Theatrical Campaign Experience & Media Showcase',
-    client: 'Laalo Film Productions',
-    location: 'Mumbai / Ahmedabad',
-    year: '2024',
-    category: 'Immersive Media & Theatrical Campaign',
-    industry: 'Media & Entertainment',
-    heroImage: '/images/work/laalo_studio.webp',
-    mockupUrl: 'https://laalofilm.com',
-    overview: 'An experiential cinematic landing page engineered to anchor the theatrical campaign of the movie "Laalo", featuring high-bitrate video trailers, actor filmographies, press kits, and ticketing platform handoffs.',
-    background: 'Promoting a major theatrical release requires a digital home that matches the visual grandeur of the cinema screen while handling sudden viral traffic spikes during trailer drops.',
-    challenge: 'Standard promotional websites suffered from choppy video playback, poor mobile responsiveness, and crashed under sudden surges of social media traffic on trailer release day.',
-    solution: 'Engineered an ultra-fast, video-first web experience backed by global CDN edge streaming, interactive soundscapes, smooth 60fps scroll transitions, and instant BookMyShow / cinema ticketing links.',
-    impact: 'Streamed over 180,000+ trailer views on launch day with 0% downtime and maintained a 98+ Core Web Vitals score across mobile devices.',
-    stats: [
-      { label: 'First Day Streams', value: '180k+', desc: 'Zero buffering via global CDN' },
-      { label: 'Uptime on Launch', value: '100%', desc: 'Handled viral traffic spike flawlessly' },
-      { label: 'Frame Rate', value: '60fps', desc: 'Hardware-accelerated fluid motion' },
-      { label: 'Performance Score', value: '98+', desc: 'Core Web Vitals on mobile' }
+    subtitle: 'Interactive Web Showcase & Audience Information Platform',
+    industry: 'Entertainment & Digital Showcase',
+    category: 'Custom Web Platform',
+    liveUrl: 'https://laalo-movie.vercel.app',
+    image: '/images/work/laalo_studio.webp',
+    secondaryImage: '/images/laalo.webp',
+    background:
+      'Laalo required a dedicated, responsive website to present cast profiles, release details, media announcements, and visitor information ahead of audience campaigns.',
+    challenge:
+      'Promotional spikes drive simultaneous mobile visitors who expect immediate page loads, legible cast credits, and smooth navigation on cellular connections.',
+    solution:
+      'Optenary engineered a clean React and TypeScript web platform featuring responsive editorial sections, lightweight transitions, and structured release details.',
+    stack: ['React', 'TypeScript', 'Tailwind CSS', 'Framer Motion'],
+    capabilities: [
+      'Responsive cast, synopsis, and release showcase sections',
+      'Fast asset delivery tuned for mobile visitors',
+      'Clean interface transitions respecting reduced motion settings',
+      'Structured social preview and SEO metadata',
     ],
-    stack: ['React', 'WebGL', 'Video CDN', 'Tailwind CSS', 'Framer Motion', 'Vercel Edge'],
-    features: [
-      {
-        title: 'Adaptive Bitrate Video Player',
-        desc: 'Seamlessly shifts trailer video quality based on the viewer\'s network speed for instant zero-buffer playback.',
-        icon: Zap
-      },
-      {
-        title: '60fps Interactive Theatrical Timeline',
-        desc: 'Rich interactive storytelling showcasing behind-the-scenes footage, character reveals, and director notes.',
-        icon: Sparkles
-      },
-      {
-        title: 'Instant Cinema Ticket Booking Links',
-        desc: 'Geolocation-based handoff to BookMyShow and regional cinema chains for instant seat reservation.',
-        icon: ExternalLink
-      },
-      {
-        title: 'High-Resolution Press & Media Kit',
-        desc: 'Fast downloadable media assets, official posters, and production stills for journalists and film critics.',
-        icon: FileText
-      }
-    ],
-    deliverables: [
-      'Interactive Cinematic Web Experience',
-      'High-Bitrate CDN Video Streaming Engine',
-      'Press Kit & Media Asset Repository',
-      'Ticketing Platform Deep-Links',
-      'Viral Traffic Scaling Infrastructure'
-    ]
-  }
+  },
 };
 
 export default function WorkDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const cleanSlug = (slug || '').toLowerCase().trim();
 
-  // Scroll to top on navigation
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [slug]);
+    window.scrollTo(0, 0);
+  }, [cleanSlug]);
 
-  // If slug is mehta-dairy, delegate directly to the specialized MehtaDairyCaseStudyPage
-  if (slug === 'mehta-dairy') {
+  if (cleanSlug === 'mehta-dairy') {
     return <MehtaDairyCaseStudyPage />;
   }
 
-  const project = slug ? PROJECTS_DATA[slug] : null;
+  const project = CASE_STUDIES[cleanSlug];
 
-  // If project slug not found, redirect to main /work directory
   if (!project) {
     return (
-      <div className="min-h-screen bg-[#08090A] text-white flex flex-col justify-between">
-        <RwHeader />
-        <div className="max-w-xl mx-auto px-6 py-32 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-6 text-[#D4FF3A]">
-            <Search size={28} />
+      <div className="min-h-screen bg-[#F5F1E9] text-[#20211F] flex flex-col">
+        <SiteHeader />
+        <main className="flex-grow flex items-center justify-center px-4 pt-32 pb-20">
+          <div className="max-w-lg text-center space-y-6">
+            <h1 className="font-heading text-3xl sm:text-4xl font-bold">
+              Project Case Study Not Found
+            </h1>
+            <p className="text-[#66635E]">
+              Explore all completed Optenary engineering deployments in our selected works archive.
+            </p>
+            <ActionLink to="/work" variant="primary">
+              View All Projects
+            </ActionLink>
           </div>
-          <h1 className="text-3xl font-extrabold text-white mb-3">Case Study Not Found</h1>
-          <p className="text-white/60 text-sm mb-8">
-            The project "{slug}" could not be located in our verified case study index.
-          </p>
-          <Link
-            to="/work"
-            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#D4FF3A] hover:bg-[#b8e620] text-[#08090A] font-bold text-xs uppercase tracking-wider transition-all"
-          >
-            <ArrowLeft size={16} />
-            <span>Browse All Case Studies</span>
-          </Link>
-        </div>
-        <RwFooter />
+        </main>
+        <SiteFooter />
       </div>
     );
   }
 
+  const otherProjects = OPTENARY_PROJECTS.filter((p) => p.slug !== project.slug).slice(0, 3);
+
+  const projectSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'CreativeWork',
+    name: `${project.title} — ${project.category}`,
+    headline: project.subtitle,
+    description: project.background,
+    url: `https://optenary.in/work/${project.slug}`,
+    author: {
+      '@type': 'Organization',
+      name: 'Optenary',
+      url: 'https://optenary.in',
+    },
+    about: {
+      '@type': 'Organization',
+      name: project.title,
+      url: project.liveUrl,
+    },
+  };
+
   return (
-    <div className="min-h-screen bg-[#08090A] text-white selection:bg-[#D4FF3A] selection:text-[#08090A]">
+    <div className="min-h-screen bg-[#F5F1E9] text-[#20211F] selection:bg-[#7C3AED] selection:text-white">
       <SEO
-        title={`${project.title} Case Study | ${project.subtitle} | Optenary`}
-        description={project.overview}
+        title={`${project.title} Case Study | Optenary`}
+        description={project.background}
+        keywords={`${project.title}, ${project.category}, ${project.stack.join(', ')}, Optenary case study`}
         canonicalPath={`/work/${project.slug}`}
+        schema={projectSchema}
       />
 
-      <RwHeader />
+      <SiteHeader />
 
-      <main className="pt-28 md:pt-36">
-        {/* ── Breadcrumbs ─────────────────────────────────────────────────── */}
-        <div className="max-w-7xl mx-auto px-6 md:px-12 mb-8">
-          <Breadcrumbs
-            items={[
-              { name: 'Work', path: '/work' },
-              { name: project.title, path: `/work/${project.slug}` }
-            ]}
-          />
-        </div>
+      <main>
+        <section className="pt-28 pb-16 sm:pt-36 sm:pb-20 bg-[#F5F1E9] relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 editorial-grid-light" aria-hidden="true" />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-8">
+            <Breadcrumbs
+              items={[
+                { name: 'Projects', path: '/work' },
+                { name: project.title },
+              ]}
+            />
 
-        {/* ── Hero Section ────────────────────────────────────────────────── */}
-        <section className="px-6 md:px-12 max-w-7xl mx-auto pb-16">
-          <div className="max-w-4xl">
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs font-mono text-[#D4FF3A] uppercase tracking-wider mb-6"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D4FF3A] animate-pulse" />
-              <span>Verified Case Study · {project.industry}</span>
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="text-4xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.08] mb-6"
-            >
-              {project.title}
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="text-lg md:text-xl text-white/70 font-normal leading-relaxed mb-8"
-            >
-              {project.subtitle}
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="flex flex-wrap items-center gap-4 mb-12"
-            >
-              {project.liveUrl && (
-                <a
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#D4FF3A] hover:bg-[#b8e620] text-[#08090A] font-extrabold text-xs uppercase tracking-wider transition-all shadow-[0_0_24px_rgba(212,255,58,0.25)]"
-                >
-                  <span>View Live Website</span>
-                  <ExternalLink size={15} />
-                </a>
-              )}
-
-              <a
-                href="#case-study-details"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white font-bold text-xs uppercase tracking-wider transition-all"
-              >
-                <span>Read Full Breakdown</span>
-                <ArrowRight size={14} />
-              </a>
-            </motion.div>
-
-            {/* Hero Browser Mockup Frame */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.4, duration: 0.5 }}
-              className="rounded-3xl border border-white/10 bg-[#111417] overflow-hidden shadow-2xl relative group"
-            >
-              {/* Browser mockup header */}
-              <div className="h-10 bg-[#16191c] border-b border-white/10 flex items-center px-4 gap-2">
-                <span className="w-3 h-3 rounded-full bg-[#ff5f56]" />
-                <span className="w-3 h-3 rounded-full bg-[#ffbd2e]" />
-                <span className="w-3 h-3 rounded-full bg-[#27c93f]" />
-                <div className="mx-auto bg-black/50 border border-white/5 rounded-md px-4 py-1 text-[11px] font-mono text-white/50 max-w-sm truncate text-center">
-                  {project.mockupUrl || `https://${project.slug}.com`}
-                </div>
+            <Reveal className="space-y-6">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="px-3.5 py-1 rounded-full bg-[#E9E3D9] border border-[#7C3AED]/30 text-[11px] font-mono uppercase tracking-[0.16em] text-[#7C3AED] font-semibold">
+                  {project.industry}
+                </span>
+                <span className="px-3.5 py-1 rounded-full bg-white border border-[#D9D3C8] text-[11px] font-mono uppercase tracking-[0.16em] text-[#66635E]">
+                  {project.category}
+                </span>
               </div>
-              <img
-                src={project.heroImage}
-                alt={`${project.title} Interface Showcase`}
-                className="w-full h-auto object-cover object-top"
-                loading="eager"
-              />
-            </motion.div>
-          </div>
-        </section>
 
-        {/* ── Key Project Matrix ──────────────────────────────────────────── */}
-        <section id="case-study-details" className="py-14 px-6 md:px-12 bg-[#0c0e11] border-y border-white/[0.06]">
-          <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
-              <span className="text-[11px] text-[#D4FF3A] uppercase font-mono font-bold tracking-wider block mb-1">Client Record</span>
-              <h3 className="text-xl font-bold text-white mb-1">{project.client}</h3>
-              <p className="text-xs text-white/50">{project.location}</p>
-            </div>
+              <h1 className="font-heading font-extrabold tracking-[-0.04em] leading-[0.98] text-4xl sm:text-6xl text-[#20211F] max-w-4xl">
+                {project.title}
+              </h1>
 
-            <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
-              <span className="text-[11px] text-[#D4FF3A] uppercase font-mono font-bold tracking-wider block mb-1">Architecture Category</span>
-              <h3 className="text-lg font-bold text-white mb-1 leading-snug">{project.category}</h3>
-              <p className="text-xs text-white/50">{project.year}</p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
-              <span className="text-[11px] text-[#D4FF3A] uppercase font-mono font-bold tracking-wider block mb-1">Deployment Status</span>
-              {project.liveUrl ? (
-                <a
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-lg font-bold text-[#D4FF3A] hover:underline block truncate"
-                >
-                  {project.liveUrl.replace('https://', '')}
-                </a>
-              ) : (
-                <span className="text-lg font-bold text-white block">Enterprise Deployment</span>
-              )}
-              <p className="text-xs text-white/50">Verified Production Release</p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
-              <span className="text-[11px] text-[#D4FF3A] uppercase font-mono font-bold tracking-wider block mb-1">Core Tech Stack</span>
-              <div className="flex flex-wrap gap-1.5 mt-1">
-                {project.stack.slice(0, 4).map((tech) => (
-                  <span key={tech} className="px-2 py-0.5 rounded bg-white/[0.06] text-[11px] font-mono text-white/80">
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Executive Summary & Engineering Story ───────────────────────── */}
-        <section className="py-20 px-6 md:px-12 max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-            <div className="lg:col-span-7 space-y-6">
-              <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#D4FF3A]">
-                01 / Background & Architecture
-              </span>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-white leading-tight">
-                Modernizing Traditional Operations with Intelligent Engineering
-              </h2>
-              <p className="text-white/70 text-base leading-relaxed">
-                {project.background}
-              </p>
-              <p className="text-white/70 text-base leading-relaxed">
-                {project.overview}
+              <p className="text-lg sm:text-xl text-[#66635E] max-w-3xl leading-relaxed">
+                {project.subtitle}
               </p>
 
-              <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
-                  <h4 className="text-sm font-bold text-white mb-1">Target Audience</h4>
-                  <p className="text-xs text-white/50 leading-relaxed">Enterprise buyers, industrial contractors, and procurement officers.</p>
-                </div>
-                <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
-                  <h4 className="text-sm font-bold text-white mb-1">Architecture Mode</h4>
-                  <p className="text-xs text-white/50 leading-relaxed">Headless, responsive web platform with edge caching and instant search.</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Metrics Showcase Card */}
-            <div className="lg:col-span-5 bg-gradient-to-br from-white/[0.04] to-transparent border border-white/10 rounded-3xl p-8 space-y-6 shadow-2xl">
-              <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#D4FF3A]">
-                Measured Performance Impact
-              </span>
-              <div className="grid grid-cols-2 gap-6">
-                {project.stats.map((s, idx) => (
-                  <div key={idx} className="space-y-1">
-                    <span className="text-3xl md:text-4xl font-black text-white tracking-tight">
-                      {s.value}
-                    </span>
-                    <p className="text-xs font-bold text-white/90">{s.label}</p>
-                    <p className="text-[11px] text-white/40 leading-snug">{s.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Challenge vs Solution ───────────────────────────────────────── */}
-        <section className="py-20 px-6 md:px-12 bg-[#0c0e11] border-y border-white/[0.06]">
-          <div className="max-w-7xl mx-auto space-y-12">
-            <div className="max-w-2xl">
-              <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#D4FF3A]">
-                02 / The Challenge vs The Solution
-              </span>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-2">
-                Eliminating Operational Friction
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="p-8 rounded-3xl bg-red-950/10 border border-red-500/20 space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 text-red-400 text-xs font-mono font-bold uppercase">
-                  <span>The Bottleneck</span>
-                </div>
-                <h3 className="text-xl font-bold text-white">Manual, Time-Consuming Workflows</h3>
-                <p className="text-white/70 text-sm leading-relaxed">
-                  {project.challenge}
-                </p>
-              </div>
-
-              <div className="p-8 rounded-3xl bg-[#D4FF3A]/[0.03] border border-[#D4FF3A]/20 space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4FF3A]/10 text-[#D4FF3A] text-xs font-mono font-bold uppercase">
-                  <span>The Solution</span>
-                </div>
-                <h3 className="text-xl font-bold text-white">Automated, High-Speed Platform</h3>
-                <p className="text-white/70 text-sm leading-relaxed">
-                  {project.solution}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Core Engineering Features ───────────────────────────────────── */}
-        <section className="py-20 px-6 md:px-12 max-w-7xl mx-auto">
-          <div className="max-w-2xl mb-12">
-            <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#D4FF3A]">
-              03 / System Architecture & Features
-            </span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-2">
-              Engineered for Enterprise Reliability
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {project.features.map((feat, idx) => {
-              const IconComp = feat.icon;
-              return (
-                <div key={idx} className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-white/20 transition-all flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#D4FF3A]/10 border border-[#D4FF3A]/20 flex items-center justify-center text-[#D4FF3A] shrink-0 mt-0.5">
-                    <IconComp size={20} />
-                  </div>
-                  <div>
-                    <h4 className="text-base font-bold text-white mb-1.5">{feat.title}</h4>
-                    <p className="text-xs text-white/60 leading-relaxed">{feat.desc}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ── Client Testimonial ──────────────────────────────────────────── */}
-        {project.testimonial && (
-          <section className="py-20 px-6 md:px-12 bg-[#0c0e11] border-y border-white/[0.06]">
-            <div className="max-w-4xl mx-auto text-center space-y-6">
-              <div className="w-12 h-12 rounded-full bg-[#D4FF3A]/10 border border-[#D4FF3A]/20 flex items-center justify-center mx-auto text-[#D4FF3A]">
-                <Award size={22} />
-              </div>
-              <blockquote className="text-xl md:text-2xl font-medium text-white/90 leading-relaxed italic">
-                "{project.testimonial.quote}"
-              </blockquote>
-              <div className="pt-2 flex items-center justify-center gap-3">
-                {project.testimonial.avatar && (
-                  <img
-                    src={project.testimonial.avatar}
-                    alt={project.testimonial.author}
-                    className="w-10 h-10 rounded-full border border-white/20 object-cover"
-                  />
+              <div className="flex flex-wrap gap-3 pt-1">
+                {project.liveUrl && (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-sm font-semibold transition-all"
+                  >
+                    <span>Visit Live Website</span>
+                    <ExternalLink size={15} />
+                  </a>
                 )}
-                <div className="text-left">
-                  <p className="text-sm font-bold text-white">{project.testimonial.author}</p>
-                  <p className="text-xs text-white/50">{project.testimonial.role}</p>
+                <Link
+                  to="/work"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border border-[#D9D3C8] hover:border-[#7C3AED] text-sm font-semibold text-[#20211F] transition-colors"
+                >
+                  <ArrowLeft size={15} />
+                  <span>All Projects</span>
+                </Link>
+              </div>
+            </Reveal>
+
+            <Reveal delay={0.1}>
+              <div className="rounded-3xl bg-white border border-[#D9D3C8] p-4 sm:p-6 shadow-[0_20px_56px_rgba(21,19,32,0.08)]">
+                <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-[#EFEAFA] via-[#F7F5FC] to-[#E5DDF8]">
+                  <img
+                    src={project.image}
+                    alt={`${project.title} showcase`}
+                    className="w-full h-auto max-h-[640px] object-cover object-top"
+                  />
                 </div>
               </div>
-            </div>
-          </section>
-        )}
-
-        {/* ── Deliverables Summary ────────────────────────────────────────── */}
-        <section className="py-20 px-6 md:px-12 max-w-7xl mx-auto">
-          <div className="p-8 md:p-12 rounded-3xl bg-white/[0.02] border border-white/[0.06] flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
-            <div className="space-y-2 max-w-xl">
-              <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#D4FF3A]">
-                Scope of Work & Deliverables
-              </span>
-              <h3 className="text-2xl font-bold text-white">Full-Stack Production Delivery</h3>
-              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {project.deliverables.map((item, idx) => (
-                  <div key={idx} className="flex items-center gap-2 text-xs text-white/70">
-                    <CheckCircle2 size={14} className="text-[#D4FF3A] shrink-0" />
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {project.liveUrl && (
-              <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-6 py-3.5 rounded-full bg-[#D4FF3A] hover:bg-[#b8e620] text-[#08090A] font-extrabold text-xs uppercase tracking-wider transition-all whitespace-nowrap shadow-[0_0_20px_rgba(212,255,58,0.2)]"
-              >
-                <span>Launch Live Site ↗</span>
-              </a>
-            )}
+            </Reveal>
           </div>
         </section>
 
-        {/* ── Global Call to Action ───────────────────────────────────────── */}
-        <RwCta />
+        <section className="py-20 bg-white border-t border-[#D9D3C8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-12">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="p-7 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]">
+                <div className="text-xs font-mono uppercase tracking-[0.16em] text-[#7C3AED] mb-3">
+                  01 · Background
+                </div>
+                <h2 className="font-heading text-xl font-bold mb-3">Context</h2>
+                <p className="text-sm text-[#66635E] leading-relaxed">{project.background}</p>
+              </div>
+
+              <div className="p-7 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]">
+                <div className="text-xs font-mono uppercase tracking-[0.16em] text-[#7C3AED] mb-3">
+                  02 · Problem
+                </div>
+                <h2 className="font-heading text-xl font-bold mb-3">The Challenge</h2>
+                <p className="text-sm text-[#66635E] leading-relaxed">{project.challenge}</p>
+              </div>
+
+              <div className="p-7 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]">
+                <div className="text-xs font-mono uppercase tracking-[0.16em] text-[#7C3AED] mb-3">
+                  03 · Engineering
+                </div>
+                <h2 className="font-heading text-xl font-bold mb-3">The Solution</h2>
+                <p className="text-sm text-[#66635E] leading-relaxed">{project.solution}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-6 space-y-5">
+                <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#20211F]">
+                  Delivered Capabilities &amp; Stack
+                </h2>
+                <ul className="space-y-3">
+                  {project.capabilities.map((cap) => (
+                    <li key={cap} className="flex items-start gap-2.5 text-sm sm:text-base text-[#66635E]">
+                      <CheckCircle2 size={17} className="text-[#7C3AED] shrink-0 mt-0.5" />
+                      <span>{cap}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {project.stack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="px-3.5 py-1.5 rounded-full bg-[#F5F1E9] border border-[#D9D3C8] text-xs font-mono font-medium text-[#20211F]"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 rounded-2xl overflow-hidden border border-[#D9D3C8] bg-white p-3 shadow-md">
+                <img
+                  src={project.secondaryImage}
+                  alt={`${project.title} secondary view`}
+                  className="w-full h-auto rounded-xl object-cover"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-16 sm:py-20 bg-[#E9E3D9] border-t border-[#D9D3C8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+            <h2 className="font-heading text-2xl font-bold text-[#20211F] mb-8">
+              Explore More Projects
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {otherProjects.map((item) => (
+                <Link
+                  key={item.id}
+                  to={item.route}
+                  className="group p-6 rounded-2xl bg-white border border-[#D9D3C8] hover:border-[#7C3AED]/55 transition-colors flex flex-col justify-between gap-4"
+                >
+                  <div>
+                    <div className="text-[11px] font-mono uppercase tracking-[0.15em] text-[#7C3AED]">
+                      {item.industry}
+                    </div>
+                    <h3 className="mt-2 font-heading text-xl font-bold text-[#20211F] group-hover:text-[#7C3AED]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#66635E]">{item.summary}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7C3AED]">
+                    <span>View Case Study</span>
+                    <ArrowUpRight size={14} />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <FinalCtaSection />
       </main>
 
-      <RwFooter />
+      <SiteFooter />
     </div>
   );
 }

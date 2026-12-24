@@ -1,9 +1,8 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, ArrowRight, Zap, CheckCircle } from 'lucide-react';
-import RwHeader from '../components/reachwise/RwHeader';
-import RwFooter from '../components/reachwise/RwFooter';
-import '../components/reachwise/reachwise.css';
+import SiteHeader from '../components/optenary/SiteHeader';
+import SiteFooter from '../components/optenary/SiteFooter';
 import { BrandLogo } from '../components/BrandLogos';
 import SEO from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
@@ -354,108 +353,78 @@ export default function IntegrationsPage() {
   }, [selectedCategory, searchQuery]);
 
   return (
-    <div className="min-h-screen bg-dark-bg text-white selection:bg-brand-orange selection:text-dark-bg antialiased flex flex-col justify-between">
+    <div className="min-h-screen bg-[#F5F1E9] text-[#20211F] selection:bg-[#7C3AED] selection:text-white antialiased flex flex-col justify-between">
       <SEO 
-        title="API Integrations &amp; Third-Party Platform Connectors | Optenary"
-        description="Explore third-party API integrations shipped by Optenary: Stripe, Razorpay, OpenAI, WhatsApp API, Twilio, CRM platforms, and cloud databases."
+        title="API Integrations & Third-Party Connectors | Optenary"
+        description="Explore third-party API integrations engineered by Optenary: Stripe, Razorpay, OpenAI, WhatsApp API, Twilio, CRM platforms, and cloud databases."
         keywords="third-party integrations, API connectors, Stripe integration, Razorpay integration, OpenAI integrations, CRM sync, Optenary"
         canonicalPath="/integrations"
       />
-      {/* Shared Header Navigation */}
-      <RwHeader active="services" />
+      <SiteHeader />
 
-      <main className="flex-grow bg-[#050607] py-28 px-6 md:px-12 relative overflow-hidden">
-        {/* Glow Rings */}
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-brand-orange/5 blur-[150px] pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full bg-brand-orange/5 blur-[150px] pointer-events-none" />
+      <main className="flex-grow bg-[#F5F1E9] py-32 px-4 sm:px-6 lg:px-10 relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 editorial-grid-light" aria-hidden="true" />
 
         <div className="max-w-7xl mx-auto relative z-10">
-          
-          {/* ======================================================== */}
-          {/* HEADER HERO AREA                                         */}
-          {/* ======================================================== */}
-          <div className="text-center mb-16">
+          <div className="text-center mb-14">
             <Breadcrumbs items={[{ name: 'Integrations' }]} className="justify-center mb-6" />
             <motion.span 
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="px-3.5 py-1.5 rounded-full bg-brand-orange/10 border border-brand-orange/20 text-brand-orange text-xs font-semibold uppercase tracking-wider inline-block mb-6 shadow-glow"
+              className="px-3.5 py-1.5 rounded-full bg-[#E9E3D9] border border-[#7C3AED]/30 text-[#7C3AED] text-xs font-mono uppercase tracking-wider inline-block mb-6 font-semibold"
             >
-              42+ Integrations
+              Third-Party Ecosystem
             </motion.span>
             
             <motion.h1 
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
-              className="text-3xl md:text-5xl lg:text-6xl font-extrabold text-white leading-tight mt-2 mb-6 max-w-4xl mx-auto"
+              className="font-heading text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#20211F] leading-tight mt-2 mb-6 max-w-4xl mx-auto tracking-tight"
             >
-              Third-party integrations we <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-orange to-brand-orangeLight">ship every day</span>
+              Platforms &amp; APIs we{' '}
+              <span className="font-editorial-serif italic font-normal text-[#7C3AED]">
+                integrate seamlessly
+              </span>
             </motion.h1>
             
             <motion.p 
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="text-dark-muted max-w-3xl mx-auto text-sm md:text-base leading-relaxed mb-10"
+              className="text-[#66635E] max-w-3xl mx-auto text-sm md:text-base leading-relaxed mb-10"
             >
-              From payments and AI to logistics and analytics — we plug your product into the platforms your business already runs on. Battle-tested, production-ready, and built to scale.
+              From payment gateways and AI APIs to messaging and cloud databases — we connect custom software cleanly into the platforms your business relies on.
             </motion.p>
 
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16"
+              className="flex flex-col sm:flex-row gap-3 justify-center items-center mb-12"
             >
               <a 
                 href="/contact" 
-                className="px-7 py-3.5 rounded-xl bg-brand-orange hover:bg-brand-orangeDark text-dark-bg font-bold uppercase tracking-wider text-xs transition-all transform hover:-translate-y-0.5 shadow-glow"
+                className="px-7 py-3 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold text-xs uppercase tracking-wider transition-all shadow-sm"
               >
-                Discuss your integration
+                Discuss Your Integration
               </a>
               <a 
                 href="#integrations-explorer" 
-                className="px-7 py-3.5 rounded-xl bg-dark-card hover:bg-dark-light border border-dark-border text-white font-bold uppercase tracking-wider text-xs transition-colors"
+                className="px-7 py-3 rounded-full bg-white hover:border-[#7C3AED] border border-[#D9D3C8] text-[#20211F] font-semibold uppercase tracking-wider text-xs transition-colors"
               >
-                Explore by category
+                Browse Categories
               </a>
             </motion.div>
-
-            {/* Statistics Section */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 max-w-3xl mx-auto border-y border-dark-border/40 py-8 text-center bg-dark-card/10 backdrop-blur-sm rounded-3xl px-6">
-              <div>
-                <span className="text-3xl md:text-4xl font-black text-brand-orange block mb-1">42+</span>
-                <span className="text-xs text-dark-muted font-semibold uppercase tracking-wider">Platforms integrated</span>
-              </div>
-              <div>
-                <span className="text-3xl md:text-4xl font-black text-brand-orange block mb-1">14+</span>
-                <span className="text-xs text-dark-muted font-semibold uppercase tracking-wider">Domains covered</span>
-              </div>
-              <div>
-                <span className="text-3xl md:text-4xl font-black text-brand-orange block mb-1">50+</span>
-                <span className="text-xs text-dark-muted font-semibold uppercase tracking-wider">Production deployments</span>
-              </div>
-            </div>
           </div>
 
-          {/* ======================================================== */}
-          {/* INTERACTIVE DISCOVERY DASHBOARD BLOCK                     */}
-          {/* ======================================================== */}
-          <div id="integrations-explorer" className="mt-12 bg-dark-card/20 border border-dark-border/50 rounded-3xl p-6 md:p-10 shadow-glow relative">
-            
-            {/* Controls Bar (Tabs selection & Search query input) */}
-            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6 pb-8 border-b border-dark-border/40">
-              
-              {/* Search Console Widget (Premium Visual design) */}
+          <div id="integrations-explorer" className="mt-8 bg-[#E9E3D9] border border-[#D9D3C8] rounded-3xl p-6 md:p-10 relative">
+            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6 pb-8 border-b border-[#D9D3C8]">
               <div className="relative w-full xl:max-w-md shrink-0 group">
-                <div className="absolute -inset-0.5 bg-gradient-to-r from-brand-orange via-brand-orangeLight to-brand-orange rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-700" />
-                <div className="relative flex items-center bg-dark-bg/95 border border-dark-border/80 focus-within:border-brand-orange/50 rounded-2xl p-0.5 transition-all overflow-hidden">
-                  
-                  {/* Visual API badge inside the search bar */}
-                  <div className="flex items-center gap-1.5 pl-3.5 pr-2.5 py-2.5 bg-dark-card/60 rounded-xl border border-dark-border/40 shrink-0 text-brand-orange">
+                <div className="relative flex items-center bg-white border border-[#D9D3C8] focus-within:border-[#7C3AED] rounded-2xl p-0.5 transition-all overflow-hidden">
+                  <div className="flex items-center gap-1.5 pl-3.5 pr-2.5 py-2.5 bg-[#F5F1E9] rounded-xl border border-[#D9D3C8] shrink-0 text-[#7C3AED]">
                     <Search size={14} />
-                    <span className="text-[9px] font-extrabold uppercase tracking-widest hidden sm:inline">API</span>
+                    <span className="text-[9px] font-mono uppercase tracking-widest hidden sm:inline">API</span>
                   </div>
 
                   <input
@@ -463,19 +432,12 @@ export default function IntegrationsPage() {
                     placeholder="Search platforms..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-3.5 pr-4 py-2.5 bg-transparent text-sm text-white focus:outline-none placeholder:text-dark-muted font-medium"
+                    className="w-full pl-3.5 pr-4 py-2.5 bg-transparent text-sm text-[#20211F] focus:outline-none placeholder:text-[#66635E]/55 font-medium"
                   />
-                  
-                  {/* Subtle terminal pulse dot */}
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-orange/80 animate-ping" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-orange absolute right-0" />
-                  </div>
                 </div>
               </div>
 
-              {/* Categories tab buttons */}
-              <div className="flex flex-wrap gap-2 w-full xl:justify-end no-scrollbar overflow-x-auto py-1">
+              <div className="flex flex-wrap gap-2 w-full xl:justify-end py-1">
                 {categories.map((cat) => {
                   const isActive = selectedCategory === cat;
                   return (
@@ -483,12 +445,12 @@ export default function IntegrationsPage() {
                       key={cat}
                       onClick={() => {
                         setSelectedCategory(cat);
-                        setSearchQuery(''); // reset search query on tab change
+                        setSearchQuery('');
                       }}
-                      className={`px-4 py-2.5 rounded-full text-xs font-bold transition-all uppercase tracking-wider shrink-0 ${
+                      className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all shrink-0 border ${
                         isActive 
-                          ? 'bg-brand-orange text-dark-bg shadow-glow' 
-                          : 'bg-dark-bg/60 border border-dark-border text-dark-muted hover:text-white hover:border-brand-orange/20'
+                          ? 'bg-[#7C3AED] text-white border-[#7C3AED]' 
+                          : 'bg-white border-[#D9D3C8] text-[#66635E] hover:text-[#20211F] hover:border-[#7C3AED]'
                       }`}
                     >
                       {cat}
@@ -496,7 +458,6 @@ export default function IntegrationsPage() {
                   );
                 })}
               </div>
-
             </div>
 
             {/* Dynamic Grid Listing */}
@@ -505,31 +466,27 @@ export default function IntegrationsPage() {
                 {filteredIntegrations.length > 0 ? (
                   <motion.div 
                     layout
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
                   >
                     {filteredIntegrations.map((item, idx) => {
                       const isHovered = hoveredIdx === idx;
                       return (
                         <motion.div
                           layout
-                          initial={{ opacity: 0, scale: 0.95 }}
+                          initial={{ opacity: 0, scale: 0.96 }}
                           animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.95 }}
-                          transition={{ duration: 0.25 }}
+                          exit={{ opacity: 0, scale: 0.96 }}
+                          transition={{ duration: 0.22 }}
                           key={item.name}
                           onMouseEnter={() => setHoveredIdx(idx)}
                           onMouseLeave={() => setHoveredIdx(null)}
                           style={{
-                            borderColor: isHovered ? item.color : 'rgba(30, 35, 41, 0.4)',
-                            boxShadow: isHovered ? `0 0 25px -5px ${item.color}33` : 'none',
+                            borderColor: isHovered ? item.color : 'rgba(21, 19, 32, 0.09)',
+                            boxShadow: isHovered ? `0 10px 28px -8px ${item.color}28` : 'none',
                           }}
-                          className="relative p-6 rounded-2xl bg-dark-bg/60 border transition-all duration-300 flex items-start gap-4 cursor-pointer select-none group"
+                          className="relative p-5 rounded-2xl bg-white border transition-all duration-300 flex items-start gap-4 cursor-pointer select-none group"
                         >
-                          
-                          {/* Glowing Radial Brand Icon container */}
-                          <div 
-                            className="w-12 h-12 rounded-xl flex items-center justify-center font-extrabold text-white text-base relative shrink-0 overflow-hidden border border-dark-border bg-dark-bg/40"
-                          >
+                          <div className="w-12 h-12 rounded-xl flex items-center justify-center font-extrabold text-[#20211F] text-base relative shrink-0 overflow-hidden border border-[#D9D3C8] bg-[#F5F1E9]">
                             {BrandLogo({ name: item.name }) ? (
                               <div className="w-6 h-6 flex items-center justify-center relative z-10 transition-transform duration-300 group-hover:scale-110 shrink-0">
                                 <BrandLogo name={item.name} className="w-6 h-6" />
@@ -540,7 +497,8 @@ export default function IntegrationsPage() {
                                 alt={item.name} 
                                 className="w-6 h-6 object-contain relative z-10 transition-transform duration-300 group-hover:scale-110" 
                                 loading="lazy"
-                              decoding="async" />
+                                decoding="async"
+                              />
                             ) : (
                               <span className="relative z-10 font-sans tracking-tight" style={{ color: item.color }}>
                                 {item.name[0]}
@@ -548,14 +506,11 @@ export default function IntegrationsPage() {
                             )}
                           </div>
 
-                          {/* Text descriptions */}
                           <div className="flex-grow">
                             <div className="flex justify-between items-center mb-1">
-                              <h3 className="text-sm font-bold text-white group-hover:text-white transition-colors">
+                              <h3 className="text-sm font-bold text-[#20211F]">
                                 {item.name}
                               </h3>
-                              
-                              {/* Dynamic Checkmark indicator on hover */}
                               <CheckCircle 
                                 size={12} 
                                 className="opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all"
@@ -563,15 +518,14 @@ export default function IntegrationsPage() {
                               />
                             </div>
                             
-                            <span className="text-[9px] uppercase tracking-wider font-extrabold text-brand-orangeLight/80 block mb-2">
+                            <span className="text-[9px] uppercase tracking-wider font-mono font-semibold text-[#7C3AED] block mb-1.5">
                               {item.category}
                             </span>
 
-                            <p className="text-xs text-dark-muted leading-relaxed">
+                            <p className="text-xs text-[#66635E] leading-relaxed">
                               {item.desc}
                             </p>
                           </div>
-
                         </motion.div>
                       );
                     })}
@@ -583,39 +537,35 @@ export default function IntegrationsPage() {
                     exit={{ opacity: 0 }}
                     className="text-center py-16 flex flex-col items-center justify-center"
                   >
-                    <div className="w-12 h-12 rounded-full bg-dark-bg/80 border border-dark-border flex items-center justify-center text-dark-muted mb-4">
+                    <div className="w-12 h-12 rounded-full bg-white border border-[#D9D3C8] flex items-center justify-center text-[#66635E] mb-4">
                       <Search size={18} />
                     </div>
-                    <span className="text-sm font-bold text-white block mb-1">No platforms found</span>
-                    <span className="text-xs text-dark-muted max-w-xs">We couldn't find any integrations matching your search query or category filter.</span>
+                    <span className="text-sm font-bold text-[#20211F] block mb-1">No platforms found</span>
+                    <span className="text-xs text-[#66635E] max-w-xs">We couldn&apos;t find any integrations matching your search query or category filter.</span>
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
 
-            {/* Banner bottom hint */}
-            <div className="mt-10 border-t border-dark-border/40 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="mt-10 border-t border-[#D9D3C8] pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-2">
-                <Zap size={14} className="text-brand-orange" />
-                <span className="text-xs text-dark-muted font-medium">Need a custom integration? We build custom API connectors in-house.</span>
+                <Zap size={14} className="text-[#7C3AED]" />
+                <span className="text-xs text-[#66635E] font-medium">Need a custom integration? We build custom API connectors in-house.</span>
               </div>
               
               <a 
                 href="/contact"
-                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-orange hover:text-brand-orangeLight transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#7C3AED] hover:text-[#20211F] transition-colors"
               >
                 <span>Build a Custom API Connector</span>
                 <ArrowRight size={12} />
               </a>
             </div>
-
           </div>
-
         </div>
       </main>
 
-      {/* Shared Footer directories */}
-      <RwFooter wordmark="Optenary" />
+      <SiteFooter />
     </div>
   );
 }

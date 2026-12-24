@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 104" fill="none" role="img" aria-label="OPTENARY — Where Technology Evolves">
+  <defs>
+    <linearGradient id="optA" x1="404" y1="14" x2="486" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C084FC" />
+      <stop offset="48%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#6D28D9" />
+    </linearGradient>
+    <linearGradient id="optBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7C3AED" />
+      <stop offset="100%" stop-color="#A855F7" />
+    </linearGradient>
+  </defs>
+
+  <!-- O -->
+  <path fill="#20211F" fill-rule="evenodd" d="M45 14C69 14 84 22 84 36C84 50 69 58 45 58C21 58 6 50 6 36C6 22 21 14 45 14ZM45 23.5C29 23.5 19.5 28 19.5 36C19.5 44 29 48.5 45 48.5C61 48.5 70.5 44 70.5 36C70.5 28 61 23.5 45 23.5Z" />
+  <!-- P -->
+  <path fill="#20211F" fill-rule="evenodd" d="M96 14H138C154 14 163 20 163 30C163 40 154 46 138 46H109V58H96V14ZM109 23.5V36.5H136C144 36.5 149 34 149 30C149 26 144 23.5 136 23.5H109Z" />
+  <!-- T -->
+  <path fill="#20211F" d="M168 14H236V23.5H208.5V58H195.5V23.5H168V14Z" />
+  <!-- E -->
+  <path fill="#20211F" d="M246 14H309V23.5H259V31.2H303V40.5H259V48.5H310V58H246V14Z" />
+  <!-- N -->
+  <path fill="#20211F" d="M322 14H336.5L383 45.5V14H396V58H381.5L335 26.5V58H322V14Z" />
+  <!-- Custom Gradient Purple A with Swoosh -->
+  <path fill="url(#optA)" fill-rule="evenodd" d="M435 14H455L486 58H469C459 42.5 439 42 421 58H404L435 14ZM445 21.5L458.5 37.8C448.5 34.2 438.5 35.8 429 41.2L445 21.5Z" />
+  <!-- R -->
+  <path fill="#20211F" fill-rule="evenodd" d="M496 14H540C555 14 564 19.5 564 29C564 36.5 557 41.5 546 43.2L566 58H549L531.5 44H509V58H496V14ZM509 23.5V35.5H538C546 35.5 550 33 550 29.5C550 26 546 23.5 538 23.5H509Z" />
+  <!-- Y -->
+  <path fill="#20211F" d="M568 14H584.5L603 35.5L621.5 14H638L609.5 43.5V58H596.5V43.5L568 14Z" />
+  <!-- Registered trademark symbol -->
+  <circle cx="649" cy="13" r="6.5" stroke="#20211F" stroke-width="1.35" />
+  <path fill="#20211F" d="M646.6 9.6H649.4C650.8 9.6 651.6 10.3 651.6 11.4C651.6 12.2 651.1 12.8 650.3 13L651.8 16.2H650.4L649.1 13.2H647.8V16.2H646.6V9.6ZM647.8 10.6V12.2H649.3C650 12.2 650.4 11.9 650.4 11.4C650.4 10.9 650 10.6 649.3 10.6H647.8Z" />
+
+  <!-- Tagline Bar -->
+  <rect x="40" y="82" width="54" height="3.8" rx="1.9" fill="url(#optBar)" />
+  <text x="332" y="88" text-anchor="middle" fill="#66635E" font-family="'Space Grotesk', 'Inter', system-ui, sans-serif" font-size="13.5" font-weight="500" letter-spacing="6.2">WHERE TECHNOLOGY EVOLVES</text>
+  <rect x="570" y="82" width="54" height="3.8" rx="1.9" fill="url(#optBar)" />
+</svg>

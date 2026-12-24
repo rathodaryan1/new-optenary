@@ -8,40 +8,55 @@ export default {
   theme: {
     extend: {
       colors: {
+        optenary: {
+          bg: '#080810',
+          secondary: '#10101A',
+          card: '#141421',
+          accent: '#8B5CF6',
+          accent2: '#A855F7',
+          lavender: '#C4B5FD',
+          text: '#F8F7FC',
+          muted: '#A5A3B5',
+          lightBg: '#F4F2FA',
+          lightText: '#151320',
+        },
         brand: {
-          orange: '#10b981', // primary emerald
-          orangeDark: '#059669', // dark emerald hover
-          orangeLight: '#8b5cf6', // soft violet accent
+          orange: '#8B5CF6',
+          orangeDark: '#7C3AED',
+          orangeLight: '#C4B5FD',
           
-          emerald: '#10b981',
+          emerald: '#10b981', // Preserved for admin/portal compatibility
           emeraldDark: '#059669',
           cyan: '#06b6d4',
           cyanGlow: '#22d3ee',
-          purple: '#a855f7',
-          violet: '#8b5cf6',
-          blue: '#3b82f6',
-          blueElectric: '#2563eb',
+          purple: '#A855F7',
+          violet: '#8B5CF6',
+          blue: '#6366F1',
+          blueElectric: '#4F46E5',
         },
         navy: {
-          base: '#030712',
-          deep: '#040817',
-          card: '#080d22',
-          cardHover: '#0d163a',
-          border: '#151f42',
-          borderLight: '#1f2e63',
-          muted: '#8493a8',
+          base: '#080810',
+          deep: '#080810',
+          card: '#141421',
+          cardHover: '#1B1B2E',
+          border: '#1F1E33',
+          borderLight: '#2E2B4B',
+          muted: '#A5A3B5',
         },
         dark: {
-          bg: '#030408', // deep dark with subtle navy tone
-          card: '#080b14', // obsidian navy card background
-          border: '#141824', // charcoal navy border
-          muted: '#8e9aa8', // cool slate muted text
-          light: '#141a2e', // lighter hover
+          bg: '#080810',
+          card: '#141421',
+          border: '#1E1D30',
+          muted: '#A5A3B5',
+          light: '#1B1B2E',
         }
       },
       fontFamily: {
-        sans: ['Montserrat', 'Outfit', 'Inter', 'system-ui', 'sans-serif'],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+        sans: ['Inter', '"Funnel Sans"', 'system-ui', 'sans-serif'],
+        heading: ['"Space Grotesk"', '"Funnel Display"', 'system-ui', 'sans-serif'],
+        display: ['"Space Grotesk"', '"Funnel Display"', 'system-ui', 'sans-serif'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       animation: {
         'marquee-forward': 'marqueeForward 25s linear infinite',

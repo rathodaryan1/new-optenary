@@ -1,116 +1,200 @@
 import { useEffect } from 'react';
+import { Code2, Layers, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
 import SEO from '../components/SEO';
-import RwHeader from '../components/reachwise/RwHeader';
-import RwAbout from '../components/reachwise/RwAbout';
-import RwTeam from '../components/reachwise/RwTeam';
-import RwReviews from '../components/reachwise/RwReviews';
-import RwCta from '../components/reachwise/RwCta';
-import RwFooter from '../components/reachwise/RwFooter';
-import '../components/reachwise/reachwise.css';
+import SiteHeader from '../components/optenary/SiteHeader';
+import SiteFooter from '../components/optenary/SiteFooter';
+import FinalCtaSection from '../components/optenary/FinalCtaSection';
+import { ActionLink, Reveal, SectionHeader } from '../components/optenary/SectionPrimitives';
+import { OPTENARY_BRAND, OPTENARY_TEAM, WHY_OPTENARY_PILLARS } from '../data/optenaryData';
 
 export default function AboutPage() {
   useEffect(() => {
-    document.title = 'About Optenary — Digital Product & Technology Studio';
     window.scrollTo(0, 0);
   }, []);
 
   const aboutSchema = {
-    "@context": "https://schema.org",
-    "@graph": [
+    '@context': 'https://schema.org',
+    '@graph': [
       {
-        "@type": "AboutPage",
-        "@id": "https://optenary.in/about#webpage",
-        "url": "https://optenary.in/about",
-        "name": "About Us - Optenary",
-        "description": "Optenary is a digital product & technology studio designing and engineering modern web platforms, mobile applications, custom SaaS software, and intelligent AI solutions."
+        '@type': 'AboutPage',
+        '@id': 'https://optenary.in/about#webpage',
+        url: 'https://optenary.in/about',
+        name: 'About Optenary — Technology & Software Development Company',
+        description:
+          'Optenary is a technology and software development company designing and building modern websites, mobile applications, custom SaaS software, and intelligent AI solutions.',
       },
       {
-        "@type": "Organization",
-        "@id": "https://optenary.in/#organization",
-        "name": "Optenary",
-        "url": "https://optenary.in/",
-        "email": "hello@optenary.in",
-        "telephone": "+919316688014",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Surat", "addressRegion": "Gujarat", "addressCountry": "IN"
-        }
-      }
-    ]
+        '@type': 'Organization',
+        '@id': 'https://optenary.in/#organization',
+        name: 'Optenary',
+        url: 'https://optenary.in/',
+        email: 'info@optenary.in',
+        telephone: '+919316688014',
+      },
+    ],
   };
 
   return (
-    <div
-      className="optenary-site"
-      style={{
-        background: '#EEEEE8',
-        minHeight: '100vh',
-        color: '#0D0E10',
-        overflowX: 'clip',
-      }}
-    >
+    <div className="min-h-screen bg-[#F5F1E9] text-[#20211F] selection:bg-[#7C3AED] selection:text-white">
       <SEO
-        title="About Us | Optenary Digital Product Studio"
-        description="Optenary is a digital product & technology studio based in India. We engineer scalable web platforms, mobile applications, custom software, and AI solutions."
-        keywords="Optenary about, software engineering company India, web development, custom software, AI solutions, digital product studio"
+        title="About Us | Optenary — Technology & Software Development Company"
+        description="Learn about Optenary, a technology and software development company engineering websites, mobile apps, custom software, SaaS platforms, and AI automation."
+        keywords="About Optenary, software development company India, custom software engineering, AI automation company, web development company"
         canonicalPath="/about"
         schema={aboutSchema}
       />
 
-      {/* Floating Pill Nav with active indicator on About */}
-      <RwHeader active="about" />
+      <SiteHeader />
 
       <main>
-        {/* Exact Reachwise About Section: Hero + Story Signal Line + Values + Careers Strip */}
-        <RwAbout
-          eyebrow="About Optenary"
-          heading="We build digital platforms|*that scale with you*."
-          lead="Optenary is a digital technology studio based in India. We design and engineer modern web platforms, mobile applications, custom SaaS software, and intelligent AI solutions."
-          facts="Founded 2023;100% Code Ownership;India + Global"
-          primary="Start a project"
-          primaryLink="/contact"
-          secondary="See our work"
-          secondaryLink="/work"
-          captions="Architecture design review;Sprint demo · production release;Engineering workshop · Mehta Dairy"
-          storyEyebrow="(01) Our Journey"
-          storyHeading="Engineering software|*that matters*."
-          story="2023:Optenary founded with an engineering-first vision;2024:Delivered scalable platforms for dairy, e-commerce, and real estate;2025:Expanded into autonomous AI agents, enterprise SaaS, and mobile apps;2026:Architecting next-generation digital products globally;Now:Your project next"
-          scrollHint="Scroll to follow the signal"
-          valuesEyebrow="(02) Engineering Standards"
-          valuesHeading="Three principles we|*stand by*."
-          values="Code Quality over Shortcuts:Clean architecture, type safety with TypeScript, and comprehensive testing in every repo.;100% IP & Source Code Ownership:Every line of code, Docker file, and database schema belongs to the client from day one.;Transparent Sprints:Weekly video walkthroughs, live staging environments, and direct engineer communication."
-          hiringLabel="Open Roles"
-          hiringCount="2 roles"
-          hiringText="Full-stack engineer (React / Node.js), AI systems developer (Python / LangChain)"
-          hiringLink="/contact"
-          hiringButton="See open roles"
-        />
+        <section className="pt-32 pb-20 sm:pt-40 sm:pb-28 bg-[#F5F1E9] relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 editorial-grid-light" aria-hidden="true" />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+            <Reveal className="max-w-4xl space-y-6">
+              <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#7C3AED]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true" />
+                <span>About Optenary</span>
+              </div>
 
-        {/* Specialists Team Section */}
-        <RwTeam
-          eyebrow="(03) Team"
-          heading="Engineers & architects,|not *middlemen*."
-          subCopy="You work directly with senior software engineers, system architects, and UI/UX designers who write the code and ship your product."
-          button="Meet the team"
-          buttonLink="/about#team"
-        />
+              <h1 className="font-heading font-extrabold tracking-[-0.04em] leading-[0.95] text-4xl sm:text-6xl lg:text-7xl text-[#20211F]">
+                TECHNOLOGY IS THE TOOL.{' '}
+                <span className="font-editorial-serif italic font-normal text-[#7C3AED]">
+                  TRANSFORMATION
+                </span>{' '}
+                IS THE GOAL.
+              </h1>
 
-        {/* Client Reviews Section (iPhone lock screen cards) */}
-        <RwReviews
-          eyebrow="(04) Client reviews"
-          heading="Trusted by founders|*and enterprises*."
-          subCopy="Real feedback from the business leaders whose platforms, systems, and digital stores we have engineered."
-        />
+              <p className="text-base sm:text-lg text-[#66635E] leading-relaxed max-w-2xl">
+                Optenary is a technology and software development company helping businesses build, modernize, and scale through custom digital products, clean software architecture, and practical AI automation.
+              </p>
 
-        {/* Free Audit CTA Section with Live NYC Clock */}
-        <RwCta />
+              <div className="flex flex-wrap gap-3 pt-2">
+                <ActionLink to="/contact" variant="primary">
+                  Start a Project
+                </ActionLink>
+                <ActionLink to="/work" variant="outline">
+                  View Selected Projects
+                </ActionLink>
+              </div>
+
+              <div className="pt-6 border-t border-[#D9D3C8] flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#66635E]">
+                <span className="text-[#7C3AED] font-semibold">{OPTENARY_BRAND.tagline}</span>
+                <span aria-hidden="true">/</span>
+                <span>{OPTENARY_BRAND.philosophy.join(' · ')}</span>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        <section className="py-20 sm:py-28 bg-white border-t border-[#D9D3C8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-16">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+              <div className="lg:col-span-6 space-y-5">
+                <SectionHeader
+                  eyebrow="Our Philosophy"
+                  title="BUILT ON ENGINEERING CLARITY."
+                />
+                <p className="text-base sm:text-lg text-[#66635E] leading-relaxed">
+                  We work closely with founders, growing businesses, and enterprise teams to turn operational goals into clean, dependable software systems — without unnecessary complexity or technical lock-in.
+                </p>
+              </div>
+
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[
+                  {
+                    icon: Terminal,
+                    title: 'Code Quality Over Shortcuts',
+                    desc: 'Strict TypeScript, clean relational schemas, and modular codebases built for long-term maintenance.',
+                  },
+                  {
+                    icon: ShieldCheck,
+                    title: '100% IP & Source Ownership',
+                    desc: 'Your repositories, assets, and database schemas remain fully owned by your business.',
+                  },
+                  {
+                    icon: Layers,
+                    title: 'Integrated Product Thinking',
+                    desc: 'Websites, mobile apps, backend APIs, and ERP dashboards designed as one unified system.',
+                  },
+                  {
+                    icon: Sparkles,
+                    title: 'Grounded AI Integration',
+                    desc: 'Automation and AI workflows engineered where they save measurable time and operational effort.',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    className="p-6 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-white border border-[#D9D3C8] text-[#7C3AED] flex items-center justify-center mb-4">
+                      <item.icon size={19} />
+                    </div>
+                    <h3 className="font-heading text-lg font-bold text-[#20211F]">{item.title}</h3>
+                    <p className="mt-2 text-sm text-[#66635E] leading-relaxed">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {WHY_OPTENARY_PILLARS.slice(0, 3).map((pillar, i) => (
+                <div
+                  key={pillar.title}
+                  className="p-6 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]"
+                >
+                  <div className="text-xs font-mono font-bold text-[#7C3AED] mb-3">
+                    0{i + 1}
+                  </div>
+                  <h3 className="font-heading text-lg font-bold text-[#20211F]">{pillar.title}</h3>
+                  <p className="mt-2 text-sm text-[#66635E] leading-relaxed">{pillar.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="py-20 sm:py-28 bg-[#E9E3D9] border-t border-[#D9D3C8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+            <div className="mb-12">
+              <SectionHeader
+                eyebrow="Leadership"
+                title="ENGINEERING LEADERSHIP."
+                description="Direct collaboration with technical founders involved in architecture, delivery, and code quality."
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
+              {OPTENARY_TEAM.map((member, idx) => (
+                <Reveal key={member.name} delay={idx * 0.08}>
+                  <div className="p-6 rounded-2xl bg-white border border-[#D9D3C8] flex items-center gap-5 shadow-xs">
+                    <img
+                      src={member.image}
+                      alt={member.name}
+                      className="w-20 h-20 rounded-2xl object-cover border border-[#D9D3C8] shrink-0"
+                    />
+                    <div>
+                      <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#7C3AED] font-semibold">
+                        {member.role}
+                      </div>
+                      <h3 className="mt-1 font-heading text-xl font-bold text-[#20211F]">
+                        {member.name}
+                      </h3>
+                      <p className="mt-1.5 text-sm text-[#66635E] flex items-start gap-1.5">
+                        <Code2 size={14} className="text-[#7C3AED] shrink-0 mt-1" />
+                        <span>{member.focus}</span>
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <FinalCtaSection />
       </main>
 
-      {/* Giant Wordmark Footer */}
-      <RwFooter
-        blurb="Optenary designs and engineers websites, mobile applications, custom software, SaaS platforms and intelligent AI solutions."
-        wordmark="Optenary"
-      />
+      <SiteFooter />
     </div>
   );
 }

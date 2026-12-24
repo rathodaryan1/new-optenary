@@ -1,25 +1,18 @@
 {
-  "name": "Optenary — Web Development & AI Automation",
+  "name": "Optenary — Where Technology Evolves",
   "short_name": "Optenary",
-  "description": "Custom web apps, AI agents, and mobile development for modern businesses.",
+  "description": "Technology and software development company building websites, mobile apps, custom software, SaaS platforms, and intelligent AI automation.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#050607",
-  "theme_color": "#10b981",
+  "background_color": "#F5F1E9",
+  "theme_color": "#7C3AED",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/android-chrome-192x192.png",
-      "sizes": "192x192",
+      "src": "/Optenary%20Purple%20Tech%20Wordmark.png",
       "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/android-chrome-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "categories": ["business", "productivity", "technology"],

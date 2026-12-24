@@ -1,60 +1,77 @@
 import { useEffect } from 'react';
 import SEO from '../components/SEO';
-import RwHeader from '../components/reachwise/RwHeader';
-import RwPageHero from '../components/reachwise/RwPageHero';
-import RwFaq from '../components/reachwise/RwFaq';
-import RwCta from '../components/reachwise/RwCta';
-import RwFooter from '../components/reachwise/RwFooter';
-import '../components/reachwise/reachwise.css';
+import SiteHeader from '../components/optenary/SiteHeader';
+import SiteFooter from '../components/optenary/SiteFooter';
+import FaqSection from '../components/optenary/FaqSection';
+import FinalCtaSection from '../components/optenary/FinalCtaSection';
+import { ActionLink, Reveal } from '../components/optenary/SectionPrimitives';
+import { OPTENARY_FAQS } from '../data/optenaryData';
 
 export default function FAQPage() {
   useEffect(() => {
-    document.title = 'Frequently Asked Questions — Optenary';
     window.scrollTo(0, 0);
   }, []);
 
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: OPTENARY_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  };
+
   return (
-    <div
-      className="optenary-site"
-      style={{
-        background: '#EEEEE8',
-        minHeight: '100vh',
-        color: '#0D0E10',
-        overflowX: 'clip',
-      }}
-    >
+    <div className="min-h-screen bg-[#F5F1E9] text-[#20211F] selection:bg-[#7C3AED] selection:text-white">
       <SEO
-        title="Frequently Asked Questions (FAQ) | Optenary Digital Studio"
-        description="Frequently asked questions about Optenary's web development, custom software engineering, AI agent automation, pricing models, and delivery timelines."
-        keywords="optenary faq, custom software faq, development process questions, project cost, project timeline, web development faq, Optenary"
+        title="Frequently Asked Questions | Optenary — Technology & Software Development Company"
+        description="Answers to common questions about Optenary's software engineering workflow, source code ownership, AI integration, and project support."
+        keywords="Optenary FAQ, custom software FAQ, web development FAQ, AI automation questions"
         canonicalPath="/faq"
+        schema={faqSchema}
       />
-      <RwHeader ground="light" />
-      <main id="main-content">
-        <RwPageHero
-          ground="light"
-          object="pulse"
-          eyebrow="(05) FAQ"
-          title="Frequently asked|*questions*."
-          lead="Everything you need to know about our sprints, engineering team, IP ownership, and delivery process."
-          primary="Start a Project"
-          primaryLink="/contact"
-          secondary="View Work"
-          secondaryLink="/work"
-          meta="Pricing;Timelines;IP Ownership;Tech Stack;Security"
-          scrollCue="Scroll"
-        />
-        <RwFaq
-          eyebrow="(01) Knowledge Base"
-          heading="Clear answers to|*key questions*."
-          cardTitle="Need specific technical clarification?"
-          cardBody="Schedule a direct 30-minute scoping call with an Optenary engineering lead. We review your architecture and provide an estimate with zero obligation."
-          button="Book Scoping Call"
-          buttonLink="/contact"
-        />
-        <RwCta />
+
+      <SiteHeader />
+
+      <main>
+        <section className="pt-32 pb-16 sm:pt-40 sm:pb-20 bg-[#F5F1E9] relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 editorial-grid-light" aria-hidden="true" />
+          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-10">
+            <Reveal className="space-y-6">
+              <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#7C3AED]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true" />
+                <span>Knowledge Base</span>
+              </div>
+              <h1 className="font-heading font-extrabold tracking-[-0.04em] leading-[0.95] text-4xl sm:text-6xl text-[#20211F]">
+                CLEAR ANSWERS ON{' '}
+                <span className="font-editorial-serif italic font-normal text-[#7C3AED]">
+                  DELIVERY &amp; TECH.
+                </span>
+              </h1>
+              <p className="text-base sm:text-lg text-[#66635E] max-w-2xl leading-relaxed">
+                Everything you need to know about engaging Optenary, code ownership, tech stack decisions, and post-launch support.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <ActionLink to="/contact" variant="primary">
+                  Start a Project
+                </ActionLink>
+                <ActionLink to="/services" variant="outline">
+                  Explore Services
+                </ActionLink>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        <FaqSection />
+        <FinalCtaSection />
       </main>
-      <RwFooter wordmark="Optenary" />
+
+      <SiteFooter />
     </div>
   );
 }

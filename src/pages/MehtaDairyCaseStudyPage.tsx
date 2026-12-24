@@ -1,363 +1,305 @@
-import { motion } from 'framer-motion';
-import { 
-  ShoppingCart, 
-  CreditCard, 
-  Smartphone, 
-  Zap, 
-  MessageSquare, 
-  ShieldCheck, 
-  Package, 
-  UserCheck, 
-  Search, 
-  ExternalLink,
-  Award,
+import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  CheckCircle2,
   Clock,
-  ArrowRight
+  CreditCard,
+  ExternalLink,
+  MessageSquare,
+  Package,
+  Search,
+  ShieldCheck,
+  ShoppingCart,
+  Smartphone,
+  UserCheck,
+  Zap,
 } from 'lucide-react';
-import RwHeader from '../components/reachwise/RwHeader';
-import RwFooter from '../components/reachwise/RwFooter';
-import RwCta from '../components/reachwise/RwCta';
-import '../components/reachwise/reachwise.css';
 import SEO from '../components/SEO';
 import Breadcrumbs from '../components/Breadcrumbs';
-import { Link } from 'react-router-dom';
+import SiteHeader from '../components/optenary/SiteHeader';
+import SiteFooter from '../components/optenary/SiteFooter';
+import FinalCtaSection from '../components/optenary/FinalCtaSection';
+import { Reveal } from '../components/optenary/SectionPrimitives';
 
 export default function MehtaDairyCaseStudyPage() {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   const caseStudySchema = {
-    "@context": "https://schema.org",
-    "@graph": [
+    '@context': 'https://schema.org',
+    '@graph': [
       {
-        "@type": "WebPage",
-        "@id": "https://optenary.in/projects/mehta-dairy#webpage",
-        "url": "https://optenary.in/projects/mehta-dairy",
-        "name": "Mehta Dairy E-Commerce Case Study | Optenary",
-        "description": "Explore how Optenary engineered a custom, high-performance e-commerce platform for Mehta Dairy, digitalizing traditional sweets and farsan online.",
-        "isPartOf": {
-          "@id": "https://optenary.in/#website"
-        }
+        '@type': 'WebPage',
+        '@id': 'https://optenary.in/work/mehta-dairy#webpage',
+        url: 'https://optenary.in/work/mehta-dairy',
+        name: 'Mehta Dairy E-Commerce Case Study | Optenary',
+        description:
+          'Explore how Optenary engineered a custom e-commerce platform for Mehta Dairy, bringing traditional sweets, farsan, and dairy products online.',
+        isPartOf: { '@id': 'https://optenary.in/#website' },
       },
       {
-        "@type": "CreativeWork",
-        "@id": "https://optenary.in/projects/mehta-dairy#casestudy",
-        "name": "Mehta Dairy E-Commerce Platform Case Study",
-        "headline": "Digitalizing a 50+ Year Legacy Sweets & Farsan Merchant Online",
-        "description": "Custom headless e-commerce website development for Mehta Dairy, featuring online shopping, UPI payments, WhatsApp integration, and mobile optimization.",
-        "author": {
-          "@id": "https://optenary.in/#organization"
-        },
-        "publisher": {
-          "@id": "https://optenary.in/#organization"
-        },
-        "mainEntityOfPage": "https://optenary.in/projects/mehta-dairy",
-        "about": {
-          "@type": "Organization",
-          "name": "Mehta Dairy",
-          "url": "https://mehtadairy.com",
-          "description": "Heritage Indian sweet & farsan merchant established in 1972 in Palitana, Gujarat."
-        }
-      }
-    ]
+        '@type': 'CreativeWork',
+        '@id': 'https://optenary.in/work/mehta-dairy#casestudy',
+        name: 'Mehta Dairy E-Commerce Platform Case Study',
+        headline: 'Bringing Mehta Dairy Online with Custom Digital Commerce',
+        description:
+          'Custom e-commerce web application for Mehta Dairy featuring online catalog browsing, weight variants, digital checkout, and WhatsApp order support.',
+        author: { '@id': 'https://optenary.in/#organization' },
+        publisher: { '@id': 'https://optenary.in/#organization' },
+        mainEntityOfPage: 'https://optenary.in/work/mehta-dairy',
+      },
+    ],
   };
 
   const keyFeatures = [
-    { title: "Online Shopping", desc: "Intuitive product selection with variant weight options (250g, 500g, 1kg) and pure cow ghee guarantees.", icon: ShoppingCart },
-    { title: "Product Catalog", desc: "Structured categorization for sweets, dry fruit kachori, farsan, namkeen, and festive gift boxes.", icon: Search },
-    { title: "Cart & Checkout", desc: "One-step frictionless cart with weight-based rate calculations and address validation.", icon: Package },
-    { title: "Online Payments", desc: "Instant checkout integrated with Razorpay, UPI apps, Credit/Debit cards, and NetBanking.", icon: CreditCard },
-    { title: "Order Management", desc: "Automated merchant order dashboard to streamline daily packing, dispatching, and invoicing.", icon: ShieldCheck },
-    { title: "Delivery Tracking", desc: "Real-time dispatch updates and tracking notifications for customer orders pan-India.", icon: Clock },
-    { title: "Customer Accounts", desc: "Secure account profiles for saved delivery addresses, order history, and quick reordering.", icon: UserCheck },
-    { title: "WhatsApp Integration", desc: "Direct WhatsApp support and instant order status inquiries for customers.", icon: MessageSquare },
-    { title: "Responsive Design", desc: "Mobile-first user interface optimized for smartphones, tablets, and desktop displays.", icon: Smartphone },
-    { title: "Performance Optimization", desc: "Sub-1.2s page loads, image compression, CDN caching, and high-volume surge stability.", icon: Zap }
+    {
+      title: 'Online Shopping',
+      desc: 'Intuitive product selection with weight variants (250g, 500g, 1kg) and structured catalog details.',
+      icon: ShoppingCart,
+    },
+    {
+      title: 'Product Catalog',
+      desc: 'Categorized browsing across sweets, farsan, namkeen, and festive gift assortments.',
+      icon: Search,
+    },
+    {
+      title: 'Cart & Checkout',
+      desc: 'Smooth cart adjustments with variant calculations and address validation.',
+      icon: Package,
+    },
+    {
+      title: 'Online Payments',
+      desc: 'Checkout integration supporting UPI, cards, and NetBanking via Razorpay.',
+      icon: CreditCard,
+    },
+    {
+      title: 'Order Management',
+      desc: 'Structured merchant workflows to organize daily packing, dispatch, and invoicing.',
+      icon: ShieldCheck,
+    },
+    {
+      title: 'Delivery Tracking',
+      desc: 'Clear order status updates for retail and bulk buyers across India.',
+      icon: Clock,
+    },
+    {
+      title: 'Customer Accounts',
+      desc: 'Saved delivery addresses, order history, and streamlined repeat purchases.',
+      icon: UserCheck,
+    },
+    {
+      title: 'WhatsApp Integration',
+      desc: 'Direct WhatsApp customer support and quick order inquiry links.',
+      icon: MessageSquare,
+    },
+    {
+      title: 'Responsive Design',
+      desc: 'Mobile-first UI tested cleanly across smartphones, tablets, and desktops.',
+      icon: Smartphone,
+    },
+    {
+      title: 'Performance Optimization',
+      desc: 'Compressed images, fast page transitions, and reliable static CDN delivery.',
+      icon: Zap,
+    },
   ];
 
   const techStack = [
-    "React 19", "Vite", "Node.js", "Tailwind CSS", 
-    "Razorpay Payment Gateway", "WhatsApp Business API", "Vercel Edge Network"
+    'React',
+    'TypeScript',
+    'Tailwind CSS',
+    'Node.js',
+    'Razorpay Integration',
+    'WhatsApp Integration',
   ];
 
   return (
-    <div className="min-h-screen bg-dark-bg text-white selection:bg-brand-orange selection:text-dark-bg antialiased flex flex-col justify-between">
+    <div className="min-h-screen bg-[#F5F1E9] text-[#20211F] selection:bg-[#7C3AED] selection:text-white">
       <SEO
         title="Mehta Dairy E-Commerce Case Study | Optenary"
-        description="Case study on Mehta Dairy's custom e-commerce website built by Optenary. Discover how we digitized a 50+ year legacy brand with online shopping, payments, and WhatsApp integration."
-        keywords="mehta dairy case study, mehta dairy e-commerce, custom e-commerce web development, sweets website development, optenary case study, online sweet store India"
-        canonicalPath="/projects/mehta-dairy"
+        description="Case study on Mehta Dairy's custom e-commerce platform built by Optenary, featuring online product catalogs, UPI payments, and WhatsApp order support."
+        keywords="mehta dairy case study, mehta dairy e-commerce, custom e-commerce web development, Optenary"
+        canonicalPath="/work/mehta-dairy"
         schema={caseStudySchema}
       />
-      <RwHeader active="work" />
 
-      <main className="flex-grow pt-28">
+      <SiteHeader />
 
-        {/* ── Breadcrumb Header Section ───────────────────────────────────── */}
-        <section className="px-6 md:px-12 max-w-7xl mx-auto w-full mb-8">
-          <Breadcrumbs
-            items={[
-              { name: 'Projects', path: '/projects' },
-              { name: 'Mehta Dairy Case Study' }
-            ]}
-          />
+      <main>
+        <section className="pt-28 pb-16 sm:pt-36 sm:pb-20 bg-[#F5F1E9] relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 editorial-grid-light" aria-hidden="true" />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-8">
+            <Breadcrumbs
+              items={[
+                { name: 'Projects', path: '/work' },
+                { name: 'Mehta Dairy Case Study' },
+              ]}
+            />
+
+            <Reveal className="space-y-6">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="px-3.5 py-1 rounded-full bg-[#E9E3D9] border border-[#7C3AED]/30 text-[11px] font-mono uppercase tracking-[0.16em] text-[#7C3AED] font-semibold">
+                  Live Project
+                </span>
+                <span className="px-3.5 py-1 rounded-full bg-white border border-[#D9D3C8] text-[11px] font-mono uppercase tracking-[0.16em] text-[#66635E]">
+                  E-Commerce Website
+                </span>
+                <span className="px-3.5 py-1 rounded-full bg-white border border-[#D9D3C8] text-[11px] font-mono uppercase tracking-[0.16em] text-[#66635E]">
+                  Dairy &amp; Sweets Retail
+                </span>
+              </div>
+
+              <h1 className="font-heading font-extrabold tracking-[-0.04em] leading-[0.98] text-4xl sm:text-5xl lg:text-6xl text-[#20211F] max-w-4xl">
+                Bringing Mehta Dairy&apos;s Sweets &amp; Farsan{' '}
+                <span className="font-editorial-serif italic font-normal text-[#7C3AED]">
+                  Online Nationwide.
+                </span>
+              </h1>
+
+              <p className="text-base sm:text-lg text-[#66635E] leading-relaxed max-w-3xl">
+                A custom e-commerce website built for Mehta Dairy, bringing traditional sweets, farsan, and dairy products online with a responsive shopping and distributor ordering experience.
+              </p>
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                <a
+                  href="https://mehtadairy.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-sm font-semibold transition-all"
+                >
+                  <span>Visit Live Website</span>
+                  <ExternalLink size={15} />
+                </a>
+                <a
+                  href="#case-study-details"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border border-[#D9D3C8] hover:border-[#7C3AED] text-sm font-semibold text-[#20211F] transition-colors"
+                >
+                  <span>Read Case Study</span>
+                  <ArrowRight size={15} />
+                </a>
+              </div>
+            </Reveal>
+
+            <Reveal delay={0.1}>
+              <div className="rounded-3xl bg-white border border-[#D9D3C8] overflow-hidden shadow-[0_20px_56px_rgba(21,19,32,0.08)]">
+                <div className="h-9 bg-[#F5F1E9] border-b border-[#D9D3C8] flex items-center px-4 gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#E11D48]/60" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]/60" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]/60" />
+                  <div className="mx-auto bg-white border border-[#D9D3C8] rounded-md px-4 py-0.5 text-[11px] font-mono text-[#66635E]">
+                    https://mehtadairy.com
+                  </div>
+                </div>
+                <img
+                  src="/images/mehta_dairy.png"
+                  alt="Mehta Dairy E-Commerce Website Homepage"
+                  className="w-full h-auto object-cover"
+                  loading="eager"
+                />
+              </div>
+            </Reveal>
+          </div>
         </section>
 
-        {/* ── Hero Showcase Section ────────────────────────────────────────── */}
-        <section className="relative px-6 md:px-12 pb-16 overflow-hidden">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] rounded-full bg-brand-orange/10 blur-[180px] pointer-events-none" />
-
-          <div className="max-w-7xl mx-auto relative z-10">
-            {/* Status & Industry Badges */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex flex-wrap items-center gap-2 mb-6"
-            >
-              <span className="px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                Live / Completed Project
-              </span>
-              <span className="px-3.5 py-1 rounded-full bg-brand-orange/10 border border-brand-orange/20 text-brand-orange text-xs font-semibold uppercase tracking-wider">
-                E-Commerce Website
-              </span>
-              <span className="px-3.5 py-1 rounded-full bg-dark-card border border-dark-border text-dark-muted text-xs font-semibold uppercase tracking-wider">
-                FoodTech & Sweets Retail
-              </span>
-            </motion.div>
-
-            {/* Headline */}
-            <motion.h1
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="text-4xl md:text-6xl font-extrabold text-white leading-tight mb-6"
-            >
-              Bringing Mehta Dairy's Heritage Sweets &amp; Farsan{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-orange to-brand-orangeLight">
-                Online Nationwide
-              </span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="text-dark-muted text-base md:text-xl leading-relaxed max-w-3xl mb-8"
-            >
-              A modern e-commerce website for Mehta Dairy, bringing traditional sweets, farsan and dairy products online with a premium, smooth and mobile-friendly shopping experience.
-            </motion.p>
-
-            {/* Live Link CTA */}
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="flex flex-wrap items-center gap-4 mb-12"
-            >
+        <section id="case-study-details" className="py-12 bg-white border-y border-[#D9D3C8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="p-6 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]">
+              <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#7C3AED]">Client</span>
+              <div className="mt-2 font-heading text-xl font-bold text-[#20211F]">Mehta Dairy</div>
+              <p className="mt-1 text-xs text-[#66635E]">Palitana, Gujarat · Established 1972</p>
+            </div>
+            <div className="p-6 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]">
+              <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#7C3AED]">Category</span>
+              <div className="mt-2 font-heading text-xl font-bold text-[#20211F]">E-Commerce Website</div>
+              <p className="mt-1 text-xs text-[#66635E]">Direct-to-Consumer &amp; B2B</p>
+            </div>
+            <div className="p-6 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]">
+              <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#7C3AED]">Live URL</span>
               <a
                 href="https://mehtadairy.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-brand-orange hover:bg-brand-orangeDark text-dark-bg font-extrabold text-xs uppercase tracking-wider transition-all shadow-glow"
-              >
-                <span>View Live Website</span>
-                <ExternalLink size={15} />
-              </a>
-
-              <a
-                href="#case-study-details"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-dark-card hover:bg-dark-light border border-dark-border text-white font-bold text-xs uppercase tracking-wider transition-all"
-              >
-                <span>Read Full Case Study</span>
-                <ArrowRight size={14} />
-              </a>
-            </motion.div>
-
-            {/* Hero Banner Screenshot */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.4, duration: 0.5 }}
-              className="rounded-3xl border border-white/10 bg-dark-card overflow-hidden shadow-2xl relative group"
-            >
-              {/* Browser mockup header */}
-              <div className="h-9 bg-[#16191c] border-b border-white/10 flex items-center px-4 gap-2">
-                <span className="w-3 h-3 rounded-full bg-[#ff5f56]" />
-                <span className="w-3 h-3 rounded-full bg-[#ffbd2e]" />
-                <span className="w-3 h-3 rounded-full bg-[#27c93f]" />
-                <div className="mx-auto bg-dark-bg/80 border border-white/5 rounded-md px-4 py-1 text-[11px] font-mono text-dark-muted">
-                  https://mehtadairy.com
-                </div>
-              </div>
-              <img
-                src="/images/mehta_dairy.png"
-                alt="Mehta Dairy E-Commerce Website Homepage Banner"
-                className="w-full h-auto object-cover"
-                loading="eager"
-              />
-            </motion.div>
-          </div>
-        </section>
-
-        {/* ── Project Quick Stats & Overview Matrix ──────────────────────── */}
-        <section id="case-study-details" className="py-16 px-6 md:px-12 bg-[#090b0c] border-y border-dark-border">
-          <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="p-6 rounded-2xl bg-dark-card/40 border border-white/5">
-              <span className="text-xs text-brand-orange uppercase font-bold tracking-wider block mb-1">Client</span>
-              <h3 className="text-xl font-bold text-white mb-1">Mehta Dairy</h3>
-              <p className="text-xs text-dark-muted">Established in 1972, Palitana, Gujarat</p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-dark-card/40 border border-white/5">
-              <span className="text-xs text-brand-orange uppercase font-bold tracking-wider block mb-1">Project Category</span>
-              <h3 className="text-xl font-bold text-white mb-1">E-Commerce Website</h3>
-              <p className="text-xs text-dark-muted">Direct-to-Consumer & Retail</p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-dark-card/40 border border-white/5">
-              <span className="text-xs text-brand-orange uppercase font-bold tracking-wider block mb-1">Live URL</span>
-              <a 
-                href="https://mehtadairy.com" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-lg font-bold text-brand-orange hover:underline block truncate"
+                className="mt-2 block font-heading text-lg font-bold text-[#7C3AED] hover:underline truncate"
               >
                 mehtadairy.com
               </a>
-              <p className="text-xs text-dark-muted">Live & Operational</p>
+              <p className="mt-1 text-xs text-[#66635E]">Deployed &amp; Operational</p>
             </div>
-
-            <div className="p-6 rounded-2xl bg-dark-card/40 border border-white/5">
-              <span className="text-xs text-brand-orange uppercase font-bold tracking-wider block mb-1">Services Delivered</span>
-              <h3 className="text-sm font-bold text-white mb-1">Storefront & Checkout Systems</h3>
-              <p className="text-xs text-dark-muted">Full-Stack Development & Optimization</p>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Executive Summary & Brand Story ─────────────────────────────── */}
-        <section className="py-20 px-6 md:px-12 max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <span className="text-xs font-bold uppercase tracking-widest text-brand-orange">
-                Background & Brand Story
-              </span>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-white leading-tight">
-                A 50-Year Heritage Born in Palitana, Built for the Digital Era
-              </h2>
-              <p className="text-dark-muted text-base leading-relaxed">
-                Established in 1972 in the sacred pilgrim town of Palitana, Gujarat, Mehta Dairy was founded on a simple promise: crafting authentic Indian sweets and farsan using 100% pure cow ghee and traditional recipes passed down through generations.
-              </p>
-              <p className="text-dark-muted text-base leading-relaxed">
-                To expand their reach beyond physical retail branches and serve sweet lovers across India, Mehta Dairy partnered with Optenary to architect a modern e-commerce platform that combines traditional brand warmth with a smooth, high-converting digital shopping experience.
-              </p>
-
-              <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex items-start gap-3 p-4 rounded-xl bg-dark-card/50 border border-dark-border">
-                  <Award className="text-brand-orange shrink-0 mt-1" size={20} />
-                  <div>
-                    <h4 className="text-sm font-bold text-white">Pure Ingredients Guarantee</h4>
-                    <p className="text-xs text-dark-muted">100% pure cow ghee sweets handcrafted fresh daily.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 p-4 rounded-xl bg-dark-card/50 border border-dark-border">
-                  <Smartphone className="text-brand-orange shrink-0 mt-1" size={20} />
-                  <div>
-                    <h4 className="text-sm font-bold text-white">Mobile-First Commerce</h4>
-                    <p className="text-xs text-dark-muted">Effortless ordering on smartphones with instant UPI pay.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="p-8 rounded-3xl bg-gradient-to-b from-[#181a1d] to-[#0d0f11] border border-white/10 text-center shadow-2xl relative w-full max-w-md">
-                <div className="w-24 h-24 mx-auto mb-6 rounded-2xl bg-white/5 p-3 border border-white/10 flex items-center justify-center">
-                  <img src="/images/mehta_logo.png" alt="Mehta Dairy Official Logo" className="max-h-full max-w-full object-contain" />
-                </div>
-                <h3 className="text-2xl font-bold text-white mb-2">Mehta Dairy &amp; Sweet Mart</h3>
-                <p className="text-xs text-brand-orange font-semibold uppercase tracking-wider mb-4">Palitana • Gujarat • Pan-India Delivery</p>
-                <div className="text-xs text-dark-muted border-t border-white/10 pt-4 space-y-2">
-                  <div className="flex justify-between">
-                    <span>Founded</span>
-                    <span className="font-bold text-white">1972</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Specialty</span>
-                    <span className="font-bold text-white">Handcrafted Ghee Sweets & Farsan</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>E-Commerce Launch</span>
-                    <span className="font-bold text-white">Completed & Live</span>
-                  </div>
-                </div>
-              </div>
+            <div className="p-6 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]">
+              <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#7C3AED]">Scope</span>
+              <div className="mt-2 font-heading text-lg font-bold text-[#20211F]">Storefront &amp; Checkout</div>
+              <p className="mt-1 text-xs text-[#66635E]">Design, Development &amp; Optimization</p>
             </div>
           </div>
         </section>
 
-        {/* ── Objectives, Challenges & Technical Solution ──────────────────── */}
-        <section className="py-20 px-6 md:px-12 bg-[#090b0c] border-y border-dark-border">
-          <div className="max-w-7xl mx-auto space-y-16">
-
-            <div className="text-center max-w-3xl mx-auto">
-              <span className="text-xs font-bold uppercase tracking-widest text-brand-orange">Engineering Case Study</span>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-3">The Challenge &amp; Our Technical Solution</h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Challenge */}
-              <div className="p-8 rounded-3xl bg-dark-card/40 border border-dark-border space-y-4">
-                <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 font-bold text-xl">
-                  🚨
+        <section className="py-20 bg-[#E9E3D9]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-16">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-7 space-y-5">
+                <div className="text-xs font-mono uppercase tracking-[0.18em] text-[#7C3AED]">
+                  Background &amp; Story
                 </div>
-                <h3 className="text-2xl font-bold text-white">The Challenge</h3>
-                <p className="text-dark-muted text-sm leading-relaxed">
-                  Traditional confectionery products carry unique digital commerce challenges that standard out-of-the-box e-commerce templates cannot satisfy:
+                <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#20211F]">
+                  A Heritage Brand Built for Digital Commerce
+                </h2>
+                <p className="text-base text-[#66635E] leading-relaxed">
+                  Established in 1972 in Palitana, Gujarat, Mehta Dairy has built lasting trust around traditional Indian sweets and farsan. To serve customers beyond physical retail stores, Mehta Dairy partnered with Optenary to launch a custom online storefront combining brand authenticity with smooth digital ordering.
                 </p>
-                <ul className="space-y-2.5 text-xs text-dark-muted">
+              </div>
+
+              <div className="lg:col-span-5">
+                <div className="p-8 rounded-3xl bg-white border border-[#D9D3C8] text-center shadow-sm">
+                  <div className="w-24 h-24 mx-auto mb-5 rounded-2xl bg-[#F5F1E9] p-3 border border-[#D9D3C8] flex items-center justify-center">
+                    <img
+                      src="/images/mehta_logo.png"
+                      alt="Mehta Dairy Logo"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                  <h3 className="font-heading text-2xl font-bold text-[#20211F]">Mehta Dairy &amp; Sweet Mart</h3>
+                  <p className="text-xs font-mono uppercase tracking-wider text-[#7C3AED] mt-1">
+                    Palitana · Gujarat
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="p-7 rounded-2xl bg-white border border-[#D9D3C8] space-y-4">
+                <h3 className="font-heading text-2xl font-bold text-[#20211F]">The Challenge</h3>
+                <ul className="space-y-2.5 text-sm text-[#66635E]">
                   <li className="flex items-start gap-2">
-                    <span className="text-rose-400 font-bold">•</span>
-                    <span><strong>Weight-Based Variants:</strong> Supporting multi-weight pricing options (250g, 500g, 1kg) per sweet item with dynamic cart adjustments.</span>
+                    <CheckCircle2 size={16} className="text-[#7C3AED] shrink-0 mt-0.5" />
+                    <span>Supporting multiple weight-based pricing variants (250g, 500g, 1kg) per item.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-rose-400 font-bold">•</span>
-                    <span><strong>High-Volume Surge Traffic:</strong> Sustaining fast performance during major Indian festival seasons (Diwali, Rakshabandhan) when order traffic spikes 10x.</span>
+                    <CheckCircle2 size={16} className="text-[#7C3AED] shrink-0 mt-0.5" />
+                    <span>Maintaining mobile speed during seasonal festival ordering peaks.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-rose-400 font-bold">•</span>
-                    <span><strong>Frictionless Payment Routing:</strong> Providing instant mobile UPI payments alongside cards and netbanking for high conversion across all demographics.</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-rose-400 font-bold">•</span>
-                    <span><strong>Direct Customer Communication:</strong> Connecting buyers directly to WhatsApp support for order tracking and custom corporate gift inquiries.</span>
+                    <CheckCircle2 size={16} className="text-[#7C3AED] shrink-0 mt-0.5" />
+                    <span>Integrating familiar UPI/card checkout and direct WhatsApp customer inquiries.</span>
                   </li>
                 </ul>
               </div>
 
-              {/* Solution */}
-              <div className="p-8 rounded-3xl bg-dark-card/40 border border-dark-border space-y-4">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-xl">
-                  🛠️
-                </div>
-                <h3 className="text-2xl font-bold text-white">Our Technical Solution</h3>
-                <p className="text-dark-muted text-sm leading-relaxed">
-                  Optenary built a high-performance, responsive React e-commerce platform optimized for speed, search visibility, and customer conversion:
-                </p>
-                <ul className="space-y-2.5 text-xs text-dark-muted">
+              <div className="p-7 rounded-2xl bg-white border border-[#D9D3C8] space-y-4">
+                <h3 className="font-heading text-2xl font-bold text-[#20211F]">The Technical Solution</h3>
+                <ul className="space-y-2.5 text-sm text-[#66635E]">
                   <li className="flex items-start gap-2">
-                    <span className="text-emerald-400 font-bold">•</span>
-                    <span><strong>High-Speed Front-End:</strong> Decoupled React + Vite storefront delivering sub-1.2s page loads and smooth client-side category filtering.</span>
+                    <CheckCircle2 size={16} className="text-[#7C3AED] shrink-0 mt-0.5" />
+                    <span>Fast React storefront with structured product category filters and responsive cards.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-emerald-400 font-bold">•</span>
-                    <span><strong>Integrated Payment Gateway:</strong> Seamless checkout flow supporting Razorpay, GPay, PhonePe, Paytm UPI, and cards with instant confirmation.</span>
+                    <CheckCircle2 size={16} className="text-[#7C3AED] shrink-0 mt-0.5" />
+                    <span>Integrated Razorpay checkout supporting UPI apps, cards, and NetBanking.</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-emerald-400 font-bold">•</span>
-                    <span><strong>WhatsApp Order Assistant:</strong> One-click WhatsApp communication integration allowing instant order inquiries and customer service.</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-emerald-400 font-bold">•</span>
-                    <span><strong>Mobile-First UX:</strong> Fully responsive interface designed for optimal single-thumb navigation on smartphone screens.</span>
+                    <CheckCircle2 size={16} className="text-[#7C3AED] shrink-0 mt-0.5" />
+                    <span>Direct WhatsApp order assistance for customer support and bulk gift inquiries.</span>
                   </li>
                 </ul>
               </div>
@@ -365,105 +307,109 @@ export default function MehtaDairyCaseStudyPage() {
           </div>
         </section>
 
-        {/* ── Key Features Matrix (All 10 Key Features) ────────────────────── */}
-        <section className="py-20 px-6 md:px-12 max-w-7xl mx-auto">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-bold uppercase tracking-widest text-brand-orange">Platform Capabilities</span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-3">Key Features Implemented</h2>
-            <p className="text-dark-muted text-base mt-3">
-              Every feature was designed to ensure a reliable, customer-centric shopping experience.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {keyFeatures.map((feat, idx) => {
-              const Icon = feat.icon;
-              return (
-                <div key={idx} className="p-6 rounded-2xl bg-dark-card/50 border border-dark-border hover:border-brand-orange/30 transition-all group">
-                  <div className="w-10 h-10 rounded-xl bg-brand-orange/10 border border-brand-orange/20 flex items-center justify-center text-brand-orange mb-4 group-hover:scale-110 transition-transform">
-                    <Icon size={20} />
-                  </div>
-                  <h3 className="text-lg font-bold text-white mb-2">{feat.title}</h3>
-                  <p className="text-xs text-dark-muted leading-relaxed">{feat.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ── Real Screenshots Showcase ───────────────────────────────────── */}
-        <section className="py-20 px-6 md:px-12 bg-[#090b0c] border-y border-dark-border">
-          <div className="max-w-7xl mx-auto space-y-12">
-            <div className="text-center max-w-3xl mx-auto">
-              <span className="text-xs font-bold uppercase tracking-widest text-brand-orange">Visual Showcase</span>
-              <h2 className="text-3xl md:text-4xl font-extrabold text-white mt-3">Real Storefront &amp; Product Catalog Screenshots</h2>
-              <p className="text-dark-muted text-base mt-2">Authentic live website interfaces shipped for Mehta Dairy.</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-white/10 overflow-hidden bg-black shadow-xl">
-                  <img src="/images/mehta_dairy.png" alt="Mehta Dairy Homepage Banner Screenshot" className="w-full h-auto object-cover" />
-                </div>
-                <h4 className="text-sm font-bold text-white text-center">Hero Banner &amp; Specialty Sweets Index</h4>
-              </div>
-
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-white/10 overflow-hidden bg-black shadow-xl">
-                  <img src="/images/mehta_products.png" alt="Mehta Dairy Product Catalog Screenshot" className="w-full h-auto object-cover" />
-                </div>
-                <h4 className="text-sm font-bold text-white text-center">Interactive Product Catalog &amp; Category Filters</h4>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Tech Stack Specs ───────────────────────────────────────────── */}
-        <section className="py-16 px-6 md:px-12 max-w-7xl mx-auto">
-          <div className="p-8 rounded-3xl bg-dark-card/40 border border-dark-border flex flex-col md:flex-row items-center justify-between gap-8">
+        <section className="py-20 bg-white border-t border-[#D9D3C8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 space-y-16">
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-brand-orange">Technical Architecture</span>
-              <h3 className="text-2xl font-bold text-white mt-1">Technologies Actually Used</h3>
-              <p className="text-xs text-dark-muted mt-2">Engineered for security, mobile responsiveness, and high speed.</p>
+              <div className="text-xs font-mono uppercase tracking-[0.18em] text-[#7C3AED] mb-3">
+                Platform Capabilities
+              </div>
+              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#20211F]">
+                Key Features Implemented
+              </h2>
+              <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {keyFeatures.map((feat) => {
+                  const Icon = feat.icon;
+                  return (
+                    <div
+                      key={feat.title}
+                      className="p-6 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8]"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-white border border-[#D9D3C8] flex items-center justify-center text-[#7C3AED] mb-4">
+                        <Icon size={18} />
+                      </div>
+                      <h3 className="font-heading text-lg font-bold text-[#20211F]">{feat.title}</h3>
+                      <p className="mt-2 text-xs text-[#66635E] leading-relaxed">{feat.desc}</p>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {techStack.map((tech, i) => (
-                <span key={i} className="px-3 py-1.5 rounded-xl bg-dark-light border border-white/10 text-xs font-semibold text-white/90">
-                  {tech}
-                </span>
-              ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-[#D9D3C8] overflow-hidden bg-white p-2 shadow-sm">
+                  <img
+                    src="/images/mehta_dairy.png"
+                    alt="Mehta Dairy Homepage Screenshot"
+                    className="w-full h-auto rounded-xl object-cover"
+                    loading="lazy"
+                  />
+                </div>
+                <p className="text-xs font-mono text-[#66635E] text-center">
+                  Homepage &amp; Specialty Sweets Showcase
+                </p>
+              </div>
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-[#D9D3C8] overflow-hidden bg-white p-2 shadow-sm">
+                  <img
+                    src="/images/mehta_products.png"
+                    alt="Mehta Dairy Product Catalog Screenshot"
+                    className="w-full h-auto rounded-xl object-cover"
+                    loading="lazy"
+                  />
+                </div>
+                <p className="text-xs font-mono text-[#66635E] text-center">
+                  Product Catalog &amp; Category Filters
+                </p>
+              </div>
+            </div>
+
+            <div className="p-7 rounded-2xl bg-[#F5F1E9] border border-[#D9D3C8] flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div>
+                <div className="text-xs font-mono uppercase tracking-[0.16em] text-[#7C3AED]">
+                  Technical Architecture
+                </div>
+                <h3 className="font-heading text-xl font-bold text-[#20211F] mt-1">Technologies Used</h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {techStack.map((tech) => (
+                  <span
+                    key={tech}
+                    className="px-3.5 py-1.5 rounded-full bg-white border border-[#D9D3C8] text-xs font-mono text-[#20211F]"
+                  >
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 justify-center pt-2">
+              <Link
+                to="/services/custom-ecommerce"
+                className="px-5 py-2.5 rounded-full bg-[#F5F1E9] border border-[#D9D3C8] hover:border-[#7C3AED] text-xs font-semibold text-[#20211F]"
+              >
+                Custom E-Commerce Development
+              </Link>
+              <Link
+                to="/services/web-development"
+                className="px-5 py-2.5 rounded-full bg-[#F5F1E9] border border-[#D9D3C8] hover:border-[#7C3AED] text-xs font-semibold text-[#20211F]"
+              >
+                Web Development
+              </Link>
+              <Link
+                to="/services/shopify-development"
+                className="px-5 py-2.5 rounded-full bg-[#F5F1E9] border border-[#D9D3C8] hover:border-[#7C3AED] text-xs font-semibold text-[#20211F]"
+              >
+                Shopify Development
+              </Link>
             </div>
           </div>
         </section>
 
-        {/* ── Related Services Cross Links ────────────────────────────────── */}
-        <section className="py-16 px-6 md:px-12 bg-[#090b0c] border-t border-dark-border">
-          <div className="max-w-7xl mx-auto text-center space-y-8">
-            <h3 className="text-2xl font-bold text-white">Explore Relevant Optenary Services</h3>
-            <div className="flex flex-wrap justify-center gap-4 text-xs font-bold uppercase tracking-wider">
-              <Link to="/services/custom-ecommerce-development" className="px-5 py-3 rounded-xl bg-dark-card border border-dark-border hover:border-brand-orange text-white transition-all flex items-center gap-2">
-                <span>Custom E-Commerce Development</span>
-                <ArrowRight size={14} className="text-brand-orange" />
-              </Link>
-              <Link to="/services/web-development" className="px-5 py-3 rounded-xl bg-dark-card border border-dark-border hover:border-brand-orange text-white transition-all flex items-center gap-2">
-                <span>Web Development Services</span>
-                <ArrowRight size={14} className="text-brand-orange" />
-              </Link>
-              <Link to="/services/shopify-development" className="px-5 py-3 rounded-xl bg-dark-card border border-dark-border hover:border-brand-orange text-white transition-all flex items-center gap-2">
-                <span>Shopify Development</span>
-                <ArrowRight size={14} className="text-brand-orange" />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* ── CTA Contact Section ─────────────────────────────────────────── */}
-        <RwCta />
-
+        <FinalCtaSection />
       </main>
 
-      <RwFooter wordmark="Optenary" />
+      <SiteFooter />
     </div>
   );
 }
