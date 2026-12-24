@@ -30,6 +30,7 @@ export default function AdminMaintenancePage() {
     clients,
     projects,
     invoices,
+    payments,
     maintenancePlans,
     billingSettings,
     addMaintenancePlan,
@@ -455,14 +456,42 @@ export default function AdminMaintenancePage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          {filteredContracts.map((plan) => (
+          {filteredContracts.map((plan) => {
+            const linkedInvs = invoices.filter((i) => i.maintenancePlanId === plan.id);
+            const unpaidInv = linkedInvs.find(
+              (i) => i.status !== 'paid' && i.status !== 'cancelled'
+            );
+            const latestPaidInv = linkedInvs
+              .filter((i) => i.status === 'paid')
+              .sort((a, b) => (b.issuedDate || '').localeCompare(a.issuedDate || ''))[0];
+            const linkedInvIds = new Set(linkedInvs.map((i) => i.id));
+            const latestPayment = payments
+              .filter((p) => linkedInvIds.has(p.invoiceId))
+              .sort((a, b) => (b.paymentDate || '').localeCompare(a.paymentDate || ''))[0];
+            const isPaidCycle =
+              !unpaidInv &&
+              Boolean(latestPaidInv || latestPayment) &&
+              plan.effectiveStatus !== 'overdue' &&
+              plan.effectiveStatus !== 'payment_due';
+
+            return (
             <div
               key={plan.id}
-              className="p-5 rounded-2xl bg-[#110F1C] border border-white/[0.08] hover:border-[#8B5CF6]/40 transition-all space-y-4"
+              className={`p-5 rounded-2xl bg-[#110F1C] border transition-all space-y-4 ${
+                isPaidCycle
+                  ? 'border-emerald-500/35 shadow-[0_0_24px_rgba(16,185,129,0.06)]'
+                  : 'border-white/[0.08] hover:border-[#8B5CF6]/40'
+              }`}
             >
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
+                    {isPaidCycle && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/45">
+                        <CheckCircle2 className="w-3 h-3" />
+                        PAID
+                      </span>
+                    )}
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-mono uppercase border ${badgeStyle(
                         plan.effectiveStatus
@@ -484,20 +513,40 @@ export default function AdminMaintenancePage() {
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <div className="text-xl font-extrabold text-white">
+                <div className="text-right shrink-0">
+                  <div className="text-xl font-extrabold text-white whitespace-nowrap">
                     {formatMoney(plan.amount, plan.currency)}
                   </div>
-                  <div className="text-[11px] font-mono text-white/45">
+                  <div className="text-[11px] font-mono text-white/50 whitespace-nowrap">
                     Next Pay: {plan.nextDueDate}
                   </div>
                   {plan.renewalDate && (
-                    <div className="text-[10px] font-mono text-white/40">
+                    <div className="text-[10px] font-mono text-white/40 whitespace-nowrap">
                       Renewal: {plan.renewalDate}
                     </div>
                   )}
                 </div>
               </div>
+
+              {isPaidCycle && (latestPayment || latestPaidInv) && (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 text-emerald-200 font-semibold">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>
+                      Paid{' '}
+                      {formatMoney(
+                        latestPayment?.amount ?? latestPaidInv?.totalAmount ?? plan.amount,
+                        latestPayment?.currency ?? plan.currency
+                      )}{' '}
+                      via {(latestPayment?.paymentMethod || 'CASH').toUpperCase().replace('_', ' ')}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono text-emerald-300/80 whitespace-nowrap">
+                    {(latestPayment?.paymentDate || latestPaidInv?.issuedDate || '').split('T')[0]}
+                    {latestPaidInv?.invoiceNumber ? ` · ${latestPaidInv.invoiceNumber}` : ''} · Reminders Stopped
+                  </span>
+                </div>
+              )}
 
               {plan.planDescription && (
                 <p className="text-xs text-white/65 leading-relaxed">{plan.planDescription}</p>
@@ -521,10 +570,14 @@ export default function AdminMaintenancePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={() => openCollectModal(plan)}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#08120C] font-extrabold flex items-center gap-1.5 shadow-[0_6px_18px_rgba(16,185,129,0.28)]"
+                    className={
+                      isPaidCycle
+                        ? 'px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold flex items-center gap-1.5'
+                        : 'px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#08120C] font-extrabold flex items-center gap-1.5 shadow-[0_6px_18px_rgba(16,185,129,0.28)]'
+                    }
                   >
                     <Banknote className="w-3.5 h-3.5" />
-                    <span>Collect Cash / UPI</span>
+                    <span>{isPaidCycle ? 'Paid · Collect Next Cycle' : 'Collect Cash / UPI'}</span>
                   </button>
 
                   <button
@@ -616,7 +669,8 @@ export default function AdminMaintenancePage() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
